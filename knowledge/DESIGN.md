@@ -1506,3 +1506,11 @@ The existing booking detail adds a protected session panel with backend-derived 
 <a id="trusted-bank-workflow-ui"></a>
 ## Trusted manual-bank workflow UI candidate
 The existing bank customer and staff pages preserve their synthetic default views. Explicit `?trusted=1` selects the candidate manual-bank view. Customer actions review issued quotation/terms,accept explicitly,create a request,submit private image evidence and refresh separate claim/allocation/booking states. Staff actions retrieve a protected movement,independently review,allocate,record dispute/reversal and reserve/independently review refunds. Server authorization remains decisive;visible controls confer no permission. All qualification results are labeled SYNTHETIC_TEST_ONLY and physical readiness remains UNVERIFIED. Unknown commands retain their key until retry or history reconciliation;no automatic transfer/payout or fabricated confirmation. Production is unavailable without approved source/account/Finance/commercial/privacy configuration. All11approved real-backend Chromium groups passed with explicit synthetic external fixtures,no interception and no cookie injection;no production deployment or commercial acceptance is inferred.
+
+
+### Customer-to-cinema integration candidate — 2026-11-29
+
+The existing package/availability interface passes an owned customer hold into quotation and the trusted-bank interface. Customer booking history exposes the same funded booking's roster. The staff booking detail integrates guest decisions, admission, session actions and cleaning handoff/review using the separate authenticated staff realm. Existing legacy Operations handlers remain intact. Classification distinguishes qualification evidence from commercial evidence; every physical occupancy/readiness display remains UNKNOWN/UNVERIFIED. No success screen implies verified funds, eligibility, physical vacancy or professional certification without its own evidence. Runtime UI acceptance is pending; see PROGRESS.
+
+
+The locally qualified staff guest selector reuses the existing SelectField primitive with a separate associated label,so option text does not alter the exact Guest label. The 16-group browser journey verifies the current integration;see PROGRESS. No screenshots or professional physical-readiness acceptance are claimed.

@@ -41,10 +41,12 @@ class InventoryService implements com.cinenest.booking.QuotationHolds {
         this.operationalIssuanceEnabled=operationalIssuanceEnabled;
         this.operationalPackages=operationalPackages;
     }
+    @Value("${cinenest.booking.journey.enabled:false}") private boolean customerJourneyEnabled;
     private boolean operational(UUID actor) {
         if (operationalEnabled && identity.operationalPrincipal(actor, true)) {
             return true;
         }
+        if (identity.customerProof(actor,true).isPresent()) {if(!customerJourneyEnabled)throw denied();return false;}
         if (!identity.eligible(actor, true)) {
             throw denied();
         }
@@ -94,6 +96,7 @@ class InventoryService implements com.cinenest.booking.QuotationHolds {
             var c=InventoryRules.candidate(f,InventoryRules.local(local,f.timezone()),duration,guests);
             if(!c.start().isAfter(now))throw InventoryRules.invalid();
             var result=candidateView(f,c,now);result.put("available",!repository.overlaps(room,c.start(),c.blockedUntil()));
+            if(identity.customerProof(actor,false).isPresent())result.put("mode","CUSTOMER");
             if (operational) {
                 result.put("mode", "OPERATIONAL");
             }
@@ -115,7 +118,8 @@ class InventoryService implements com.cinenest.booking.QuotationHolds {
         UUID room=InventoryRules.id(InventoryRules.text(body,"roomId")),key=InventoryRules.id(InventoryRules.text(body,"idempotencyKey"));String hash=hash("CREATE",body);
         return tx.execute(status->{
             boolean operational = operational(actor);
-            if (operational) {
+            boolean customer=identity.customerProof(actor,true).isPresent();
+            if (operational || customer) {
                 repository.lockOperationalOwner(actor);
                 InventoryRules.keys(body, "roomId", "sessionStartLocal", "durationMinutes", "guests",
                     "expectedConfiguration", "idempotencyKey", "packageId", "packageVersionId");
@@ -127,6 +131,15 @@ class InventoryService implements com.cinenest.booking.QuotationHolds {
             if(receipt.isPresent())return replay(actor,receipt.get(),hash,"CREATE",operational);
             UUID venue = venueFor(room);
             var proof = operational ? validateOperationalPackage(actor, venue, room, body) : null;
+            InventoryRepository.CustomerProvenance customerProof=null;
+            if(customer){
+                var identityProof=identity.customerProof(actor,true).orElseThrow(InventoryService::denied);
+                UUID packageId=InventoryRules.id(InventoryRules.text(body,"packageId")),version=InventoryRules.id(InventoryRules.text(body,"packageVersionId"));
+                var facts=rooms.inspect(room).orElseThrow(()->new InventoryFailure(404,"Room not found"));requireConfiguration(facts,body);var interval=candidate(facts,body);
+                var validator=operationalPackages.getIfUnique();
+                if(!operationalEnabled||!operationalIssuanceEnabled||validator==null||!validator.eligible(venue,room,packageId,version,interval.start(),interval.end(),InventoryRules.positive(body,"guests")))throw new InventoryFailure(409,"Published package unavailable");
+                customerProof=new InventoryRepository.CustomerProvenance(packageId,version,identityProof.epoch(),identityProof.accountRevision());
+            }
             var venues=new HashSet<UUID>();venues.add(venue);repository.activeOwnerVenue(actor).ifPresent(venues::add);lockVenues(venues);
             venues.forEach(this::reconcileLocked);
             var f=rooms.inspect(room).orElseThrow(()->new InventoryFailure(404,"Room not found"));
@@ -149,7 +162,9 @@ class InventoryService implements com.cinenest.booking.QuotationHolds {
                     throw denied();
                 }
             }
+            if(customerProof!=null){var current=identity.customerProof(actor,true).orElseThrow(InventoryService::denied);if(current.epoch()!=customerProof.epoch()||current.accountRevision()!=customerProof.accountRevision())throw denied();}
             repository.create(hold,policy);
+            if(customerProof!=null)repository.customerProvenance(hold.id(),customerProof);
             if (proof != null) {
                 repository.provenance(hold.id(), proof);
             }
@@ -205,6 +220,12 @@ class InventoryService implements com.cinenest.booking.QuotationHolds {
     private Optional<InventoryRepository.OperationalProvenance> authorizeExisting(
         UUID actor, InventoryRepository.Hold hold, boolean operational) {
         var proof = repository.provenance(hold.id());
+        var customer=repository.customerProvenance(hold.id());
+        if(customer.isPresent()){
+            var current=identity.customerProof(actor,true).orElseThrow(InventoryService::denied);
+            if(operational||current.epoch()!=customer.get().epoch()||current.accountRevision()!=customer.get().accountRevision())throw denied();
+            return Optional.empty();
+        }
         if (proof.isPresent() != operational) {
             throw denied();
         }
@@ -255,14 +276,22 @@ class InventoryService implements com.cinenest.booking.QuotationHolds {
         return new com.cinenest.booking.QuotationHolds.Facts(h.id(),h.owner(),h.venue(),h.room(),h.start(),h.end(),h.expires(),h.state(),h.revision(),h.guests(),h.timezone(),h.buffer(),h.until(),h.configuration());
     }
     public Optional<com.cinenest.booking.QuotationHolds.Facts> locate(UUID hold) {
-        return repository.hold(hold).filter(h -> repository.provenance(h.id()).isEmpty()).map(InventoryService::quotationFacts);
+        return repository.hold(hold).filter(h -> repository.provenance(h.id()).isEmpty()&&repository.customerProvenance(h.id()).isEmpty()).map(InventoryService::quotationFacts);
     }
     public Optional<com.cinenest.booking.QuotationHolds.Facts> lockAndInspect(UUID actor,UUID hold) {
         if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Quotation hold inspection requires caller transaction");
         var h=repository.hold(hold);
-        if(h.isEmpty() || !h.get().owner().equals(actor) || repository.provenance(hold).isPresent())return Optional.empty();
+        if(h.isEmpty() || !h.get().owner().equals(actor) || (repository.provenance(hold).isPresent()||repository.customerProvenance(hold).isPresent()))return Optional.empty();
         rooms.lock(h.get().venue());reconcileLocked(h.get().venue());
         return repository.hold(hold).map(InventoryService::quotationFacts);
+    }
+    @Override public Optional<OperationalFacts> locateCustomer(UUID actor,UUID hold){
+        var customer=identity.customerProof(actor,false);if(!customerJourneyEnabled||!operationalEnabled||customer.isEmpty())return Optional.empty();
+        return repository.hold(hold).filter(h->h.owner().equals(actor)).flatMap(h->repository.customerProvenance(hold).filter(p->p.epoch()==customer.get().epoch()&&p.accountRevision()==customer.get().accountRevision()).map(p->new OperationalFacts(quotationFacts(h),p.packageId(),p.versionId())));
+    }
+    @Override public Optional<OperationalFacts> lockAndInspectCustomer(UUID actor,UUID hold){
+        if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Caller transaction required");
+        var found=locateCustomer(actor,hold);if(found.isEmpty())return found;identity.customerProof(actor,true).orElseThrow(InventoryService::denied);rooms.lock(found.get().hold().venue());reconcileLocked(found.get().hold().venue());return locateCustomer(actor,hold);
     }
     @Override
     public Optional<OperationalFacts> locateOperational(UUID actor, UUID hold) {
@@ -325,6 +354,10 @@ class InventoryService implements com.cinenest.booking.QuotationHolds {
             }
             result.put("packageId", source.packageId());
             result.put("packageVersionId", source.versionId());
+        });
+        repository.customerProvenance(h.id()).ifPresent(source->{
+            result.put("mode","CUSTOMER");result.put("venueId",h.venue());result.put("packageId",source.packageId());result.put("packageVersionId",source.versionId());
+            result.put("commercialQuotationPermitted",operationalIssuanceEnabled&&identity.customerProof(h.owner(),false).isPresent());
         });
         return result;
     }

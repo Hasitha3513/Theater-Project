@@ -4200,3 +4200,120 @@ Sequential local replay monitor stopped the owned process at1589583872available 
 Final reserved local profile stopped at1072541696available RAM bytes below its1073741824reserve,with minimum1312034816swap bytes free;exit-15 is resource-interrupted,not a passing replay.44inactive attributed clones cleaned after process-reference checks;7.3GiBtemporary space restored. No more local full-replay retries or lower floors. Pinned-JDBC isolated inherited-Java/cache regressions remainPASS;current complete replay/standalone do not. Exact task-only exception isREQUESTED_NOT_APPROVED to publish only the existing five authorized governance files onPR38 and require full existing hostedCI to execute replay/standalone before any merge. No newsource scope,cloud/runtime session,SQL,paid runner or production authority is requested.
 
 Owner reply call_6d2a781e99054bb48ab0f6fae542c2ef approves exact hosted-validation execution exception759d7f9934a2b1f1b166247c45577304428fdde1d15e6cd0de263ad87b34a93f. Full request/five candidate fingerprints/functional validator coded26f8643cbf43f1c64d620e927debc1649809a91685c09669e72abaec8dffd9b verified before recording. Allows only reviewed five-file governance follow-up publication on existingPR38 after remaining fast checks;COMPLETE existing hosted workflow must execute historical replay and standalone controls before merge. Local resource-interrupted checks remainNOT_PASS. No source paths,local/container/PostgreSQL/GCP sessions,workflow/paid-runner changes,additionalGCPspending or production authority. Approved metadata recording/static fingerprints/manifest refreshed;functional code unchanged.
+
+
+<a id="booking-cinema-integration"></a>
+## Booking-to-cinema integration — admitted 2026-11-29
+
+Owner reply call_f4402192fb174aa799ccf04798d31a81 approves exact99-path admission902b2d6039e7823bec67724d788b9e80c72f5adbc7be6024c23f7c3149d05621. PR38 is merged at82827ba73cabe6893368e7b9d8f838cb885acd74;automatic mainCI46232656386 attempt2SUCCESS after preserved Maven descriptor-resolution failure. The new successor reuses Identity/Banking and connects actual customer hold/quote access and the same trusted booking into guest/admission/session/turnover. Existing synthetic table foreign keys and state guards cannot accept trusted bookings;no fake legacy booking or customer staff grant is permitted. V48 authoring is admitted;exact disposable SQL application remains NOT_APPROVED. One conditional30-minute local session is unused. New integration tests are NOT_RUN;retained11browser/31database/45runtime/204focused evidence is not full journey evidence.
+
+Review uses the explicitly approved task-only method:114-file inventory,105byte-identical files against the retained ledger and9controlled historical records,plus fresh task-specific review;no new full visual audit. Preserve historical evidence,migrations throughV47 and seven CloudSQL files. No cloud,DNS,IAM,real financial/identity/physical operations or spending. OfficialPART1 remains4/7(57.14%);productionNONE/NO-GO. Exactly next task:implement this admitted complete slice,review exact V48/fixtureSQL,then use only its authorized unused session after SQL admission.
+
+
+### Booking-to-cinema qualification checkpoint — 2026-11-29
+
+Owner source admission902b and revised disposable SQL admission704d were recorded with their exact chat sources and fingerprints. Current offline preparation passed81 backend/security/architecture tests,8 new frontend boundary tests, the complete existing frontend suite, production build, typecheck and lint. KB/manifest validation and10 harness admission controls passed. These are offline results, not complete E2E acceptance.
+
+The first one-use disposable session at `/tmp/cinenest-customer-credential-ae2wcg2f` completed with3/4 database cases passing,1 assertion failure and1 application-startup error; Chromium was NOT_RUN. The deferred booker constraint correctly rejected commit, wrapped as TransactionSystemException rather than the asserted DataAccessException. The trusted-bank startup guard still requiredV47/46 applied and rejected the additiveV48/47 applied schema. Cleanup PASS with no reported inventory differences. The consumed marker and failure evidence are preserved.
+
+Owner completion supplement8ee270 adds only TrustedBankConfiguration.java to the99-path admission, admits the existing fixture's non-SQL assertion fingerprint correction and authorizes one fresh30-minute local session under unchanged limits. Exact schema validation, zero pending migrations and no runtime schema mutation remain required. New completion qualification is pending. Nothing is committed, published, deployed or commercially accepted by this checkpoint. Official PART1 remains4/7(57.14%); production authorizationNONE/NO-GO.
+
+
+#### Completion session actual result — 2026-11-29
+
+The approved8ee270 completion session at `/tmp/cinenest-customer-credential-rpe1er0e` started both backend contexts successfully. All4 PostgreSQL integration cases passed, including the strict23514 deferred-commit rollback assertion, and4 HTTP/security cases passed. Chromium passed the7 identity groups, then failed at room discovery: the actual catalog request returned503; later9 journey groups were NOT_RUN. No intercepted requests were used. Cleanup PASS and before/after inventories were retained.
+
+Source/fixture inspection found that the catalog repository always reads room_image but the disposable runtime fixture grants SELECT only through room_facility. The corrected candidate adds only room_image SELECT and a read-only permission preflight; it compiles. Exact changed-fixture/session admission ae5e2aa99baca0b6b9ffea40ed4cc6d1d4cceb9e6e9bd529828a7b443083cd29 is REQUESTED_NOT_APPROVED. Both authorized sessions are consumed; no further runtime, cloud operation or publication has occurred. Existing source authority and all46pre-V48 migration fingerprints remain preserved. Full historical replay/publication controls remain NOT_RUN for this incomplete candidate; no feature or milestone closure is claimed.
+
+
+#### Catalog completion checkpoint — 2026-11-29
+
+Owner approved exact catalog-fixture admission ae5e2aa99baca0b6b9ffea40ed4cc6d1d4cceb9e6e9bd529828a7b443083cd29. Its one-use runtime at `/tmp/cinenest-customer-credential-bdee8u8l` verified room catalogHTTP200 and availabilityHTTP200, with4/4database integration cases and4HTTP/security cases passing. Chromium passed7/16groups, then package catalog returned503; later groups NOT_RUN. Cleanup PASS. The consumed marker and original evidence remain retained.
+
+Package validation unconditionally executes the existing service-definition/rate query with row locks, even when no add-ons exist. The restricted disposable fixture lacked those exact read/lock privileges. Owner approved package-completion admission0e4b5fa64b16994a1546bcaefee5ad8d4cb0bb5af1ebd33e92a3760a40824807, covering only those fixture permissions, an exact query preflight and one fresh30-minute local session under unchanged limits. V48,application source,historical migrations and cloud state remain unchanged by this supplement. The correction compiles;10harness controls and admission negative controls pass. Runtime completion remains pending;no feature/acceptance/publication claim follows from these partial results.
+
+
+#### Package and quotation proxy checkpoint — 2026-11-29
+
+The approved0e4b package-completion session at `/tmp/cinenest-customer-credential-bovunmut` verified room catalog,package catalog,availability and customer hold creationHTTP200. All4database integration cases and4HTTP/security cases passed. Chromium passed7/16groups,then quotation returned400;latergroupsNOT_RUN. Cleanup PASS. Existing session evidence/consumed markers remain preserved.
+
+Offline reproduction found that room-backend forwarding appended a bare? to query-free requests;the existing quotation controller deliberately rejects any non-null query string. The authorized source correction omits the delimiter when query.size is zero. The new regression failed before the correction and all9new frontend tests pass afterward;the complete existing frontend suite also passes. Backend query rejection/security are unchanged. Runtime-only completion admission160fbb74ff41146bd31d0dde1757eaeb673c54f0ebe60f5f758173d052dc4315 is REQUESTED_NOT_APPROVED. All SQL inputs remain unchanged;no SQL reapproval or source expansion is requested. Four one-use sessions are consumed and cleaned. No cloud operations,commits,publication,deployment or commercial acceptance occurred.
+
+
+#### Customer-read integration checkpoint — 2026-11-29
+
+Owner approved runtime-only proxy completion160fbb74ff41146bd31d0dde1757eaeb673c54f0ebe60f5f758173d052dc4315. The session at `/tmp/cinenest-customer-credential-c_hm0nzk` passed12/16real-backend Chromium groups through issued quotation,protected payment claim,independent credit verification/allocation,idempotency/recovery and persisted booking. All4database integration and4HTTP/security cases passed. Booking detail then returned401 while accounts/me returned200;later4groupsNOT_RUN. Cleanup PASS.
+
+Code review found the booking-read mappings were inside LedgerController,which requires the correctly disabled legacy synthetic-ledger flag. An authorized nested customer-read controller now supplies only those reads when journey=true AND legacyledger=false,using the same Booking-owned ownership/session service. Legacy-enabled mappings and financial gates remain unchanged. All27focused controller/module-architecture tests pass,including both negative activation cases. Exact runtime-only request11f2d0cb294dcdabb9be29ad0d25aaa578316a4f1160dec413e8b7d70d9941ec is REQUESTED_NOT_APPROVED;five consumed sessions remain preserved. No SQL input,cloud,production or acceptance change is authorized by this correction.
+
+
+#### Repository-proxy integration checkpoint — 2026-11-29
+
+Owner approved customer-read completion11f2d0cb294dcdabb9be29ad0d25aaa578316a4f1160dec413e8b7d70d9941ec. The session at `/tmp/cinenest-customer-credential-opu505te` verified booking detail and roster readsHTTP200,with12/16Chromium groups and all4database integration plus4HTTP/security cases passing. Roster creation then failed with a retained NullPointerException identifying this.db.jdbc as null. Cleanup PASS.
+
+The service accessed a repository field directly on a Spring CGLIB proxy. The authorized correction routes every such JdbcClient access through a repository method;SQL statements are unchanged. A real-proxy regression demonstrates null raw proxy state and correct initialized-target method dispatch. All28focused tests pass,and an exact final8-test rerun passes. Runtime-only completion requeste5c656647042778b9ea16000e2a0df135a306f5dfc8bbbb65724def86e06f638 is REQUESTED_NOT_APPROVED. Six prior sessions are consumed and cleaned;no new paths,SQL admission,cloud or production authority is implied. Full journey/publication remains unqualified.
+
+
+#### Staff-read fixture checkpoint — 2026-11-29
+
+Owner approved guest-label completionb1acd97edc61b68483f64dd4e0a22bb945364716543329466ecb5b88606a31e0. The session at `/tmp/cinenest-customer-credential-4euxb5h8` passed13/16Chromium groups,including all5guestrows,purchasedcapacityoverflow409,and pending guest-admission with denied check-in409. All4database integration and4HTTP/security cases passed. Staff booking detail then returned401 because its explicit staff-read enable flag was absent from the private staff fixture. Cleanup PASS.
+
+The admitted source candidate now supplies the existing flag only in that test context,and prepares its required staff_booking_read_audit INSERT grant with restricted-runtime preflight. No broad table grants are added. All10controller/architecture tests pass. Exact disposable fixture/session request428db5c9da1f8244144ca41c8dd338189ae6a80afda07123148a418cf9721d4c is REQUESTED_NOT_APPROVED. V48 and all other SQL statements remain unchanged;the whole-fixture hash includes this grant/config correction. Eight prior sessions are consumed and preserved. No cloud,production or commercial acceptance change is implied.
+
+
+#### Staff-panel attribution checkpoint — 2026-11-29
+
+Owner approved staff-read fixture completion428db5c9da1f8244144ca41c8dd338189ae6a80afda07123148a418cf9721d4c. The session at `/tmp/cinenest-customer-credential-9tdxpgu1` verified staff booking detail and rosterHTTP200. The guest reviewer correctly received403 for ungranted admission/check-in/session reads. Chromium retained13/16passing groups,but the eligibility panel did not appear. The exact client/projection cause remains NOT_ATTRIBUTED;no permissions are broadened based on that timeout. All4database integration plus4HTTP/security cases passed. Cleanup PASS.
+
+The authorized harness now records only roster-shape booleans,allowlisted client-error categories and fixed panel-presence counts on failure. All10frontend boundary/diagnostic tests pass,including exclusion of raw roster/credential/error values. Exact runtime-only request4a654914aca7344b735e2f2f9a09434aaa7b00c675949aed0b4df8cc4bec83d6 is REQUESTED_NOT_APPROVED. SQL and application behavior are unchanged. Nine prior one-use sessions are consumed and preserved. No commercial acceptance,production or publication claim follows from this partial qualification.
+
+
+#### Independent-turnover final-group checkpoint — 2026-11-29
+
+Owner approved guest-selector completionc26f03715615cdefbfd5651e3d477483d25b90548fcc271991e5aae1145136c1. The session at `/tmp/cinenest-customer-credential-3so50v4j` passed15/16real-backend Chromium groups,including allguesteligibilityreviews,real-windowstaffcheck-in,START,CHECKOUT,committedcleaninghandoffandcleanerassignment. Cleaning acknowledgement,checklistandcompletionassertionsalso returned200 in the final group. All4database integration plus4HTTP/security cases passed. Cleanup PASS.
+
+Cleaner self-review correctly raised the independent-authority403denial,but recording that denial failed with retained PostgreSQL permission-denied for Rooms.configuration_audit. The strict403browser assertion remains unchanged. The disposable fixture correction grants only INSERT on that audit table and preflights INSERT=true with UPDATE/DELETE/TRUNCATE=false. It compiles. Exact fixture/session request80781a9521c9191bacde01e747ad4520aa16b1723ff93a2fb98e7c4fa3480efa is REQUESTED_NOT_APPROVED. V48,other SQL,application code and permissions outside the disposable fixture remain unchanged. Eleven consumed sessions and failure evidence are preserved. Independent review/final16thgroup and publication remain unqualified;official4/7andproductionNO-GO are unchanged.
+
+
+### Booking-to-cinema local software qualification — 2026-11-29
+
+**PASS: all 16 real-backend Chromium groups**, using the same customer-owned funded booking from package selection and hold/quotation through protected synthetic bank evidence, independent Finance review/allocation, guest roster, independent eligibility decisions, real-window staff check-in, START, CHECKOUT, cleaning handoff, assignment and independent turnover review. Cleaner self-review returned 403 and a different authorized reviewer returned 200. PostgreSQL assertions verified one trusted booking, no fabricated legacy booking, five guests, one check-in, two session events, one resolved funded turnover case, confirmed inventory and the 15-minute buffer. Physical occupancy remains UNKNOWN and readiness UNVERIFIED.
+
+The exact approved denial-audit fixture/session80781a9521c9191bacde01e747ad4520aa16b1723ff93a2fb98e7c4fa3480efa ran at `/tmp/cinenest-customer-credential-m9y__m1v`. All four PostgreSQL integration cases and five journey/HTTP cases passed with zero failures, errors or skips. Preparation passed85backend tests,602existing frontend tests,11new frontend tests,build,typecheck and lint;10harness controls passed. There was no network interception or session-cookie injection. No screenshots were captured. External mailbox, bank-credit, commercial-policy and guest evidence were explicitly synthetic fixtures; production providers, financial settlements, identity certification and physical inspection were not executed.
+
+Cleanup PASS, including task-owned processes and before/after Docker inventories. All12explicitly approved local sessions are consumed;previous failures and their approvals remain preserved. Current runtime application/test input SHA-256 is `4ea0387b21700f68d2e5b507060b2364126d6554c47e271228a61a967f64109c`. Exact evidence hashes and current six-workstream Definitions of Done/statuses are in the existing bookingCinemaIntegration registry. Historical replay, standalone governance controls and PR/CI publication remain pending for this qualified source. No feature is commercially accepted from these tests. Official PART1 remains4/7(57.14%); production authorizationNONE/NO-GO.
+
+| Workstream | IMPLEMENTED | TESTED | DEPLOYED | ACCEPTED | BLOCKED |
+| --- | --- | --- | --- | --- | --- |
+| WS-01 Cloud authenticated E2E | Partial internal path | Full cloud probe not qualified | Historical internal only | No | Attributable budget and fresh exact cloud execution/health qualification |
+| WS-02 Customer identity | Application/persistence/API/UI | Local real-backend identity and integrated journey pass | No production | No | Approved email delivery/sender,privacy/retention and deployment |
+| WS-03 Manual-bank booking | Customer/staff application integrated | Same-booking synthetic-credit journey pass | No production | No | Receiving account,trusted actual-credit source,Finance appointments and commercial decisions |
+| WS-04 Commercial/privacy/legal | Existing policy tooling partial | Bounded synthetic tests only | No production acceptance | No | Genuine Finance,Privacy,Legal and Owner returns |
+| WS-05 Venue/staff operations | Guest/admission/session/turnover application integrated | Real-backend staff workflow and independent review pass | No physical activation | No | Actual venue/capacity,appointments,safety/egress and independent readiness findings |
+| WS-06 Security/recovery/release | Existing foundations partial | Packaging and bounded security tests | No production | No | Restore,recovery,capacity,monitoring,rollback and final release approval |
+
+
+#### Exact hosted-validation sequencing exception — 2026-11-29
+
+Owner reply call_4da890925f5c4368b7eba19ab6de33b3 explicitly approved request `91d7ec305b0448e6e7c3eaab460a9b448f4c516100a24829a3ea8581b3480327`. The local full historical replay and standalone projection remain INTERRUPTED_LOCAL_OOM_6G, not PASS. This task-only exception permits publication of the already authorized candidate so the complete unchanged hosted workflow executes all mandatory controls before any merge. No check is disabled or waived. The retained 16/16 Chromium qualification is bound to exact application, SQL and harness inputs; the sole later test difference is the existing BankIntegrationTest latest-schema expectation47→48, which hosted CI must execute on the final source. No new source scope, runtime session, cloud operation, SQL, spending or production authority is granted. Official acceptance remains4/7 and productionNO-GO.
+
+
+#### V48 disposable fixture compatibility — 2026-11-29
+
+PR39 head7e627be09f3e18a5a6e47c10691af18f15faab21 hosted run46253184650 failed:1660reported tests,0assertion failures,556setup errors,125conditional skips. Seven legacy suites cascade TRUNCATE into new V48 immutable tables;statement-level guards reject even empty resets. Frontend and historical governance were NOT_RUN in this failed workflow. The retained16/16cinema journey remains qualified for unchanged application,SQL and harness inputs. No merge occurred.
+
+Owner reply call_3d2727c5b74b4334ae1846c2949f9800 approves exact14-path test/governance supplement522cf67dd4e9f7db22832e1a74153803f61734bd7f61629c80be8ab0605a950a,including task-only review method,exact disposable fixture SQL and extension of hosted-validation sequencing. It changes only84existing cleanup calls,one test-owned wrapper,unit tests and a BankIntegrationTest restoration/failure regression. The wrapper requires loopback database/principal cinenest_test and atomically suspends only11named V48 TRUNCATE guards during reset,restoring before returning;failure rolls temporary DDL back. All row/FK and historical V47 guards remain active. Production application/migrations and all actual test assertions remain unchanged. Six offline helper cases PASS;real PostgreSQL restoration and the complete corrected hosted suite are NOT_RUN until CI executes. No new local/cloud session,SQL migration,IAM,workflow,spending or production authority. Full hosted historical replay and standalone controls remain mandatory before merge. Original local OOM remains INTERRUPTED,not PASS. Official4/7andproductionNO-GO remain unchanged.
+
+
+#### Hosted fixture qualification and pinned replay dependency — 2026-11-29
+
+PR39 run46254710205 attempt1 stopped before tests on Maven distribution download failure. Attempt2 at unchanged8d9e28f passed backend:1667reported,0failures,0errors,125conditional skips. BankIntegrationTest reported425including the new restoration/failure test,0errors,4conditional skips. All seven previously blocked fixture suites passed. Frontend production build,typecheck,lint,tests and vulnerability audit passed (zero vulnerabilities);launcher/TLS controls passed. Historical governance then failed because nested replay checkouts lacked the pinned JDBC artifact. This is retained FAIL,not suppressed.
+
+Within the approved14-path successor,the existing unchanged checksum-pinned JDBC preparation is now invoked before entering nested clones. It copies only the already downloaded verified42.7.13artifact from the current task cache to shared user custody;no download,fallback,overwrite of corrupt/conflicting content,symlink acceptance or historical test modification. Existing integrity,idempotency,missing/corrupt/conflict/symlink refusal and failure-cleanup controls PASS locally. Source/admission/KB/manifest/whitespace checks remain required;the complete corrected hosted replay and standalone controls are still NOT_RUN before publication. Application,migration,fixture SQL and16-group journey inputs are unchanged. No additional runtime session or cloud/spending authority is used.
+
+
+#### Historical replay PASS; exact traceability-anchor successor — 2026-11-29
+
+At0451960,hosted run46256323059 passed the complete historical replay and clean-checkout projection after the JDBC handoff correction. Backend/frontend remained PASS. Standalone controls then failed their positive historical traceability matrix:LedgerController declarations moved by one admitted source line,while the immutable matrix still records its original anchors. The matrix and all historical validator bytes remain unchanged. The current scoped validator verifies each exact historical method/path/line at the matrix baseline,requires the current LedgerController to equal the qualified7e627be source,and maps only those unchanged unique contracts to current declaration lines in memory. Missing,ambiguous or forged signatures fail closed.
+
+Local reproduction now passes the92-requirement/74-criterion/37-diagram/11-module positive matrix,all19matrix faults and8scope denials. All9traceability/subsequent standalone groups and3isolated tail groups PASS locally without rerunning the resource-heavy historical campaign. The successor also explicitly refuses any migration inventory outside the preserved47files;the existing unapproved-migration negative passes. These are focused local results,not a complete standalone campaign PASS. Full corrected hosted CI,standalone controls and automatic mainCI remain mandatory before closeout. No application,fixture SQL,migration,workflow,cloud or runtime-session changes.

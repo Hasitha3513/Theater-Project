@@ -57,14 +57,14 @@ class PricingIntegrationTest {
     String base() { return "http://127.0.0.1:" + environment.getRequiredProperty("local.server.port"); }
 
     @BeforeEach void fixtures() {
-        jdbc.sql("TRUNCATE cinenest_pricing.package CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_pricing.configuration_audit").update();
-        jdbc.sql("TRUNCATE cinenest_pricing.service_definition CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_rooms.venue CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_rooms.configuration_audit").update();
-        jdbc.sql("TRUNCATE cinenest_identity.account CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_identity.http_session CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_identity.security_audit").update();
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_pricing.package CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_pricing.configuration_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_pricing.service_definition CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_rooms.venue CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_rooms.configuration_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_identity.account CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_identity.http_session CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_identity.security_audit");
         IDP.mode = "VALID";
         IDP.codes.clear();
         for (String subject : new String[]{"customer-a", "customer-b", "staff"}) {
@@ -170,7 +170,7 @@ class PricingIntegrationTest {
         grant("package.edit","VENUE",VA);var b=signedIn("staff");UUID id=create(b,"ONE");
         jdbc.sql("INSERT INTO cinenest_rooms.minimum_session_policy(policy_id,venue_id,revision,minimum_minutes,effective_from,approval_reference,approved_by) VALUES(:id,:v,2,240,clock_timestamp()-INTERVAL '1 second','SYNTHETIC separately approved policy revision',:actor)").param("id",UUID.randomUUID()).param("v",VA).param("actor",STAFF).update();
         assertThat(write(b,"POST",collection()+"/"+id+"/preview","{\"expectedRevision\":0}").statusCode()).isEqualTo(400);
-        jdbc.sql("TRUNCATE cinenest_rooms.minimum_session_policy").update();assertThat(write(b,"POST",collection(),draft("MISSING")).statusCode()).isEqualTo(400);
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_rooms.minimum_session_policy");assertThat(write(b,"POST",collection(),draft("MISSING")).statusCode()).isEqualTo(400);
     }
     @Test void staleSavesAndConcurrentWritersNeverOverwrite()throws Exception {
         grant("package.edit","VENUE",VA);var b=signedIn("staff");UUID id=create(b,"ONE");String body=draft("ONE").replaceFirst("\\{","{\"expectedRevision\":0,");

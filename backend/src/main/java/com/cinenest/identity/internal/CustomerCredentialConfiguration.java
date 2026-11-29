@@ -76,8 +76,8 @@ public class CustomerCredentialConfiguration {
     static void validateExistingSchema(org.flywaydb.core.Flyway flyway){
         flyway.validate();
         var info=flyway.info();
-        if(info.current()==null||!org.flywaydb.core.api.MigrationVersion.fromVersion("47").equals(info.current().getVersion())
-                ||info.applied().length!=46||info.pending().length!=0)throw new IllegalStateException("Pre-migrated customer schema required");
+        if(info.current()==null||!org.flywaydb.core.api.MigrationVersion.fromVersion("48").equals(info.current().getVersion())
+                ||info.applied().length!=47||info.pending().length!=0)throw new IllegalStateException("Pre-migrated customer schema required");
     }
     @Bean Crypto customerCredentialCrypto(KeySource source){return new Crypto(source.keys());}
     @Bean CustomerCredentialRepository customerCredentialRepository(JdbcClient jdbc,PlatformTransactionManager manager){return new JdbcCustomerCredentialRepository(jdbc,manager);}

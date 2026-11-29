@@ -26,6 +26,8 @@ public interface QuotationHolds {
         return Optional.empty();
     }
 
+    default Optional<OperationalFacts> locateCustomer(UUID actor,UUID hold){return Optional.empty();}
+    default Optional<OperationalFacts> lockAndInspectCustomer(UUID actor,UUID hold){return Optional.empty();}
     Optional<Facts> locate(UUID hold);
     /** Derived current state only: no reconciliation, audit, row locks or writes. */
     Optional<Facts> observe(UUID actor,UUID hold);

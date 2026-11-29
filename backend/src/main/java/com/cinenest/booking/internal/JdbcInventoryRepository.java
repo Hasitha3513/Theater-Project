@@ -74,4 +74,12 @@ class JdbcInventoryRepository implements InventoryRepository {
         return jdbc.sql("SELECT block_id,room_id,session_start,session_end,buffer_minutes,blocked_until,kind FROM cinenest_booking.inventory_block WHERE venue_id=:v AND blocking ORDER BY session_start,block_id LIMIT :size OFFSET :offset")
             .param("v",venue).param("size",size).param("offset",Math.multiplyExact((long)page,size)).query((rs,n)->Map.<String,Object>of("blockId",rs.getObject(1,UUID.class),"roomId",rs.getObject(2,UUID.class),"sessionStart",rs.getTimestamp(3).toInstant(),"sessionEnd",rs.getTimestamp(4).toInstant(),"bufferMinutes",rs.getInt(5),"blockedUntil",rs.getTimestamp(6).toInstant(),"kind",rs.getString(7),"coverageType",switch(rs.getString(7)){case "EXTENSION_HOLD"->"TEMPORARY_EXTENSION_COVERAGE";case "CONFIRMED"->"PURCHASED_CONFIRMED_SESSION";case "HOLD"->"TEMPORARY_SESSION_HOLD";default->"MAINTENANCE_BLOCK";})).list();
     }
+    @Override public Optional<CustomerProvenance> customerProvenance(UUID hold){
+        return jdbc.sql("SELECT package_id,version_id,credential_epoch,account_revision FROM cinenest_booking.customer_hold_provenance WHERE hold_id=:h").param("h",hold)
+            .query((rs,n)->new CustomerProvenance(rs.getObject(1,UUID.class),rs.getObject(2,UUID.class),rs.getLong(3),rs.getLong(4))).optional();
+    }
+    @Override public void customerProvenance(UUID hold,CustomerProvenance proof){
+        jdbc.sql("INSERT INTO cinenest_booking.customer_hold_provenance VALUES(:h,:p,:v,:e,:r)")
+            .param("h",hold).param("p",proof.packageId()).param("v",proof.versionId()).param("e",proof.epoch()).param("r",proof.accountRevision()).update();
+    }
 }

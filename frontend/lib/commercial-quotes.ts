@@ -8,7 +8,7 @@ const reference =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 type OperationalHold = Hold & {
-	mode: "OPERATIONAL";
+	mode: "OPERATIONAL" | "CUSTOMER";
 	venueId: string;
 	packageId: string;
 	packageVersionId: string;
@@ -21,7 +21,7 @@ export function operationalQuoteHold(
 ): OperationalHold | undefined {
 	const operational = hold as Partial<OperationalHold>;
 	if (
-		operational.mode !== "OPERATIONAL" ||
+		(operational.mode !== "OPERATIONAL" && operational.mode !== "CUSTOMER") ||
 		operational.venueId !== venueId ||
 		![
 			hold.holdId,

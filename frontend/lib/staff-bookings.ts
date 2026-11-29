@@ -13,24 +13,25 @@ export type StaffBooking = {
 	venueId: string;
 	roomId: string;
 	revision: number;
-	state: "SIMULATED_CONFIRMED" | "SIMULATED_CANCELLED";
+	state: "SIMULATED_CONFIRMED" | "SIMULATED_CANCELLED" | "CONFIRMED";
 	scheduledStart: string;
 	scheduledEnd: string;
 	timezone: string;
 	packageName: string;
 	purchasedGuestCount: number;
-	synthetic: true;
-	realBooking: false;
+	synthetic: boolean;
+	realBooking: boolean;
 };
 export type StaffBookingPage = {
+	classification?: string;
 	venueId: string;
 	items: StaffBooking[];
 	page: number;
 	size: number;
 	hasNext: boolean;
 	observedAt: string;
-	synthetic: true;
-	realBooking: false;
+	synthetic: boolean;
+	realBooking: boolean;
 };
 export const emptyBookingFilters: BookingFilters = {
 	venue: "",
@@ -160,12 +161,19 @@ export function staffBookingRecord(
 	raw: unknown,
 	venue: string,
 	booking?: string,
+	cinema = false,
 ): StaffBooking {
 	const v = raw as StaffBooking;
 	if (
-		v?.synthetic !== true ||
-		v.realBooking !== false ||
-		!["SIMULATED_CONFIRMED", "SIMULATED_CANCELLED"].includes(v.state) ||
+		typeof v?.synthetic !== "boolean" ||
+		typeof v.realBooking !== "boolean" ||
+		("state" in v &&
+			(v.state === "CONFIRMED"
+				? !cinema || v.realBooking === v.synthetic
+				: !v.synthetic || v.realBooking)) ||
+		!["SIMULATED_CONFIRMED", "SIMULATED_CANCELLED", "CONFIRMED"].includes(
+			v.state,
+		) ||
 		reviewReference(v.venueId) !== reviewReference(venue) ||
 		(booking && reviewReference(v.bookingId) !== reviewReference(booking)) ||
 		!Number.isSafeInteger(v.revision) ||
@@ -192,8 +200,8 @@ export function staffBookingRecord(
 		timezone: v.timezone,
 		packageName: v.packageName,
 		purchasedGuestCount: v.purchasedGuestCount,
-		synthetic: true,
-		realBooking: false,
+		synthetic: v.synthetic,
+		realBooking: v.realBooking,
 	};
 }
 export function staffBookingPage(
@@ -203,8 +211,9 @@ export function staffBookingPage(
 	const v = raw as StaffBookingPage,
 		f = bookingFilters(filters);
 	if (
-		v?.synthetic !== true ||
-		v.realBooking !== false ||
+		(v?.classification === "CINEMA_BOOKINGS"
+			? typeof v.synthetic !== "boolean" || typeof v.realBooking !== "boolean"
+			: v?.synthetic !== true || v.realBooking !== false) ||
 		reviewReference(v.venueId) !== f.venue ||
 		v.page !== f.page ||
 		v.size !== f.size ||
@@ -215,7 +224,7 @@ export function staffBookingPage(
 	)
 		throw new Error("Invalid protected booking page.");
 	offsetNanos(v.observedAt);
-	const items = v.items.map((item) => staffBookingRecord(item, f.venue));
+	const items = v.items.map((item) => staffBookingRecord(item, f.venue, undefined, v.classification === "CINEMA_BOOKINGS"));
 	if (
 		new Set(items.map((item) => item.bookingId)).size !== items.length ||
 		(f.reference && items.some((item) => item.bookingId !== f.reference))
@@ -228,8 +237,8 @@ export function staffBookingPage(
 		size: v.size,
 		hasNext: v.hasNext,
 		observedAt: v.observedAt,
-		synthetic: true,
-		realBooking: false,
+		synthetic: v.synthetic,
+		realBooking: v.realBooking,
 	};
 }
 export async function loadStaffBookings(
@@ -255,15 +264,21 @@ export async function loadStaffBooking(
 		observedAt: string;
 		synthetic: boolean;
 		realBooking: boolean;
+		classification?: string;
 	}>(
 		`/api/admin/venues/${reviewReference(venue)}/bookings/${reviewReference(booking)}`,
 		{ signal },
 	);
-	if (raw?.synthetic !== true || raw.realBooking !== false)
+	if (
+		raw?.classification === "CINEMA_BOOKING"
+			? typeof raw.synthetic !== "boolean" ||
+				typeof raw.realBooking !== "boolean"
+			: raw?.synthetic !== true || raw.realBooking !== false
+	)
 		throw new Error("Invalid protected detail.");
 	offsetNanos(raw.observedAt);
 	return {
-		booking: staffBookingRecord(raw.booking, venue, booking),
+		booking: staffBookingRecord(raw.booking, venue, booking, raw.classification === "CINEMA_BOOKING"),
 		observedAt: raw.observedAt,
 	};
 }

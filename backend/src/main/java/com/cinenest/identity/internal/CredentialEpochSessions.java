@@ -150,9 +150,9 @@ final class CredentialEpochSessions {
     static boolean customerRoute(String method, String path, Authentication auth) {
         if (!customer(auth)) return false;
         return switch (method) {
-            case "GET" -> bankCustomerRoute(method,path) || path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
+            case "GET" -> customerJourneyRoute(method,path) || bankCustomerRoute(method,path) || path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
                 || path.equals("/api/auth/csrf") || path.equals("/api/accounts/" + auth.getName());
-            case "POST" -> bankCustomerRoute(method,path) || Set.of("/api/session/logout", "/api/auth/registrations", "/api/auth/email-verifications",
+            case "POST" -> customerJourneyRoute(method,path) || bankCustomerRoute(method,path) || Set.of("/api/session/logout", "/api/auth/registrations", "/api/auth/email-verifications",
                 "/api/auth/login", "/api/auth/recovery-requests", "/api/auth/recoveries").contains(path);
             default -> false;
         };
@@ -160,22 +160,36 @@ final class CredentialEpochSessions {
 
     static boolean operationalRoute(String method, String path) {
         return switch (method) {
-            case "GET" -> bankStaffRoute(method,path) || path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
+            case "GET" -> staffCinemaRoute(method,path) || bankStaffRoute(method,path) || path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
                 || path.matches("/api/catalog/(?:banners|venues|rooms(?:/[a-f0-9-]{36})?)")
                 || path.matches("/api/venues/[a-f0-9-]{36}/packages(?:/[a-f0-9-]{36})?")
                 || path.matches("/api/rooms/[a-f0-9-]{36}/availability(?:/calendar)?")
                 || path.matches("/api/holds/[a-f0-9-]{36}") || activationPath(path);
-            case "POST" -> bankStaffRoute(method,path) || path.equals("/api/session/logout") || path.equals("/api/holds")
+            case "POST" -> staffCinemaRoute(method,path) || bankStaffRoute(method,path) || path.equals("/api/session/logout") || path.equals("/api/holds")
                 || path.equals("/api/commercial-quotes") || path.matches("/api/holds/[a-f0-9-]{36}/release")
                 || activationPath(path);
             default -> false;
         };
     }
 
+    static boolean customerJourneyRoute(String method,String path){
+        String id="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}";
+        return method.equals("GET")&&(path.matches("/api/catalog/(?:banners|venues|rooms(?:/"+id+")?)")
+            ||path.matches("/api/venues/"+id+"/packages(?:/"+id+")?")
+            ||path.matches("/api/rooms/"+id+"/availability(?:/calendar)?")
+            ||path.matches("/api/holds/"+id)||path.matches("/api/bookings(?:/"+id+"(?:/guest-roster)?)?"))
+            ||method.equals("POST")&&(path.equals("/api/holds")||path.equals("/api/commercial-quotes")
+            ||path.matches("/api/holds/"+id+"/release")||path.matches("/api/bookings/"+id+"/guest-roster(?:/companions)?"));
+    }
     private static boolean bankCustomerRoute(String method,String path){
         String id="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}";
         return method.equals("GET")&&(path.equals("/api/bank/trusted/csrf")||path.matches("/api/bank/trusted/requests(?:/"+id+")?")||path.matches("/api/bank/trusted/venues/"+id+"/quotes/"+id+""))
             ||method.equals("POST")&&(path.matches("/api/bank/trusted/venues/"+id+"/requests")||path.matches("/api/bank/trusted/requests/"+id+"/claims"));
+    }
+    static boolean staffCinemaRoute(String method,String path){
+        String id="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",base="/api/admin/venues/"+id;
+        return method.equals("GET")&&(path.matches(base+"/bookings(?:/"+id+"(?:/(?:guest-roster|guest-admission|guest-check-in|guest-decisions|operations/cases|session(?:/cleaning-handoff/"+id+")?))?)?")||path.matches(base+"/operations/cases(?:/"+id+")?"))
+            ||method.equals("POST")&&(path.matches(base+"/bookings/"+id+"/(?:guest-decisions|guest-check-in|session/(?:starts|checkouts|cleaning-handoff))")||path.matches(base+"/operations/cases(?:/"+id+"/(?:assignments|acknowledgements|checklist|completion-assertions|exceptions|exception-resolutions|reviews))?"));
     }
     private static boolean bankStaffRoute(String method,String path){
         String id="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",base="/api/admin/venues/"+id+"/bank/trusted/";

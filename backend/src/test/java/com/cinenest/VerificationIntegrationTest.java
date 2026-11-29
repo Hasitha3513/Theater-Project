@@ -68,19 +68,19 @@ class VerificationIntegrationTest {
     String base() { return "http://127.0.0.1:" + environment.getRequiredProperty("local.server.port"); }
 
     @BeforeEach void fixtures() {
-        jdbc.sql("TRUNCATE cinenest_verification.verification_policy_revision CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_verification.verification_command,cinenest_verification.verification_audit").update();
-        jdbc.sql("TRUNCATE cinenest_booking.hold_policy CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_booking.inventory_block CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_booking.inventory_audit").update();
-        jdbc.sql("TRUNCATE cinenest_pricing.package CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_pricing.configuration_audit").update();
-        jdbc.sql("TRUNCATE cinenest_pricing.service_definition CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_rooms.venue CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_rooms.configuration_audit").update();
-        jdbc.sql("TRUNCATE cinenest_identity.account CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_identity.http_session CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_identity.security_audit").update();
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_verification.verification_policy_revision CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_verification.verification_command,cinenest_verification.verification_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.hold_policy CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.inventory_block CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.inventory_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_pricing.package CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_pricing.configuration_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_pricing.service_definition CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_rooms.venue CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_rooms.configuration_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_identity.account CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_identity.http_session CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_identity.security_audit");
         IDP.mode = "VALID";
         IDP.codes.clear();
         for (String subject : new String[]{"customer-a", "customer-b", "staff"}) {

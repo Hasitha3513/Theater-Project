@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
 class SyntheticSessionService {
+ @org.springframework.beans.factory.annotation.Autowired private CustomerBookingService cinema;
+
     private static final String TABLE="cinenest_booking.synthetic_staff_session_event";
     private static final String POLICY="SYNTHETIC-SESSION-V1";
     private final JdbcClient jdbc;
@@ -42,6 +44,7 @@ class SyntheticSessionService {
             .orElseThrow(()->new InventoryFailure(404,"Current confirmed booking unavailable"));
     }
     public Map<String,Object> read(UUID actor,UUID venue,UUID booking) {
+        if(cinema!=null&&cinema.supports(booking))return cinema.session(actor,venue,booking);
         permit(actor,venue,"read");
         var b=current(venue,booking);
         var events=jdbc.sql("SELECT * FROM "+TABLE+" WHERE booking_id=:b ORDER BY recorded_at,event_id")
@@ -69,6 +72,7 @@ class SyntheticSessionService {
         return out;
     }
     public Event record(UUID actor,UUID venue,UUID booking,String type,Map<String,Object> input) {
+        if(cinema!=null&&cinema.supports(booking))return cinema.recordSession(actor,venue,booking,type,input);
         String action=switch(type){case "START"->"start";case "CHECKOUT"->"checkout";default->throw InventoryRules.invalid();};
         var grant=permit(actor,venue,action);
         Set<String> fields=new HashSet<>(Set.of("commandKey","bookingRevision","rosterRevision","checkInActorId","checkInCommandKey"));

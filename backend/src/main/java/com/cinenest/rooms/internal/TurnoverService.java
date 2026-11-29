@@ -40,7 +40,7 @@ class TurnoverService implements com.cinenest.rooms.TurnoverHandoff {
   if(action.equals("CREATE")){
    if(expected!=0)throw new RoomFailure(409,"Initial revision must be zero");UUID room=id(input,"roomId");rooms.room(venue,room).orElseThrow(()->new RoomFailure(404,"Room not found"));
    UUID booking=input.get("bookingId")==null?null:id(input,"bookingId");Long bookingRevision=null;
-   if(booking!=null)bookingRevision=fact("BOOKING",booking,venue,room).revision();
+   if(booking!=null){var origin=fact("BOOKING",booking,venue,room);if(Set.of("CONFIRMED","QUALIFICATION_CONFIRMED").contains(origin.reportedState()))throw new RoomFailure(409,"Use committed checkout cleaning handoff");bookingRevision=origin.revision();}
    var parts=definition.split(":");var items=List.of(parts[1].split(","));if(new HashSet<>(items).size()!=items.size())throw new RoomFailure(503,"Synthetic checklist contains duplicate items");
    caseId=UUID.randomUUID();repository.create(caseId,actor,venue,room,booking,bookingRevision,parts[0],items);revision=0;
   }else{
@@ -53,7 +53,7 @@ class TurnoverService implements com.cinenest.rooms.TurnoverHandoff {
     case "COMPLETE"->{assigned(actor,assignee);if(!state.equals("ACKNOWLEDGED")||!complete(c,entries))throw new RoomFailure(409,"Required checklist evidence missing");next="ASSERTED";}
     case "EXCEPTION"->{String category=ConfigurationRules.text(input,"category",30,true);if(!Set.of("CLEANING","MAINTENANCE","UNKNOWN_DEVICE").contains(category))throw ConfigurationRules.invalid("category");evidence.put("category",category);if(input.get("referenceId")!=null){String source=ConfigurationRules.text(input,"source",20,true);if(!source.equals("IOT"))throw ConfigurationRules.invalid("source");var f=fact(source,id(input,"referenceId"),venue,(UUID)c.get("room_id"));evidence.put("source",source);evidence.put("referenceId",f.reference().toString());evidence.put("sourceRevision",f.revision());evidence.put("reportedState",f.reportedState());}else if(input.containsKey("source"))throw ConfigurationRules.invalid("referenceId");}
     case "RESOLVE_EXCEPTION"->{UUID entry=id(input,"entryId");if(!unresolved(entries).contains(entry.toString()))throw new RoomFailure(409,"Unresolved exception not found");evidence.put("entryId",entry.toString());}
-    case "REVIEW"->{if(actor.equals(assignee))throw new RoomFailure(403,"A different authorized staff member must review this cleaning assertion");if(!state.equals("ASSERTED")||!complete(c,entries)||!unresolved(entries).isEmpty())throw new RoomFailure(409,"Checklist or unresolved exceptions prevent synthetic resolution");if(assignee==null||!identity.permits(assignee,venue,"operations.synthetic.record",true)||!identity.permits(assignee,venue,"operations.synthetic.read",true))throw new RoomFailure(409,"Assigned authority no longer eligible");next="RESOLVED";evidence.put("outcome","SYNTHETIC_ONLY");}
+    case "REVIEW"->{if(actor.equals(assignee))throw new RoomFailure(403,"A different authorized staff member must review this cleaning assertion");if(!state.equals("ASSERTED")||!complete(c,entries)||!unresolved(entries).isEmpty())throw new RoomFailure(409,"Checklist or unresolved exceptions prevent synthetic resolution");if(assignee==null||!identity.permits(assignee,venue,"operations.synthetic.record",true)||!identity.permits(assignee,venue,"operations.synthetic.read",true))throw new RoomFailure(409,"Assigned authority no longer eligible");next="RESOLVED";evidence.put("outcome",Boolean.TRUE.equals(c.get("synthetic"))?"SYNTHETIC_ONLY":"STAFF_ASSERTION_ONLY_NOT_PHYSICAL_CERTIFICATION");}
     default->throw ConfigurationRules.invalid("action");
    }
    repository.update(caseId,next,assignee,ack);revision++;
@@ -98,7 +98,9 @@ class TurnoverService implements com.cinenest.rooms.TurnoverHandoff {
   rooms.room(venue,source.room()).orElseThrow(()->new RoomFailure(404,"Room unavailable"));
   permit(actor,venue,"record",true);
   if(!identity.permits(actor,venue,"operations.synthetic.handoff.retry",true))throw new RoomFailure(403,"Handoff denied");
-  repository.create(checkout,actor,venue,source.room(),booking,source.bookingRevision(),parts[0],items);
+  var origin=fact("BOOKING",booking,venue,source.room());
+  if(Set.of("CONFIRMED","QUALIFICATION_CONFIRMED").contains(origin.reportedState()))repository.createCinema(checkout,actor,venue,source.room(),booking,source.bookingRevision(),parts[0],items,origin.reportedState().equals("QUALIFICATION_CONFIRMED"));
+  else repository.create(checkout,actor,venue,source.room(),booking,source.bookingRevision(),parts[0],items);
   repository.evidence(actor,checkout,0,"CREATE",Map.of("checkoutEventId",checkout.toString()));
   repository.audit(actor,venue,checkout,0,"CREATE");
   return handoffStatus(actor,venue,booking,checkout);

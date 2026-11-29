@@ -1,4 +1,5 @@
 "use client";
+import { BookingCinemaJourney } from "./booking-cinema-journey";
 import { CustomerAvailabilityCalendar } from "./customer-calendar";
 import { BookingStepGuide, AwaitingBookingQuote } from "./booking-steps";
 import { SyntheticQuotation } from "./quotes";
@@ -11,7 +12,7 @@ import { remainingSeconds, validateHold, venueTime } from "../lib/inventory";
 import { RoomRequestError, roomRequest, stateFor } from "../lib/rooms";
 import { Button, Card, Field, SelectField, StateMessage } from "./primitives";
 
-type HoldCandidate = Candidate & { mode?: "OPERATIONAL" };
+type HoldCandidate = Candidate & { mode?: "OPERATIONAL" | "CUSTOMER" };
 const packageReference = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export function operationalHoldPackage(
@@ -19,7 +20,8 @@ export function operationalHoldPackage(
 	items: PublicPackage[],
 	selectedVersion: string,
 ) {
-	if (candidate.mode !== "OPERATIONAL") return {};
+	if (candidate.mode !== "OPERATIONAL" && candidate.mode !== "CUSTOMER")
+		return {};
 	const matches = items.filter((item) => item.versionId === selectedVersion);
 	const selected = matches[0];
 	if (
@@ -137,12 +139,14 @@ export function InventoryHold({
 			if (
 				c.evidenceLevel !== "INVENTORY_ONLY" ||
 				c.roomId !== roomId ||
-				(c.mode !== undefined && c.mode !== "OPERATIONAL") ||
+				(c.mode !== undefined &&
+					c.mode !== "OPERATIONAL" &&
+					c.mode !== "CUSTOMER") ||
 				typeof c.available !== "boolean" ||
 				typeof c.configuration !== "string"
 			)
 				throw new Error("Invalid inventory response");
-			if (c.available && c.mode === "OPERATIONAL") {
+			if (c.available && (c.mode === "OPERATIONAL" || c.mode === "CUSTOMER")) {
 				const scope = new URLSearchParams({
 					roomId,
 					sessionStart: c.sessionStart,
@@ -336,38 +340,45 @@ export function InventoryHold({
 									{venueTime(candidate.blockedUntil, candidate.timezone)}.
 								</p>
 								<p>
-									{candidate.mode === "OPERATIONAL"
+									{candidate.mode === "OPERATIONAL" ||
+									candidate.mode === "CUSTOMER"
 										? "Operational availability"
 										: "Synthetic availability"}
 								</p>
-								{candidate.available && candidate.mode === "OPERATIONAL" && (
-									<SelectField
-										id={`inventory-package-${roomId}`}
-										label="Published package"
-										value={packageVersion}
-										disabled={
-											busy || !!pending.current || packages.length === 0
-										}
-										onChange={(event) => setPackageVersion(event.target.value)}
-									>
-										<option value="">
-											{packages.length
-												? "Choose a package"
-												: "No packages for this interval"}
-										</option>
-										{packages.map((item) => (
-											<option key={item.versionId} value={item.versionId}>
-												{item.name}
+								{candidate.available &&
+									(candidate.mode === "OPERATIONAL" ||
+										candidate.mode === "CUSTOMER") && (
+										<SelectField
+											id={`inventory-package-${roomId}`}
+											label="Published package"
+											value={packageVersion}
+											disabled={
+												busy || !!pending.current || packages.length === 0
+											}
+											onChange={(event) =>
+												setPackageVersion(event.target.value)
+											}
+										>
+											<option value="">
+												{packages.length
+													? "Choose a package"
+													: "No packages for this interval"}
 											</option>
-										))}
-									</SelectField>
-								)}
+											{packages.map((item) => (
+												<option key={item.versionId} value={item.versionId}>
+													{item.name}
+												</option>
+											))}
+										</SelectField>
+									)}
 								{candidate.available && (
 									<Button
 										disabled={
 											busy ||
 											!!pending.current ||
-											(candidate.mode === "OPERATIONAL" && !packageVersion)
+											((candidate.mode === "OPERATIONAL" ||
+												candidate.mode === "CUSTOMER") &&
+												!packageVersion)
 										}
 										onClick={createHold}
 									>
@@ -404,7 +415,19 @@ export function InventoryHold({
 					</section>
 				</div>
 				{hold?.state === "ACTIVE" ? (
-					<SyntheticQuotation key={hold.holdId} hold={hold} venueId={venueId} />
+					"mode" in hold && hold.mode === "CUSTOMER" ? (
+						<BookingCinemaJourney
+							key={hold.holdId}
+							venue={venueId}
+							hold={hold}
+						/>
+					) : (
+						<SyntheticQuotation
+							key={hold.holdId}
+							hold={hold}
+							venueId={venueId}
+						/>
+					)
 				) : (
 					<AwaitingBookingQuote />
 				)}

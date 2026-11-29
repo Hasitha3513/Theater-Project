@@ -191,6 +191,9 @@ class JdbcOperationalCommercialRepository {
     UUID insertQuote(MatchedGrant grant, Facts hold, UUID packageId, Activation activation,
                      OperationalCommercialAuthority.Evidence evidence, UUID key, String hash,
                      Map<String, Object> snapshot, long total, Instant expires) {
+        return insertCustomerQuote(grant.account(),hold,packageId,activation,evidence,key,hash,snapshot,total,expires);
+    }
+    UUID insertCustomerQuote(UUID actor,Facts hold,UUID packageId,Activation activation,OperationalCommercialAuthority.Evidence evidence,UUID key,String hash,Map<String,Object> snapshot,long total,Instant expires){
         UUID id = UUID.randomUUID();
         var scope = activation.scope();
         jdbc.sql("""
@@ -201,7 +204,7 @@ class JdbcOperationalCommercialRepository {
             VALUES (:id,:actor,:hold,:holdRevision,:activation,:venue,:room,:package,:version,:policy,
                     :policyRevision,:policyHash,:namespace,:sequence,:key,:hash,:snapshotHash,
                     CAST(:snapshot AS jsonb),:total,:expires)
-            """).param("id", id).param("actor", grant.account()).param("hold", hold.id())
+            """).param("id", id).param("actor", actor).param("hold", hold.id())
             .param("holdRevision", hold.revision()).param("activation", activation.id())
             .param("venue", scope.venue()).param("room", scope.room()).param("package", packageId)
             .param("version", scope.version()).param("policy", scope.policy()).param("policyRevision", scope.revision())
@@ -211,7 +214,7 @@ class JdbcOperationalCommercialRepository {
         jdbc.sql("""
             INSERT INTO cinenest_pricing.operational_quote_audit (quote_id,actor_id,venue_id)
             VALUES (:id,:actor,:venue)
-            """).param("id", id).param("actor", grant.account()).param("venue", scope.venue()).update();
+            """).param("id", id).param("actor", actor).param("venue", scope.venue()).update();
         return id;
     }
 

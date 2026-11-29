@@ -20923,5 +20923,245 @@ def TRUSTED_BANK_main():
 TRUSTED_BANK_PATHS = ['backend/src/main/java/com/cinenest/payments/internal/TrustedBankConfiguration.java', 'backend/src/main/java/com/cinenest/payments/internal/TrustedBankService.java', 'backend/src/main/java/com/cinenest/payments/internal/TrustedBankRepository.java', 'backend/src/main/java/com/cinenest/payments/internal/JdbcTrustedBankRepository.java', 'backend/src/main/java/com/cinenest/payments/internal/TrustedBankController.java', 'backend/src/main/java/com/cinenest/payments/internal/TrustedBankEvidenceGateway.java', 'backend/src/main/java/com/cinenest/payments/internal/TrustedBankEvidenceDispatcher.java', 'backend/src/main/java/com/cinenest/payments/internal/TrustedBankRefundService.java', 'backend/src/main/java/com/cinenest/payments/internal/BankCreditProvenance.java', 'backend/src/main/java/com/cinenest/payments/internal/BankService.java', 'backend/src/main/java/com/cinenest/payments/internal/PrivateEvidenceStore.java', 'backend/src/main/java/com/cinenest/booking/BankFundingConfirmation.java', 'backend/src/main/java/com/cinenest/booking/internal/BankFundingConfirmationAdapter.java', 'backend/src/main/java/com/cinenest/booking/internal/JdbcStaffBookingReadStore.java', 'backend/src/main/java/com/cinenest/pricing/AcceptedCommercialBankTerms.java', 'backend/src/main/java/com/cinenest/pricing/internal/AcceptedCommercialBankTermsAdapter.java', 'backend/src/main/java/com/cinenest/verification/CommercialBookingEligibility.java', 'backend/src/main/java/com/cinenest/verification/internal/CommercialBookingEligibilityAdapter.java', 'backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java', 'backend/src/main/resources/db/migration/V47__trusted_manual_bank_workflow.sql', 'backend/src/test/java/com/cinenest/payments/internal/TrustedBankServiceTest.java', 'backend/src/test/java/com/cinenest/payments/internal/TrustedBankConfigurationTest.java', 'backend/src/test/java/com/cinenest/payments/internal/TrustedBankRefundServiceTest.java', 'backend/src/test/java/com/cinenest/TrustedBankPostgresTest.java', 'backend/src/test/java/com/cinenest/TrustedBankHttpSecurityTest.java', 'backend/src/test/java/com/cinenest/TrustedBankJourneyIT.java', 'backend/src/test/java/com/cinenest/TrustedBankArchitectureTest.java', 'backend/src/test/java/com/cinenest/BankIntegrationTest.java', 'backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialPostgresTest.java', 'frontend/lib/trusted-bank.ts', 'frontend/lib/bank-backend.ts', 'frontend/components/trusted-bank-workflow.tsx', 'frontend/app/bank/page.tsx', 'frontend/app/admin/bank/page.tsx', 'frontend/app/api/bank/trusted/[[...path]]/route.ts', 'frontend/app/api/admin/venues/[venueId]/bank/trusted/[[...path]]/route.ts', 'frontend/tests/trusted-bank.test.mjs', 'frontend/tests/trusted-bank-e2e.mjs', 'frontend/tests/bank.test.mjs', 'scripts/verify-trusted-bank-e2e.py', 'scripts/test-trusted-bank-e2e.py', 'knowledge/ARCHITECTURE.md', 'knowledge/DESIGN.md', 'knowledge/PROGRESS.md', 'knowledge/execution/change-sets.json', 'knowledge/execution/status.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json', 'knowledge/product/FEATURE_CATALOG.md', 'knowledge/guides/USER_GUIDE.md', 'backend/src/main/java/com/cinenest/identity/ScopedAuthorization.java', 'backend/src/main/java/com/cinenest/identity/internal/DatabaseScopedAuthorization.java', 'backend/src/main/java/com/cinenest/identity/internal/CredentialEpochSessions.java', 'backend/src/main/java/com/cinenest/identity/internal/CustomerCredentialConfiguration.java', 'backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java', 'backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialServiceTest.java', 'backend/src/test/java/com/cinenest/RoomBlockingIntegrationTest.java']
 receipt_admission_successor_errors=TRUSTED_BANK_errors
 inert_ci_main=TRUSTED_BANK_main
+
+# Exact Owner-approved customer-to-cinema successor;historical validator prefix frozen.
+CINEMA_BASE = '82827ba73cabe6893368e7b9d8f838cb885acd74'
+CINEMA_REQUEST = '902b2d6039e7823bec67724d788b9e80c72f5adbc7be6024c23f7c3149d05621'
+CINEMA_PATHS = ['backend/src/main/java/com/cinenest/identity/ScopedAuthorization.java', 'backend/src/main/java/com/cinenest/identity/internal/DatabaseScopedAuthorization.java', 'backend/src/main/java/com/cinenest/identity/internal/CredentialEpochSessions.java', 'backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java', 'backend/src/main/java/com/cinenest/identity/internal/CustomerCredentialConfiguration.java', 'backend/src/main/java/com/cinenest/booking/QuotationHolds.java', 'backend/src/main/java/com/cinenest/booking/BookingAccess.java', 'backend/src/main/java/com/cinenest/booking/internal/InventoryService.java', 'backend/src/main/java/com/cinenest/booking/internal/InventoryRepository.java', 'backend/src/main/java/com/cinenest/booking/internal/JdbcInventoryRepository.java', 'backend/src/main/java/com/cinenest/booking/internal/BankFundingConfirmationAdapter.java', 'backend/src/main/java/com/cinenest/booking/internal/BookingAccessAdapter.java', 'backend/src/main/java/com/cinenest/booking/internal/GuestRosterService.java', 'backend/src/main/java/com/cinenest/booking/internal/GuestRosterStore.java', 'backend/src/main/java/com/cinenest/booking/internal/JdbcGuestRosterAdapter.java', 'backend/src/main/java/com/cinenest/booking/internal/GuestAdmissionService.java', 'backend/src/main/java/com/cinenest/booking/internal/GuestRosterController.java', 'backend/src/main/java/com/cinenest/booking/internal/SyntheticStaffCheckInService.java', 'backend/src/main/java/com/cinenest/booking/internal/SyntheticSessionService.java', 'backend/src/main/java/com/cinenest/booking/internal/SyntheticSessionController.java', 'backend/src/main/java/com/cinenest/booking/internal/StaffBookingReadService.java', 'backend/src/main/java/com/cinenest/booking/internal/StaffBookingReadStore.java', 'backend/src/main/java/com/cinenest/booking/internal/JdbcStaffBookingReadStore.java', 'backend/src/main/java/com/cinenest/booking/internal/TurnoverBookingEvidence.java', 'backend/src/main/java/com/cinenest/payments/internal/LedgerController.java', 'backend/src/main/java/com/cinenest/pricing/internal/OperationalCustomerQuoteService.java', 'backend/src/main/java/com/cinenest/pricing/internal/JdbcOperationalCommercialRepository.java', 'backend/src/main/java/com/cinenest/pricing/internal/CustomerCommercialQuoteController.java', 'backend/src/main/java/com/cinenest/pricing/internal/AcceptedCommercialBankTermsAdapter.java', 'backend/src/main/java/com/cinenest/rooms/internal/TurnoverService.java', 'backend/src/main/java/com/cinenest/rooms/internal/JdbcTurnoverRepository.java', 'backend/src/main/java/com/cinenest/rooms/internal/TurnoverRepository.java', 'backend/src/main/java/com/cinenest/verification/CommercialBookingEligibility.java', 'backend/src/main/java/com/cinenest/verification/internal/CommercialBookingEligibilityAdapter.java', 'backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java', 'backend/src/test/java/com/cinenest/BankIntegrationTest.java', 'backend/src/test/java/com/cinenest/RoomBlockingIntegrationTest.java', 'backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialServiceTest.java', 'backend/src/test/java/com/cinenest/identity/internal/CredentialEpochSessionsTest.java', 'backend/src/test/java/com/cinenest/booking/internal/GuestAdmissionServiceTest.java', 'backend/src/test/java/com/cinenest/booking/internal/SyntheticSessionServiceTest.java', 'backend/src/test/java/com/cinenest/rooms/internal/TurnoverServiceTest.java', 'frontend/components/rooms.tsx', 'frontend/components/packages.tsx', 'frontend/components/inventory.tsx', 'frontend/components/customer-bookings.tsx', 'frontend/components/guest-roster.tsx', 'frontend/components/staff-bookings.tsx', 'frontend/components/staff-guest-roster.tsx', 'frontend/components/staff-guest-admission.tsx', 'frontend/components/staff-synthetic-session.tsx', 'frontend/components/trusted-bank-workflow.tsx', 'frontend/components/staff-booking-operations.tsx', 'frontend/lib/inventory.ts', 'frontend/lib/commercial-quotes.ts', 'frontend/lib/trusted-bank.ts', 'frontend/lib/staff-bookings.ts', 'frontend/lib/staff-booking-operations.ts', 'frontend/lib/room-backend.ts', 'frontend/app/api/bookings/route.ts', 'frontend/app/api/bookings/[id]/route.ts', 'frontend/app/api/bookings/[id]/guest-roster/route.ts', 'frontend/app/api/bookings/[id]/guest-roster/companions/route.ts', 'frontend/app/api/admin/venues/[venueId]/bookings/route.ts', 'frontend/app/api/admin/venues/[venueId]/bookings/[booking]/route.ts', 'frontend/app/api/admin/venues/[venueId]/bookings/[booking]/guest-roster/route.ts', 'frontend/app/api/admin/venues/[venueId]/bookings/[booking]/guest-admission/route.ts', 'frontend/app/api/admin/venues/[venueId]/bookings/[booking]/guest-check-in/route.ts', 'frontend/app/api/admin/venues/[venueId]/bookings/[booking]/session/[[...action]]/route.ts', 'frontend/app/api/admin/venues/[venueId]/bookings/[booking]/operations/cases/route.ts', 'knowledge/ARCHITECTURE.md', 'knowledge/DESIGN.md', 'knowledge/PROGRESS.md', 'knowledge/execution/change-sets.json', 'knowledge/execution/status.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json', 'knowledge/product/FEATURE_CATALOG.md', 'knowledge/guides/USER_GUIDE.md', 'backend/src/main/java/com/cinenest/booking/internal/CustomerBookingController.java', 'backend/src/main/java/com/cinenest/booking/internal/CustomerBookingService.java', 'backend/src/main/java/com/cinenest/booking/internal/JdbcCinemaJourneyRepository.java', 'backend/src/main/java/com/cinenest/verification/GuestAdmissionEvidence.java', 'backend/src/main/java/com/cinenest/verification/internal/GuestAdmissionEvidenceService.java', 'backend/src/main/java/com/cinenest/verification/internal/GuestAdmissionEvidenceController.java', 'backend/src/main/resources/db/migration/V48__customer_booking_cinema_integration.sql', 'backend/src/test/java/com/cinenest/BookingCinemaIntegrationTest.java', 'backend/src/test/java/com/cinenest/BookingCinemaJourneyIT.java', 'backend/src/test/java/com/cinenest/BookingCinemaArchitectureTest.java', 'frontend/components/booking-cinema-journey.tsx', 'frontend/lib/booking-cinema-journey.ts', 'frontend/app/api/admin/venues/[venueId]/bookings/[booking]/guest-decisions/route.ts', 'frontend/tests/booking-cinema-journey.test.mjs', 'frontend/tests/booking-cinema-journey-e2e.mjs', 'scripts/verify-booking-cinema-e2e.py', 'scripts/test-booking-cinema-e2e.py', 'frontend/lib/bank-backend.ts', 'frontend/lib/admin-backend.ts', 'frontend/components/operations.tsx']
+CINEMA_PATHS += ['backend/src/main/java/com/cinenest/payments/internal/TrustedBankConfiguration.java']
+CINEMA_COMPLETION = '8ee270aca21f5d483e56fc4d228482776941025e6165113ab256d28557248af4'
+CINEMA_PREFIX_SHA = '610d1effa2b6f06817ab75d4cbc1ffbe43b0b0ec1d770b473b27a6309daba537'
+CINEMA_STATE_SHA = '2c3c92adba96257cdc3869b59a7c9b9c5e0255ef0d2f6bc67b1f7005c8481e95'
+CINEMA_SUFFIX_SHA = '5c438556200aaad698be6f1c3f08dedafada0392209f4124aa519b88eda9d776'
+def CINEMA_frozen_inputs_errors():
+    import os
+    for raw in v41_git('ls-tree','-rz',CINEMA_BASE,text=True).split('\0'):
+        if not raw:continue
+        header,name=raw.split('\t',1);mode,kind,pin=header.split()
+        if name in CINEMA_PATHS or kind!='blob':continue
+        path=R/name;content=os.readlink(path).encode() if mode=='120000' else path.read_bytes()
+        if hashlib.sha1(b'blob '+str(len(content)).encode()+b'\0'+content).hexdigest()!=pin:return ['Cinema unadmitted historical source changed: '+name]
+    for name in ['status.json','change-sets.json']:
+        current=json.loads((K/'execution'/name).read_text());current.pop('bookingCinemaIntegration',None)
+        original=json.loads(v41_git('show',CINEMA_BASE+':knowledge/execution/'+name,text=True))
+        if current!=original:return ['Cinema historical execution records changed: '+name]
+    return []
+def CINEMA_errors(publication=False):
+    try:
+        state=json.loads((K/'execution/status.json').read_text())['bookingCinemaIntegration']
+        if state!=json.loads((K/'execution/change-sets.json').read_text())['bookingCinemaIntegration']:return ['Cinema registry mismatch']
+        if hashlib.sha256(json.dumps(state,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=CINEMA_STATE_SHA:return ['Cinema qualified state fingerprint mismatch']
+        frozen=CINEMA_frozen_inputs_errors()
+        if frozen:return frozen
+
+        if state['id']!='CN-CUSTOMER-BOOKING-CINEMA-INTEGRATION-001' or state['baseline']!=CINEMA_BASE or state['orderedPaths']!=CINEMA_PATHS or state['status']!='READY':return ['Cinema admission missing']
+        if state['authority'].get('requestSha256')!=CINEMA_REQUEST or state['authority'].get('status')!='APPROVED' or not state['authority'].get('reviewMethodApproved'):return ['Cinema explicit approval missing']
+        if state['productionAuthorization']!='NONE' or state['cloudSessions']!=0 or state['localSessionsAuthorized']!=1 or state['localSessionsUsed'] not in (0,1) or state['part1']!={'completed':4,'total':7}:return ['Cinema authority expansion']
+        c=state.get('completionSupplement',{})
+        if c.get('status')!='APPROVED' or c.get('requestSha256')!=CINEMA_COMPLETION or not c.get('source') or c.get('sessionsAuthorized')!=1 or c.get('sessionsUsed') not in (0,1) or c.get('maximumSeconds')!=1800 or c.get('additionalPath')!=CINEMA_PATHS[-1] or hashlib.sha256((R/c['additionalPath']).read_bytes()).hexdigest()!=c.get('proposedSha256'):return ['Cinema completion supplement missing/drifted']
+        catalog=state.get('catalogCompletion',{})
+        if catalog.get('status')!='APPROVED' or catalog.get('requestSha256')!='ae5e2aa99baca0b6b9ffea40ed4cc6d1d4cceb9e6e9bd529828a7b443083cd29' or not catalog.get('source') or catalog.get('sessionsAuthorized')!=1 or catalog.get('sessionsUsed') not in (0,1) or catalog.get('maximumSeconds')!=1800:return ['Cinema catalog completion admission missing']
+        package=state.get('packageCompletion',{})
+        if package.get('status')!='APPROVED' or package.get('requestSha256')!='0e4b5fa64b16994a1546bcaefee5ad8d4cb0bb5af1ebd33e92a3760a40824807' or not package.get('source') or package.get('sessionsAuthorized')!=1 or package.get('sessionsUsed') not in (0,1) or package.get('maximumSeconds')!=1800:return ['Cinema package completion admission missing']
+        proxy=state.get('proxyCompletion',{})
+        if proxy.get('status')!='APPROVED' or proxy.get('requestSha256')!='160fbb74ff41146bd31d0dde1757eaeb673c54f0ebe60f5f758173d052dc4315' or not proxy.get('source') or proxy.get('sessionsAuthorized')!=1 or proxy.get('sessionsUsed') not in (0,1) or proxy.get('maximumSeconds')!=1800:return ['Cinema proxy completion admission missing']
+        read=state.get('readCompletion',{})
+        if read.get('status')!='APPROVED' or read.get('requestSha256')!='11f2d0cb294dcdabb9be29ad0d25aaa578316a4f1160dec413e8b7d70d9941ec' or not read.get('source') or read.get('sessionsAuthorized')!=1 or read.get('sessionsUsed') not in (0,1) or read.get('maximumSeconds')!=1800:return ['Cinema read completion admission missing']
+        repository=state.get('repositoryCompletion',{})
+        if repository.get('status')!='APPROVED' or repository.get('requestSha256')!='e5c656647042778b9ea16000e2a0df135a306f5dfc8bbbb65724def86e06f638' or not repository.get('source') or repository.get('sessionsAuthorized')!=1 or repository.get('sessionsUsed') not in (0,1) or repository.get('maximumSeconds')!=1800:return ['Cinema repository completion admission missing']
+        labels=state.get('guestLabelCompletion',{})
+        if labels.get('status')!='APPROVED' or labels.get('requestSha256')!='b1acd97edc61b68483f64dd4e0a22bb945364716543329466ecb5b88606a31e0' or not labels.get('source') or labels.get('sessionsAuthorized')!=1 or labels.get('sessionsUsed') not in (0,1) or labels.get('maximumSeconds')!=1800:return ['Cinema guest-label completion admission missing']
+        staffRead=state.get('staffReadCompletion',{})
+        if staffRead.get('status')!='APPROVED' or staffRead.get('requestSha256')!='428db5c9da1f8244144ca41c8dd338189ae6a80afda07123148a418cf9721d4c' or not staffRead.get('source') or staffRead.get('sessionsAuthorized')!=1 or staffRead.get('sessionsUsed') not in (0,1) or staffRead.get('maximumSeconds')!=1800:return ['Cinema staff-read completion admission missing']
+        panel=state.get('panelAttribution',{})
+        if panel.get('status')!='APPROVED' or panel.get('requestSha256')!='4a654914aca7344b735e2f2f9a09434aaa7b00c675949aed0b4df8cc4bec83d6' or not panel.get('source') or panel.get('sessionsAuthorized')!=1 or panel.get('sessionsUsed') not in (0,1) or panel.get('maximumSeconds')!=1800:return ['Cinema panel attribution admission missing']
+        selector=state.get('guestSelectorCompletion',{})
+        if selector.get('status')!='APPROVED' or selector.get('requestSha256')!='c26f03715615cdefbfd5651e3d477483d25b90548fcc271991e5aae1145136c1' or not selector.get('source') or selector.get('sessionsAuthorized')!=1 or selector.get('sessionsUsed') not in (0,1) or selector.get('maximumSeconds')!=1800:return ['Cinema guest-selector completion admission missing']
+        denial=state.get('denialAuditCompletion',{})
+        if denial.get('status')!='APPROVED' or denial.get('requestSha256')!='80781a9521c9191bacde01e747ad4520aa16b1723ff93a2fb98e7c4fa3480efa' or not denial.get('source') or denial.get('sessionsAuthorized')!=1 or denial.get('sessionsUsed') not in (0,1) or denial.get('maximumSeconds')!=1800:return ['Cinema denial-audit completion admission missing']
+        if state['scoreboard']['accepted'] or state['scoreboard']['productionDeployed'] or state['scoreboard']['completedWorkstreams']!=0:return ['Cinema fabricated acceptance']
+        allowed=set(CINEMA_PATHS);new=set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-{''}
+        changed=set(v41_git('diff','--name-only','-z',CINEMA_BASE,text=True).split('\0'))-{''}
+        if (changed|new)-allowed:return ['Cinema unauthorized changed path']
+        for name,pin in state['preservation']['migrations'].items():
+            if hashlib.sha256((R/name).read_bytes()).hexdigest()!=pin:return ['Cinema historical migration modified']
+        if set(p.name for p in (R/'backend/src/main/resources/db/migration').glob('*.sql'))-{Path(p).name for p in state['preservation']['migrations']}-{'V48__customer_booking_cinema_integration.sql'}:return ['Cinema unapproved migration']
+        raw=(K/'execution/validate_execution.py').read_bytes();marker=b'\n# Exact Owner-approved customer-to-cinema successor;historical validator prefix frozen.'
+        if hashlib.sha256(raw.split(marker)[0]).hexdigest()!=CINEMA_PREFIX_SHA:return ['Cinema historical validator changed']
+        for name in ['ARCHITECTURE.md','DESIGN.md','PROGRESS.md','product/FEATURE_CATALOG.md','guides/USER_GUIDE.md']:
+            if not (K/name).read_bytes().startswith(v41_git('show',CINEMA_BASE+':knowledge/'+name)):return ['Cinema historical prose rewritten']
+        exclusions={'knowledge/execution/status.json','knowledge/execution/change-sets.json','knowledge/execution/validate_execution.py','knowledge/manifest.json'}
+        expected={p for p in CINEMA_PATHS if p not in exclusions and (R/p).is_file()}
+        if set(state['sourceSha256'])!=expected or any((R/p).is_symlink() for p in expected):return ['Cinema source inventory/symlink mismatch']
+        if any(hashlib.sha256((R/p).read_bytes()).hexdigest()!=h for p,h in state['sourceSha256'].items()):return ['Cinema source fingerprint mismatch']
+        suffix=raw.split(marker,1)[1].decode()
+        for constant in ['CINEMA_STATE_SHA','CINEMA_SUFFIX_SHA']:suffix=re.sub(r"(?m)^"+constant+r" = '[a-f0-9]{64}'$",constant+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=CINEMA_SUFFIX_SHA:return ['Cinema successor control fingerprint mismatch']
+        if publication:
+            names={p for p in CINEMA_PATHS if not p.startswith('knowledge/') and (R/p).is_file()}|{'scripts/verify-customer-credential.py'}
+            pin=hashlib.sha256(json.dumps({p:hashlib.sha256((R/p).read_bytes()).hexdigest() for p in sorted(names)},sort_keys=True).encode()).hexdigest()
+            executed=state['qualification'].get('executedSourceHashes',{})
+            if hashlib.sha256(json.dumps(executed,sort_keys=True).encode()).hexdigest()!=state['qualification'].get('runtimeSourceSha256'):return ['Cinema retained executed-source map mismatch']
+            current={p:hashlib.sha256((R/p).read_bytes()).hexdigest() for p in sorted(names)}
+            differences={p for p in set(executed)|set(current) if executed.get(p)!=current.get(p)}
+            if differences:
+                compatibility=state.get('postQualificationCompatibility',{});test='backend/src/test/java/com/cinenest/BankIntegrationTest.java'
+                before=v41_git('show',CINEMA_BASE+':'+test,text=True);needle='query(Integer.class).single()).isEqualTo(47);assertThat(jdbc.sql("SELECT script FROM flyway_schema_history'
+                if before.count(needle)!=1:return ['Cinema compatibility baseline mismatch']
+                after=before.replace(needle,needle.replace('isEqualTo(47)','isEqualTo(48)'))
+                if differences!={test} or compatibility.get('path')!=test or executed.get(test)!=hashlib.sha256(before.encode()).hexdigest() or current.get(test)!=hashlib.sha256(after.encode()).hexdigest() or compatibility.get('beforeSha256')!=executed[test] or compatibility.get('afterSha256')!=current[test]:return ['Cinema post-qualification drift outside exact unexecuted-test literal']
+            if state['qualification'].get('chromiumGroups')!=16 or state['qualification'].get('interception') is not False or state['qualification'].get('cookieInjection') is not False:return ['Cinema executed group/security evidence mismatch']
+            exception=state.get('hostedValidationException',{})
+            if state.get('governanceValidation',{}).get('fullHistoricalReplay')!='PASS':
+                if exception.get('status')!='APPROVED' or exception.get('scope')!='HOSTED_ALL_REQUIRED_CHECKS_BEFORE_MERGE' or not exception.get('source') or not re.fullmatch('[a-f0-9]{64}',exception.get('requestSha256','')) or exception.get('qualifiedRuntimeSourceSha256')!=state['qualification']['runtimeSourceSha256']:return ['Cinema publication blocked: exact hosted-validation sequencing exception required']
+
+        if publication and (state['phase']!='LOCAL_SOFTWARE_QUALIFIED' or any(state['qualification'].get(k)!='PASS' for k in ['offline','postgres','chromium']) or state['sqlAdmission'].get('status')!='APPROVED'):return ['Cinema publication requires exact SQL and real runtime qualification']
+    except (KeyError,TypeError,ValueError,OSError,subprocess.SubprocessError):return ['Cinema source inputs unavailable']
+    return []
+def CINEMA_negative_controls():
+    from unittest.mock import patch
+    for field,value in [('status','BLOCKED'),('authority',{}),('productionAuthorization','GO'),('cloudSessions',1),('localSessionsAuthorized',2),('part1',{'completed':7,'total':7}),('orderedPaths',[])]:
+        original=json.loads((K/'execution/status.json').read_text());other=json.loads((K/'execution/change-sets.json').read_text())
+        original['bookingCinemaIntegration'][field]=value;other['bookingCinemaIntegration'][field]=value
+        old=json.loads
+        def load(raw,*a,**kw):
+            obj=old(raw,*a,**kw)
+            if isinstance(obj,dict) and 'bookingCinemaIntegration' in obj:obj['bookingCinemaIntegration'][field]=value
+            return obj
+        with patch.object(json,'loads',side_effect=load):
+            if not CINEMA_errors():raise ValueError('Cinema negative accepted '+field)
+    print('PASS cinema admission negative controls')
+def CINEMA_main():
+    errors=CINEMA_errors(publication=True)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    CINEMA_negative_controls()
+    import tempfile,sys,shutil
+    for command,cwd in [([sys.executable,'-B','scripts/test-booking-cinema-e2e.py'],R),([shutil.which('node') or 'node','--import','./tests/tsx-loader.mjs','tests/booking-cinema-journey.test.mjs'],R/'frontend')]:
+        result=subprocess.run(command,cwd=cwd)
+        if result.returncode:return result.returncode
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-cinema-history-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',CINEMA_BASE],check=True,env=env)
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            for f in ['package.json','package-lock.json']:
+                if (target/'frontend'/f).read_bytes()!=(R/'frontend'/f).read_bytes():raise ValueError('Cinema dependency cache mismatch')
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=CINEMA_errors
+inert_ci_main=CINEMA_main
+
+# Owner-approved disposable V48 fixture-cleanup successor; original guards replayed unchanged.
+FIXTURE_BASE = '7e627be09f3e18a5a6e47c10691af18f15faab21'
+FIXTURE_REQUEST = '522cf67dd4e9f7db22832e1a74153803f61734bd7f61629c80be8ab0605a950a'
+FIXTURE_PATHS = ['backend/src/test/java/com/cinenest/BankIntegrationTest.java', 'backend/src/test/java/com/cinenest/InventoryIntegrationTest.java', 'backend/src/test/java/com/cinenest/PricingIntegrationTest.java', 'backend/src/test/java/com/cinenest/PublicationIntegrationTest.java', 'backend/src/test/java/com/cinenest/QuoteIntegrationTest.java', 'backend/src/test/java/com/cinenest/RoomsIntegrationTest.java', 'backend/src/test/java/com/cinenest/VerificationIntegrationTest.java', 'backend/src/test/java/com/cinenest/CinemaFixtureReset.java', 'backend/src/test/java/com/cinenest/CinemaFixtureResetTest.java', 'knowledge/PROGRESS.md', 'knowledge/execution/status.json', 'knowledge/execution/change-sets.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json']
+FIXTURE_PREFIX_SHA = 'd5232772a8031ffb874696f047ea9e5e063b537037f5db2b96ffb5e596bfd6cd'
+FIXTURE_STATE_SHA = '0bb262a2baa517a84b6b4401246261f56bdfa43d0261b1427bc418088258a5c7'
+FIXTURE_SUFFIX_SHA = '6216440cfde223ac65e58f38a5d86ee3ee42306f5e82d10c8cc6a198fa362120'
+def FIXTURE_errors(publication=False):
+    try:
+        state=json.loads((K/'execution/status.json').read_text())['cinemaFixtureCompatibility']
+        if state!=json.loads((K/'execution/change-sets.json').read_text())['cinemaFixtureCompatibility']:return ['Fixture registries disagree']
+        if hashlib.sha256(json.dumps(state,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=FIXTURE_STATE_SHA:return ['Fixture qualified state drift']
+        if state['id']!='CN-CINEMA-V48-DISPOSABLE-CLEANUP-COMPATIBILITY-001' or state['baseline']!=FIXTURE_BASE or state['status']!='READY' or state['orderedPaths']!=FIXTURE_PATHS:return ['Fixture exact READY scope missing']
+        a=state['authority']
+        if a.get('status')!='APPROVED' or a.get('requestSha256')!=FIXTURE_REQUEST or not a.get('source') or any(a.get(k) is not True for k in ['reviewMethodApproved','exactDisposableFixtureSqlApproved','hostedSequencingExtensionApproved']):return ['Fixture explicit Owner authority missing']
+        if any(state[k]!=0 for k in ['localRuntimeSessions','cloudSessions','additionalSpending']) or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7}:return ['Fixture authority expansion']
+        for name in ['status.json','change-sets.json']:
+            current=json.loads((K/'execution'/name).read_text());current.pop('cinemaFixtureCompatibility')
+            if current!=json.loads(v41_git('show',FIXTURE_BASE+':knowledge/execution/'+name,text=True)):return ['Fixture historical registry payload changed']
+        allowed=set(FIXTURE_PATHS)
+        import os
+        tree=v41_git('ls-tree','-rz',FIXTURE_BASE,text=True)
+        for line in tree.split('\0'):
+            if not line:continue
+            metadata,name=line.split('\t',1);mode,kind,pin=metadata.split()
+            if name in allowed or kind!='blob':continue
+            path=R/name;data=os.readlink(path).encode() if mode=='120000' else path.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()!=pin:return ['Fixture unadmitted source changed: '+name]
+        changed=set(v41_git('diff','--name-only','-z',FIXTURE_BASE,text=True).split('\0'))-{''}
+        new=set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-{''}
+        if (changed|new)-allowed:return ['Fixture changed-path expansion']
+        for name,h in state['proposedTestSha256'].items():
+            if (R/name).is_symlink() or hashlib.sha256((R/name).read_bytes()).hexdigest()!=h:return ['Fixture exact admitted test/SQL drift']
+        if set(state['sourceSha256'])!={p for p in FIXTURE_PATHS if p not in {'knowledge/execution/status.json','knowledge/execution/change-sets.json','knowledge/execution/validate_execution.py','knowledge/manifest.json'}}:return ['Fixture source inventory differs']
+        if any(hashlib.sha256((R/p).read_bytes()).hexdigest()!=h for p,h in state['sourceSha256'].items()):return ['Fixture source fingerprint differs']
+        for name,h in state['preservation']['migrations'].items():
+            if hashlib.sha256((R/name).read_bytes()).hexdigest()!=h:return ['Fixture migration changed']
+        actual_migrations={str(p.relative_to(R)) for p in (R/'backend/src/main/resources/db/migration').glob('*.sql')}
+        if actual_migrations!=set(state['preservation']['migrations']):return ['Fixture unapproved migration inventory']
+        if not (K/'PROGRESS.md').read_bytes().startswith(v41_git('show',FIXTURE_BASE+':knowledge/PROGRESS.md')):return ['Fixture historical progress rewritten']
+        raw=(K/'execution/validate_execution.py').read_bytes();marker=b'\n# Owner-approved disposable V48 fixture-cleanup successor; original guards replayed unchanged.'
+        if hashlib.sha256(raw.split(marker,1)[0]).hexdigest()!=FIXTURE_PREFIX_SHA:return ['Fixture historical validator prefix changed']
+        suffix=raw.split(marker,1)[1].decode()
+        for constant in ['FIXTURE_STATE_SHA','FIXTURE_SUFFIX_SHA']:suffix=re.sub(r"(?m)^"+constant+r" = '[a-f0-9]{64}'$",constant+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=FIXTURE_SUFFIX_SHA:return ['Fixture successor guard drift']
+        exception=state['hostedValidationException']
+        if exception.get('status')!='APPROVED' or exception.get('requestSha256')!=FIXTURE_REQUEST or exception.get('scope')!='HOSTED_ALL_REQUIRED_CHECKS_BEFORE_MERGE' or not exception.get('source'):return ['Fixture hosted sequencing exception missing']
+    except (KeyError,ValueError,TypeError,OSError,subprocess.SubprocessError):return ['Fixture successor evidence unavailable']
+    return []
+def FIXTURE_negative_controls():
+    from unittest.mock import patch
+    load=json.loads
+    for field,value in [('status','BLOCKED'),('orderedPaths',[]),('authority',{}),('localRuntimeSessions',1),('cloudSessions',1),('productionAuthorization','GO'),('part1',{'completed':7,'total':7})]:
+        def changed(raw,*args,**kwargs):
+            result=load(raw,*args,**kwargs)
+            if isinstance(result,dict) and 'cinemaFixtureCompatibility' in result:result['cinemaFixtureCompatibility'][field]=value
+            return result
+        with patch.object(json,'loads',side_effect=changed):
+            if not FIXTURE_errors():raise ValueError('Fixture negative accepted '+field)
+    print('PASS fixture successor admission negative controls')
+# Preserve the saved historical matrix; reconcile only exact admitted source-line movement in memory.
+FIXTURE_traceability_prior = traceability_matrix_errors
+def FIXTURE_api_signatures(body):
+    result=set();prefix=''
+    for number,line in enumerate(body.splitlines(),1):
+        if '@RequestMapping' in line:
+            match=re.search(r'@RequestMapping\("([^\"]+)"',line);prefix=match[1] if match else ''
+        for match in re.finditer(r'@(Get|Post|Put|Patch|Delete)Mapping(?:\(([^\n]*?)\))?',line):
+            for suffix in re.findall(r'"([^\"]+)"',match[2] or '') or ['']:result.add((match[1].upper(),prefix+suffix,number))
+    return result
+def traceability_matrix_errors(matrix=None):
+    import copy
+    value=json.loads((K/'execution/requirements.json').read_text())['mvpKnowledgeTraceability'] if matrix is None else matrix
+    projected=copy.deepcopy(value);source='backend/src/main/java/com/cinenest/payments/internal/LedgerController.java'
+    try:
+        if value.get('baseline')!='a5f167971ac7f5688c400fa1bc25801a8295cc39':return ['Traceability historical baseline changed']
+        current=(R/source).read_text()
+        if current!=v41_git('show',FIXTURE_BASE+':'+source,text=True):return ['Traceability Ledger source is not the exact qualified successor']
+        historical=FIXTURE_api_signatures(v41_git('show',value['baseline']+':'+source,text=True));actual=FIXTURE_api_signatures(current)
+        for group in projected.get('implementationGroups',{}).values():
+            for api in group.get('apiContracts',[]):
+                if api.get('source')!=source:continue
+                signature=(api.get('method'),api.get('path'),api.get('line'))
+                if signature not in historical:return ['Traceability historical Ledger anchor/signature changed']
+                matches=[number for method,path,number in actual if (method,path)==signature[:2]]
+                if len(matches)!=1:return ['Traceability Ledger contract missing or ambiguous']
+                api['line']=matches[0]
+    except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):return ['Traceability exact Ledger anchor evidence unavailable']
+    return FIXTURE_traceability_prior(projected)
+
+def FIXTURE_main():
+    errors=FIXTURE_errors(publication=True)
+    if errors:print('\n'.join('FAIL '+x for x in errors));return 1
+    FIXTURE_negative_controls()
+    # Prepare the exact checksum-pinned artifact in shared user custody before nested clones.
+    # Historical validators remain unchanged and still refuse missing/corrupt/symlink inputs.
+    print('JDBC replay handoff: '+TRUSTED_BANK_prepare_jdbc(),flush=True)
+    TRUSTED_BANK_jdbc_controls()
+    import tempfile,sys,shutil
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-fixture-history-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',FIXTURE_BASE],check=True,env=env)
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            for f in ['package.json','package-lock.json']:
+                if (target/'frontend'/f).read_bytes()!=(R/'frontend'/f).read_bytes():raise ValueError('Fixture replay dependency cache differs')
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=FIXTURE_errors
+inert_ci_main=FIXTURE_main
 if __name__ == '__main__':
-    raise SystemExit(inert_ci_main())
+    raise SystemExit(FIXTURE_main())

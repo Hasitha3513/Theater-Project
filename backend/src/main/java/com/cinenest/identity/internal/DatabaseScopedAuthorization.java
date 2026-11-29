@@ -46,6 +46,16 @@ class DatabaseScopedAuthorization implements ScopedAuthorization {
     @Transactional
     public boolean permits(UUID actor, UUID venue, String action, boolean lock) {
         if (actor == null || venue == null) return false;
+        if(Set.of("operations.synthetic.read","operations.synthetic.record","operations.synthetic.assign","operations.synthetic.review","operations.synthetic.handoff.retry").contains(action)){
+            var caller=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if(CredentialEpochSessions.operational(caller)){
+                CredentialEpochSessions.operationalCredential(caller,identityStore,lock);
+                var target=identityStore.operationalCredential(actor,lock);
+                if(target.isEmpty()||!"STAFF".equals(target.get().accountClass())||!member(actor,venue,lock))return false;
+                if(lock)jdbc.sql("SELECT grant_id FROM cinenest_identity.access_grant WHERE account_id=:a AND venue_id=:v AND permission=:p FOR UPDATE").param("a",actor).param("v",venue).param("p",action).query(UUID.class).list();
+                return jdbc.sql("SELECT count(*) FROM cinenest_identity.access_grant WHERE account_id=:a AND venue_id=:v AND permission=:p AND scope_kind='VENUE' AND state='ACTIVE' AND valid_from<=clock_timestamp() AND valid_until>clock_timestamp()").param("a",actor).param("v",venue).param("p",action).query(Long.class).single()>0;
+            }
+        }
         String equivalent = writeEquivalent(action);
         var accounts = jdbc.sql("SELECT eligibility FROM cinenest_identity.account WHERE account_id=:actor AND synthetic=TRUE" + (lock ? " FOR UPDATE" : ""))
             .param("actor",actor).query(String.class).list();
@@ -128,7 +138,9 @@ class DatabaseScopedAuthorization implements ScopedAuthorization {
         String accountClass = switch (permission) {
             case "commercial.policy.activate", "commercial.policy.approval.intake",
                  "bank.trusted.read", "bank.trusted.ingest", "bank.trusted.verify", "bank.trusted.allocate",
-                 "bank.trusted.reconcile", "bank.trusted.evidence.read", "bank.trusted.refund.reserve", "bank.trusted.refund.review" -> "STAFF";
+                 "bank.trusted.reconcile", "bank.trusted.evidence.read", "bank.trusted.refund.reserve", "bank.trusted.refund.review",
+                 "booking.cinema.read", "guest.cinema.read", "guest.eligibility.review", "guest.cinema.admission.read", "guest.cinema.check-in", "booking.cinema.session.read", "booking.cinema.session.start", "booking.cinema.session.checkout",
+                 "operations.synthetic.read", "operations.synthetic.record", "operations.synthetic.assign", "operations.synthetic.review", "operations.synthetic.handoff.retry" -> "STAFF";
             case "commercial.hold.create", "commercial.quote.issue" -> "CUSTOMER";
             default -> null;
         };
@@ -188,4 +200,17 @@ class DatabaseScopedAuthorization implements ScopedAuthorization {
             .param("g",grant).param("a",actor).param("v",venue).param("rev",revision).query((rs,n)->new MatchedGrant(actor,current.get().revision(),current.get().epoch(),venue,grant,revision,"bank.trusted.verify")).optional();
     }
 
+    @Override public java.util.Optional<CustomerProof> customerProof(UUID actor,boolean lock){
+        if(!bankCustomerPrincipal(actor,lock))return java.util.Optional.empty();
+        var credential=CredentialEpochSessions.customerCredential(org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication(),identityStore,lock);
+        return java.util.Optional.of(new CustomerProof(credential.account(),credential.epoch(),credential.revision()));
+    }
+    @Override public java.util.Optional<MatchedGrant> guestReviewGrant(UUID actor,UUID venue,UUID grant,long revision,boolean lock){
+        if(actor==null||venue==null||grant==null||revision<0||(lock&&!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()))return java.util.Optional.empty();
+        var current=identityStore.operationalCredential(actor,lock);
+        if(current.isEmpty()||!"STAFF".equals(current.get().accountClass())||!member(actor,venue,lock))return java.util.Optional.empty();
+        if(lock)jdbc.sql("SELECT grant_id FROM cinenest_identity.access_grant WHERE grant_id=:g FOR UPDATE").param("g",grant).query(UUID.class).list();
+        return jdbc.sql("SELECT grant_id FROM cinenest_identity.access_grant WHERE grant_id=:g AND account_id=:a AND venue_id=:v AND permission='guest.eligibility.review' AND revision=:r AND scope_kind='VENUE' AND state='ACTIVE' AND valid_from<=clock_timestamp() AND valid_until>clock_timestamp()")
+          .param("g",grant).param("a",actor).param("v",venue).param("r",revision).query((rs,n)->new MatchedGrant(actor,current.get().revision(),current.get().epoch(),venue,grant,revision,"guest.eligibility.review")).optional();
+    }
 }
