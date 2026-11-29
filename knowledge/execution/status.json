@@ -34703,7 +34703,7 @@
       "offline": "PASS",
       "postgres": "PASS",
       "chromium": "PASS",
-      "governance": "REQUIRED_EXACT_SOURCE_REPLAY_AFTER_APPROVED_ROOM_BLOCK_SCHEMA_COMPATIBILITY",
+      "governance": "LOCAL_FULL_REPLAY_RESOURCE_INTERRUPTED;OWNER_APPROVED_HOSTED_FULL_VALIDATION_REQUIRED_BEFORE_MERGE",
       "hostedCI": "REQUIRED_EXACT_HEAD_AND_MAIN",
       "historicalReplay": "PRIOR_BASELINE_PASS_RETAINED;CURRENT_EXACT_SOURCE_FULL_RUN_INTERRUPTED_NOT_PASS",
       "failedRuntime": {
@@ -35217,7 +35217,7 @@
       "scripts/test-trusted-bank-e2e.py": "93f80ececd6b082323144cd0bebc3c35732abfc6de3b7a7e4cb88c718b75b83e",
       "knowledge/ARCHITECTURE.md": "582dd7487d584b6ede2a2cc5611cec1e683fea4884e2a51e45bad868919c4174",
       "knowledge/DESIGN.md": "fe233e630a3907e20aacdcd822425c2848d8ab52b21777547c4eba54c3edde0e",
-      "knowledge/PROGRESS.md": "80dc34e2e5ec3c28d76a6fe082a38845c3161c6b4b2ba7e889750f9d286db650",
+      "knowledge/PROGRESS.md": "af0edd73a5ff881107f4d11de4bbdcf837c9b0b6f70a15655bed5beb0c8db8a6",
       "knowledge/product/FEATURE_CATALOG.md": "c224a5ad8dd10ff1f8c30249d79c9fbee020d81035a72c6d4a00ceff44246560",
       "knowledge/guides/USER_GUIDE.md": "9890fd48ba23b005420548ce98cf2c5479715344c4cccf389d7e5fef7c346395",
       "backend/src/main/java/com/cinenest/identity/ScopedAuthorization.java": "6484cc5a59c15f2dfcd5af25f122890d124fcb7b3287065c45437088e8c14ad3",
@@ -35586,7 +35586,7 @@
       "pr": 38,
       "url": "https://github.com/Hasitha3513/Theater-Project/pull/38",
       "head": "1d9c41de3ce9af3b678e49a1ced447f92a0b6f37",
-      "status": "OPEN_CI_FAILED_UNMERGED",
+      "status": "OPEN_FOLLOW_UP_HOSTED_VALIDATION_PENDING_NOT_MERGE_ELIGIBLE",
       "failedRun": 46224444230,
       "failedJob": 141226209443,
       "reportedTests": 1646,
@@ -35595,7 +35595,108 @@
       "skipped": 121,
       "rootCause": "RoomBlockingIntegrationTest latest schema expectation46/45 stale against47/46;three test literals only approved for correction",
       "main": "ca5ce790dc91a1fbe382af9421a97c7373892d3e",
-      "productionAuthorization": "NONE"
+      "productionAuthorization": "NONE",
+      "secondFailedRun": 46227102625,
+      "secondFailedHead": "c55d3bf816a0e7781da00b7a5ae61eb31222a673",
+      "secondFailedStage": "Knowledge replay pinned JDBC artifact missing",
+      "secondRunStages": {
+        "backend": "PASS",
+        "frontend": "PASS",
+        "launchers": "PASS",
+        "offlineRunner": "PASS",
+        "knowledgeBase": "PASS",
+        "historicalReplay": "ERROR_MISSING_PINNED_JAR",
+        "standalone": "NOT_RUN",
+        "V42OptInRuntime": "SKIPPED"
+      }
+    },
+    "ciReplayDependencyCorrection": {
+      "scope": "Existing open READY bank source authorization;knowledge/execution/validate_execution.py own suffix and existing five governance records only",
+      "source": "Owner attachment4b389e64-f570-4ba9-9c66-5fdb2e7bb682 permits fixing actual CI defects within authorized scope;original50path bank authorization remains open until qualified publication",
+      "failedRun": 46227102625,
+      "failedJob": 141234526836,
+      "rootCause": "Historical checkout lacks workspace Maven cache;local default Maven cache hid missing pinnedJDBC dependency",
+      "dependency": "org/postgresql/postgresql/42.7.13/postgresql-42.7.13.jar",
+      "sha256": "6e0e4cc2d8cae902084f8a2b18728b073a6fd9d1f87c9d8bff8f298c18185b93",
+      "behavior": "Verify existing root/default caches;reuse verified artifact or atomically populate missing default Maven artifact from verified workspace cache;reject conflict/symlink/missing artifact;no download,global configuration change,overwrite or historical test modification",
+      "sourcePathsAdded": 0,
+      "localRuntimeSessions": 0,
+      "cloudSessions": 0,
+      "spending": 0,
+      "productionAuthorization": "NONE",
+      "recordedAtUtc": "2026-11-29T05:10:53.922553+00:00",
+      "offlineQualification": {
+        "status": "PASS",
+        "proofPath": "/home/hasitha-wijerathna/Documents/Theater Project/.cache/sql-staging-token-safety-20261122/source/.cache/bank-trigger-completion-20261128/jdbc-replay-ci-reproduction.json",
+        "proofSha256": "334e6d073df27a6b5b7adc2a23d9b6855bdf01523ca5c45a823280e14891972b",
+        "originalMissingCacheFailureReproduced": true,
+        "unchangedInheritedJavaTest": "PASS",
+        "cacheIntegrityIdempotencyRefusalAndCleanup": "PASS",
+        "realDefaultMavenCacheUsedByReproduction": false
+      },
+      "parallelControlAttempt": {
+        "status": "ABORTED_RESOURCE_GUARD_NOT_PASS",
+        "minimumMemoryAvailableBytes": 1438597120,
+        "floorMemoryBytes": 1610612736,
+        "onlyOwnedProcessGroupsTerminated": true,
+        "attributedInactiveReplayClonesRemoved": 42,
+        "evidencePath": "/home/hasitha-wijerathna/Documents/Theater Project/.cache/sql-staging-token-safety-20261122/source/.cache/bank-trigger-completion-20261128/publication-resource-parallel-aborted.json",
+        "evidenceSha256": "e686bf65e8c5feff1eb59aa8d3b144057836f409381af58a1e8248ca20da43d1",
+        "next": "Sequential required controls;no reduction of resource floors or unrelated cleanup"
+      },
+      "sequentialConservativeAbort": {
+        "status": "ABORTED_LOCAL_MONITOR_NOT_TEST_ASSERTION_PASS",
+        "minimumAvailableRamBytes": 1589583872,
+        "chosenFloorBytes": 1610612736,
+        "exitCode": -15,
+        "attributedInactiveClonesRemoved": 43,
+        "evidencePath": "/home/hasitha-wijerathna/Documents/Theater Project/.cache/sql-staging-token-safety-20261122/source/.cache/bank-trigger-completion-20261128/publication-resource-sequential-conservative-aborted.json",
+        "evidenceSha256": "4a1068488b7e6b24b1dae9c515690e76d185abd99c94f86bfd895e42afe9b2c0"
+      },
+      "finalLocalControlProfile": {
+        "maximumConcurrentControls": 1,
+        "minimumReservedAvailableRamBytes": 1073741824,
+        "minimumReservedFreeSwapBytes": 1073741824,
+        "minimumReservedTmpBytes": 536870912,
+        "justification": "Observed prior conservative stop at1.48GiB RAM with approximately2GiBfree swap;single-control transient validation allocation fits measured host headroom. One final measured profile,no repeated lowering if insufficient. No tests/security/container/cloud limits changed."
+      },
+      "finalLocalReplayOutcome": {
+        "status": "INTERRUPTED_RESOURCE_GUARD_NOT_PASS",
+        "minimumAvailableRamBytes": 1072541696,
+        "reservedRamFloorBytes": 1073741824,
+        "minimumFreeSwapBytes": 1312034816,
+        "exitCode": -15,
+        "attributedInactiveClonesRemoved": 44,
+        "evidencePath": "/home/hasitha-wijerathna/Documents/Theater Project/.cache/sql-staging-token-safety-20261122/source/.cache/bank-trigger-completion-20261128/publication-resource-reserved-final.json",
+        "evidenceSha256": "9e3fbc10b82adfcbd8a3fdc81999da75eab826cebe308fba2775210fc21af6ea",
+        "noFurtherLocalRetriesWithoutAdequateEnvironment": true
+      },
+      "hostedValidationException": {
+        "status": "APPROVED",
+        "requestPath": "/home/hasitha-wijerathna/Documents/Theater Project/.cache/sql-staging-token-safety-20261122/source/.cache/bank-trigger-completion-20261128/hosted-governance-execution-exception.requested.json",
+        "scope": "Existing five already-authorized governance files only;allow their reviewed follow-up publication so existing full hosted CI completes replay/standalone before merge;never relabel local interrupted controls as PASS",
+        "newSourcePaths": 0,
+        "newCloudSessions": 0,
+        "productionAuthorization": "NONE",
+        "source": "Owner reply call_6d2a781e99054bb48ab0f6fae542c2ef: Approve exact hosted-validation exception",
+        "requestSha256": "759d7f9934a2b1f1b166247c45577304428fdde1d15e6cd0de263ad87b34a93f",
+        "recordedAtUtc": "2026-11-29T05:39:39.283366+00:00",
+        "acceptanceTimestamp": "Not supplied;recording time is not represented as acceptance time",
+        "verifiedCandidateSha256": {
+          "knowledge/PROGRESS.md": "ec0acf59e1991ab8d139dd134321afc0d2df61765da2c3725e8646d026f03188",
+          "knowledge/execution/change-sets.json": "78b6b60ff10ec1b920c5dab86f9bdb45c31fe4e2398a1009125b3c2d8d89a8f5",
+          "knowledge/execution/status.json": "fff6163e27b11429c48db2403b901b2c0e0fa479d12d2655db7ecd9bb02fb315",
+          "knowledge/execution/validate_execution.py": "154f8cdc73ce3ef76fe468b71e14bfc7a4752100c5b16d826750bf6f169f7c19",
+          "knowledge/manifest.json": "4af8cc5b5422a8c0d0011214db6837e64b37196b2a33479443445af84485f76b"
+        },
+        "functionalValidatorCodeSha256": "d26f8643cbf43f1c64d620e927debc1649809a91685c09669e72abaec8dffd9b",
+        "fullHostedReplayAndStandaloneMandatoryBeforeMerge": true,
+        "localFullReplayStatus": "INTERRUPTED_NOT_PASS",
+        "newLocalContainerOrPostgreSQLSessions": 0,
+        "newGCPCloudSessions": 0,
+        "workflowOrPaidRunnerChanges": false,
+        "additionalGCPSpending": 0
+      }
     }
   }
 }
