@@ -194,6 +194,24 @@ class InternalNetworkRelay:
         if self.thread.is_alive():raise RuntimeError('Task loopback relay cleanup failed')
 
 
+def validate_frontend_runtime_files(names):
+    """Reject source originals and require the existing responsive production assets."""
+    files=set()
+    for name in names:
+        path=Path(name)
+        if not path.is_absolute() or '..' in path.parts:
+            raise ValueError('Invalid runtime inventory path')
+        parts=path.parts
+        if any(parts[i:i+3]==('public','cinema','sources') for i in range(len(parts)-2)):
+            raise ValueError('Original cinema sources must not enter the runtime image')
+        files.add(str(path))
+    required={'/app/public/cinema/'+asset+'-'+str(width)+'.webp'
+              for asset in ('hero','violet','blue','amber','recliners') for width in (480,960,1672)}
+    if not required.issubset(files):
+        raise ValueError('Responsive cinema runtime assets missing')
+    return True
+
+
 def execute(evidence):
     state=preflight()
     evidence.mkdir(parents=True,exist_ok=True)
@@ -278,6 +296,7 @@ def execute(evidence):
             names=d('logs',c).splitlines()
             forbidden={'.git','.cache','.env','.env.local','tests','__pycache__','target'}
             assert not any(any(part in forbidden or part.startswith('.env') for part in Path(n).parts) for n in names)
+            if app=='frontend':validate_frontend_runtime_files(names)
             (evidence/(app+'-runtime-files.json')).write_text(json.dumps(names,indent=2))
             if app=='backend':
                 jar=private/'application.jar';d('cp',c+':/app/application.jar',str(jar))

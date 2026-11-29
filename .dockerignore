@@ -50,3 +50,6 @@
 **/__pycache__
 **/tests
 **/src/test
+
+# Retain source originals in Git; deliver existing responsive WebP assets.
+frontend/public/cinema/sources/

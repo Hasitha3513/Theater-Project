@@ -3653,3 +3653,8 @@ CN-CUSTOMER-BOOKING-CINEMA-INTEGRATION-001 extends registered-customer ownership
 
 
 The customer-to-cinema candidate now has exact-source local software qualification (16 real-backend browser groups);see PROGRESS and bookingCinemaIntegration for evidence and exclusions. Customer reads are independent of the disabled legacy-ledger controller. Repository access uses proxy-safe methods. Existing module boundaries,default-disabled journey settings and separate staff/customer realms remain intact. No cloud schema or runtime activation follows from this local qualification.
+
+
+### Production cinema-original context exclusion
+
+CN-DOCKER-CONTEXT-OPTIMIZATION-001 retains all five original PNGs in Git for provenance, regeneration and tests, but excludes frontend/public/cinema/sources/ from Docker build contexts. The existing15responsive WebP variants remain unchanged. The packaging inventory guard rejects originals at any nested public/cinema/sources path and requires every480/960/1672variant. Default-deny, secret/cache/test exclusions and non-root runtime controls are unchanged. This avoids10,981,598uncompressed source bytes per frontend artifact;compressed image savings require a separately admitted current-source image build and are not claimed. No user-visible workflow, policy, dependency, migration or cloud setting changes.

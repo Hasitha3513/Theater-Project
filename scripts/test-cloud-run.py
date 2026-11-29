@@ -351,7 +351,20 @@ class RuntimeActivationBoundaries(unittest.TestCase):
             with self.subTest(key=key):self.assertTrue(runtime_artifact.admission_errors(state))
     def test_review_exception_cannot_expand_or_claim_full_review(self):
         state=self.ready_state();state['review']['fullCurrentKbReviewClaimed']=True;self.assertTrue(runtime_artifact.admission_errors(state))
-    def test_historical_migration_inventory_is_44(self):self.assertEqual(len(runtime_artifact.migration_inventory()),44)
+    def test_historical_migration_inventory_is_44(self):
+        # Qualify the frozen V45 artifact against its actual historical inputs;
+        # current V46+ migrations must still be refused by that old contract.
+        import tempfile,shutil
+        with tempfile.TemporaryDirectory() as root:
+            target=Path(root)/'backend/src/main/resources/db/migration';target.mkdir(parents=True)
+            source=m.ROOT/'backend/src/main/resources/db/migration'
+            for path in source.glob('V*__*.sql'):
+                if int(path.name.split('__',1)[0][1:])<=45:shutil.copy2(path,target/path.name)
+            with patch.object(runtime_artifact,'ROOT',Path(root)):
+                self.assertEqual(len(runtime_artifact.migration_inventory(Path(root))),44)
+                later=next(source.glob('V46__*.sql'));shutil.copy2(later,target/later.name)
+                with self.assertRaisesRegex(ValueError,'Historical migration inventory changed'):
+                    runtime_artifact.migration_inventory(Path(root))
     def test_symlink_artifacts_rejected(self):
         import tempfile
         with tempfile.TemporaryDirectory() as root:
@@ -2000,6 +2013,34 @@ class RetainedReplayObjectStores(unittest.TestCase):
                 with self.assertRaises(ValueError):self.v['retained_replay_environment'](common,{'GIT_ALTERNATE_OBJECT_DIRECTORIES':value})
             with self.assertRaises(ValueError):self.v['retained_replay_environment'](Path(tmp)/'missing',{})
         self.assertEqual(dict(os.environ),snapshot)
+
+
+class DockerOriginalExclusion(unittest.TestCase):
+    def assets(self):
+        return ['/app/public/cinema/'+a+'-'+str(w)+'.webp'
+                for a in ('hero','violet','blue','amber','recliners') for w in (480,960,1672)]
+    def test_all_responsive_assets_are_accepted(self):
+        self.assertTrue(m.validate_frontend_runtime_files(self.assets()+['/app/server.js']))
+    def test_each_original_is_refused(self):
+        for asset in ('hero','violet','blue','amber','recliners'):
+            with self.subTest(asset=asset),self.assertRaises(ValueError):
+                m.validate_frontend_runtime_files(self.assets()+['/app/public/cinema/sources/'+asset+'.png'])
+    def test_nested_original_directory_is_refused(self):
+        with self.assertRaises(ValueError):m.validate_frontend_runtime_files(self.assets()+['/app/nested/public/cinema/sources/original.png'])
+    def test_every_missing_variant_is_refused(self):
+        for path in self.assets():
+            with self.subTest(path=path),self.assertRaises(ValueError):
+                m.validate_frontend_runtime_files([p for p in self.assets() if p!=path])
+    def test_relative_and_traversal_inventory_is_refused(self):
+        for path in ['public/cinema/hero.png','/app/public/../sources/hero.png']:
+            with self.subTest(path=path),self.assertRaises(ValueError):m.validate_frontend_runtime_files(self.assets()+[path])
+    def test_context_exclusion_preserves_default_deny_and_security_rules(self):
+        rules=(m.ROOT/'.dockerignore').read_text().splitlines()
+        self.assertEqual(rules[-1],'frontend/public/cinema/sources/')
+        self.assertEqual(next(x for x in rules if x and not x.startswith('#')),'**')
+        for rule in ['**/.env*','**/.git','**/.cache','**/node_modules','**/.next','**/target','**/*.pem','**/*.key','**/tests','**/src/test']:
+            self.assertIn(rule,rules)
+        self.assertFalse(any(x.startswith('!frontend/public/cinema/sources') for x in rules))
 
 
 if __name__=='__main__':unittest.main()
