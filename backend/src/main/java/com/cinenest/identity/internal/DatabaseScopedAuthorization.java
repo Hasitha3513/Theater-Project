@@ -126,7 +126,9 @@ class DatabaseScopedAuthorization implements ScopedAuthorization {
             return java.util.Optional.empty();
         }
         String accountClass = switch (permission) {
-            case "commercial.policy.activate", "commercial.policy.approval.intake" -> "STAFF";
+            case "commercial.policy.activate", "commercial.policy.approval.intake",
+                 "bank.trusted.read", "bank.trusted.ingest", "bank.trusted.verify", "bank.trusted.allocate",
+                 "bank.trusted.reconcile", "bank.trusted.evidence.read", "bank.trusted.refund.reserve", "bank.trusted.refund.review" -> "STAFF";
             case "commercial.hold.create", "commercial.quote.issue" -> "CUSTOMER";
             default -> null;
         };
@@ -163,4 +165,27 @@ class DatabaseScopedAuthorization implements ScopedAuthorization {
         var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         return CredentialEpochSessions.operationalCredential(authentication, identityStore, lock);
     }
+    @org.springframework.beans.factory.annotation.Value("${cinenest.identity.customer.policy-revision:}") private String bankCustomerPolicy;
+    @org.springframework.beans.factory.annotation.Value("${cinenest.identity.customer.privacy-revision:}") private String bankCustomerPrivacy;
+    @org.springframework.beans.factory.annotation.Value("${cinenest.identity.customer.delivery-revision:}") private String bankCustomerDelivery;
+    @Override public boolean bankCustomerPrincipal(UUID actor,boolean lock){
+        if(actor==null||(lock&&!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()))return false;
+        try{var authentication=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();var current=CredentialEpochSessions.customerCredential(authentication,identityStore,lock);return current.account().equals(actor)&&bankCustomerCurrent(actor,lock);}catch(CredentialEpochSessions.Denied denied){return false;}
+    }
+    @Override public boolean bankCustomerCurrent(UUID actor,boolean lock){
+        if(actor==null||bankCustomerPolicy.isBlank()||bankCustomerPrivacy.isBlank()||bankCustomerDelivery.isBlank()||(lock&&!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()))return false;
+        // Lock account before credential consistently with customer mutations and session persistence.
+        if(lock)jdbc.sql("SELECT account_id FROM cinenest_identity.account WHERE account_id=:a FOR UPDATE").param("a",actor).query(UUID.class).list();
+        return !jdbc.sql("SELECT c.account_id FROM cinenest_identity.customer_credential c JOIN cinenest_identity.account a USING(account_id) WHERE c.account_id=:a AND NOT a.synthetic AND a.eligibility='ELIGIBLE' AND c.state='VERIFIED' AND c.abandoned_at IS NULL AND c.policy_revision=:policy AND c.privacy_revision=:privacy AND c.delivery_revision=:delivery"+(lock?" FOR SHARE OF c":""))
+            .param("a",actor).param("policy",bankCustomerPolicy).param("privacy",bankCustomerPrivacy).param("delivery",bankCustomerDelivery).query(UUID.class).list().isEmpty();
+    }
+    @Override public java.util.Optional<MatchedGrant> bankReviewGrant(UUID actor,UUID venue,UUID grant,long revision,boolean lock){
+        if(actor==null||venue==null||grant==null||revision<0||(lock&&!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()))return java.util.Optional.empty();
+        var current=identityStore.operationalCredential(actor,lock);
+        if(current.isEmpty()||!"STAFF".equals(current.get().accountClass())||!member(actor,venue,lock))return java.util.Optional.empty();
+        if(lock)jdbc.sql("SELECT grant_id FROM cinenest_identity.access_grant WHERE grant_id=:g FOR UPDATE").param("g",grant).query(UUID.class).list();
+        return jdbc.sql("SELECT grant_id FROM cinenest_identity.access_grant WHERE grant_id=:g AND account_id=:a AND venue_id=:v AND permission='bank.trusted.verify' AND revision=:rev AND scope_kind='VENUE' AND state='ACTIVE' AND valid_from<=clock_timestamp() AND valid_until>clock_timestamp()")
+            .param("g",grant).param("a",actor).param("v",venue).param("rev",revision).query((rs,n)->new MatchedGrant(actor,current.get().revision(),current.get().epoch(),venue,grant,revision,"bank.trusted.verify")).optional();
+    }
+
 }

@@ -1,6 +1,8 @@
+import { trustedBankRoute } from "./trusted-bank";
 // Dedicated bounded binary transport. Existing JSON adapters remain unchanged.
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 export function bankRoute(path: string, method: string) {
+ if (trustedBankRoute(path, method)) return true;
 	if (
 		new RegExp(`^/api/admin/venues/${uuid}/bookings/${uuid}/session$`).test(
 			path,
@@ -309,7 +311,7 @@ export async function forwardBank(request: Request): Promise<Response> {
 				!queuePage)
 		)
 			return new Response(null, { status: 404, headers });
-		const configured = process.env.CINENEST_AUTH_ORIGIN;
+		const configured = url.pathname.includes("/bank/trusted/") && url.pathname.startsWith("/api/admin/") ? process.env.CINENEST_BANK_STAFF_ORIGIN ?? process.env.CINENEST_AUTH_ORIGIN : process.env.CINENEST_AUTH_ORIGIN;
 		if (!configured) return new Response(null, { status: 503, headers });
 		const origin = new URL(configured);
 		if (
@@ -350,7 +352,7 @@ export async function forwardBank(request: Request): Promise<Response> {
 			)
 				return new Response(null, { status: 415, headers });
 			upstream.set("Content-Type", binary ? content : "application/json");
-			body = await bounded(request.body, binary ? 5 * 1024 * 1024 : 65536);
+			body = await bounded(request.body, binary ? 5 * 1024 * 1024 : url.pathname.includes("/bank/trusted/") && url.pathname.endsWith("/claims") ? 7 * 1024 * 1024 : 65536);
 		}
 		const response = await fetch(new URL(url.pathname + url.search, origin), {
 			method: request.method,
@@ -369,7 +371,7 @@ export async function forwardBank(request: Request): Promise<Response> {
 		if (!response.ok)
 			return Response.json(
 				{
-					message: url.pathname.includes("/amendments")
+					message: url.pathname.includes("/bank/trusted/") ? "Manual-bank workflow unavailable, denied or changed. Refresh protected status before retrying." : url.pathname.includes("/amendments")
 						? "Synthetic amendment denied, changed, expired or unavailable. Refresh your booking and proposal before retrying."
 						: response.status === 409
 							? "Bank request changed or expired. Refresh current history before retrying."
@@ -383,7 +385,8 @@ export async function forwardBank(request: Request): Promise<Response> {
 			);
 		const preview =
 			url.pathname.includes("/bank/requests/") &&
-			url.pathname.includes("/evidence/");
+			url.pathname.includes("/evidence/") ||
+            (url.pathname.includes("/bank/trusted/") && url.pathname.endsWith("/receipt"));
 		const bytes = await bounded(
 			response.body,
 			preview ? 5 * 1024 * 1024 : 256 * 1024,

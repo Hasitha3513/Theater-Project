@@ -150,9 +150,9 @@ final class CredentialEpochSessions {
     static boolean customerRoute(String method, String path, Authentication auth) {
         if (!customer(auth)) return false;
         return switch (method) {
-            case "GET" -> path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
+            case "GET" -> bankCustomerRoute(method,path) || path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
                 || path.equals("/api/auth/csrf") || path.equals("/api/accounts/" + auth.getName());
-            case "POST" -> Set.of("/api/session/logout", "/api/auth/registrations", "/api/auth/email-verifications",
+            case "POST" -> bankCustomerRoute(method,path) || Set.of("/api/session/logout", "/api/auth/registrations", "/api/auth/email-verifications",
                 "/api/auth/login", "/api/auth/recovery-requests", "/api/auth/recoveries").contains(path);
             default -> false;
         };
@@ -160,18 +160,28 @@ final class CredentialEpochSessions {
 
     static boolean operationalRoute(String method, String path) {
         return switch (method) {
-            case "GET" -> path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
+            case "GET" -> bankStaffRoute(method,path) || path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
                 || path.matches("/api/catalog/(?:banners|venues|rooms(?:/[a-f0-9-]{36})?)")
                 || path.matches("/api/venues/[a-f0-9-]{36}/packages(?:/[a-f0-9-]{36})?")
                 || path.matches("/api/rooms/[a-f0-9-]{36}/availability(?:/calendar)?")
                 || path.matches("/api/holds/[a-f0-9-]{36}") || activationPath(path);
-            case "POST" -> path.equals("/api/session/logout") || path.equals("/api/holds")
+            case "POST" -> bankStaffRoute(method,path) || path.equals("/api/session/logout") || path.equals("/api/holds")
                 || path.equals("/api/commercial-quotes") || path.matches("/api/holds/[a-f0-9-]{36}/release")
                 || activationPath(path);
             default -> false;
         };
     }
 
+    private static boolean bankCustomerRoute(String method,String path){
+        String id="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}";
+        return method.equals("GET")&&(path.equals("/api/bank/trusted/csrf")||path.matches("/api/bank/trusted/requests(?:/"+id+")?")||path.matches("/api/bank/trusted/venues/"+id+"/quotes/"+id+""))
+            ||method.equals("POST")&&(path.matches("/api/bank/trusted/venues/"+id+"/requests")||path.matches("/api/bank/trusted/requests/"+id+"/claims"));
+    }
+    private static boolean bankStaffRoute(String method,String path){
+        String id="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",base="/api/admin/venues/"+id+"/bank/trusted/";
+        return method.equals("GET")&&path.matches(base+"(?:csrf|finance|requests(?:/"+id+"(?:/claims/"+id+"/receipt)?)?)")
+            ||method.equals("POST")&&path.matches(base+"(?:credits|requests/"+id+"/(?:reviews|allocations)|credits/"+id+"/(?:events|refunds)|refunds/"+id+"/reviews)");
+    }
     private static boolean activationPath(String path) {
         return path.matches("/api/admin/venues/[a-f0-9-]{36}/commercial-policies/[a-f0-9-]{36}/activation");
     }

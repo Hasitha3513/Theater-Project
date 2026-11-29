@@ -1,0 +1,7 @@
+package com.cinenest;
+import java.nio.file.*;import org.junit.jupiter.api.Test;import static org.assertj.core.api.Assertions.*;
+class TrustedBankArchitectureTest {
+ @Test void paymentServiceUsesOnlyPublicForeignPortsAndOwnRepository()throws Exception{var s=Files.readString(Path.of("src/main/java/com/cinenest/payments/internal/TrustedBankService.java"));assertThat(s).contains("AcceptedCommercialBankTerms","CommercialBookingEligibility","BankFundingConfirmation","TrustedBankRepository").doesNotContain("JdbcClient","cinenest_booking.","cinenest_pricing.","cinenest_verification.","com.cinenest.booking.internal");}
+ @Test void noExternalPayoutOrCredentialProviderIsInstalled()throws Exception{var s=Files.readString(Path.of("src/main/java/com/cinenest/payments/internal/TrustedBankRefundService.java"));assertThat(s).contains("RESERVED_NOT_PAID","REVIEWED_NOT_PAID").doesNotContain("HttpClient","RestClient","java.net","executePayout");}
+ @Test void bookingAndApprovalAdaptersOwnTheirSchemas()throws Exception{for(var pair:new String[][]{{"booking/internal/BankFundingConfirmationAdapter.java","cinenest_booking."},{"pricing/internal/AcceptedCommercialBankTermsAdapter.java","cinenest_pricing."},{"verification/internal/CommercialBookingEligibilityAdapter.java","cinenest_verification."}}){var s=Files.readString(Path.of("src/main/java/com/cinenest",pair[0]));assertThat(s).contains(pair[1]).doesNotContain("cinenest_payments.","CREATE ROLE","GRANT ");}}
+}

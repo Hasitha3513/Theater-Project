@@ -22,6 +22,12 @@ public interface ScopedAuthorization {
     default boolean permitsSelf(UUID actor,String action,boolean lock){return false;}
     /** Current venue membership; default denies for adapters without this read contract. */
     default boolean member(UUID actor,UUID venue,boolean lock){return false;}
+    /** Current customer session for bank-owned commands;default denial never promotes customer to staff. */
+    default boolean bankCustomerPrincipal(UUID actor,boolean lock){return false;}
+    /** Current policy-bound counterparty observation by trusted financial coordinators. */
+    default boolean bankCustomerCurrent(UUID actor,boolean lock){return false;}
+    /** Exact previously recorded independent reviewer grant,observed afresh without borrowing the caller session. */
+    default java.util.Optional<MatchedGrant> bankReviewGrant(UUID actor,UUID venue,UUID grant,long revision,boolean lock){return java.util.Optional.empty();}
     boolean eligible(UUID actor);
     boolean eligible(UUID actor, boolean lock);
     boolean permits(UUID actor, UUID venue, String action, boolean lock);
