@@ -54,7 +54,7 @@ def call(args, timeout=30, env=None, input=None, deadline=None):
     TRACE.append({'command':[redacted(a) for a in args],'exitCode':result.returncode,'stdout':redacted(result.stdout),'stderr':redacted(result.stderr)})
     if result.returncode:
         raise RuntimeError('Command failed: '+Path(args[0]).name+'; exit='+str(result.returncode)+'; '+redacted(result.stderr[-1600:]))
-    return result.stdout+result.stderr if args[:2]==['docker','logs'] else result.stdout
+    return result.stdout+result.stderr if args[:2]==['docker','logs'] or args[:3]==['docker','buildx','build'] else result.stdout
 
 
 def docker(*args, **kwargs): return call(['docker', *args], **kwargs)
@@ -212,10 +212,10 @@ def validate_frontend_runtime_files(names):
     return True
 
 
-def execute(evidence):
-    state=preflight()
+def execute(evidence, current_source=False):
+    state=current_source_preflight() if current_source else preflight()
     evidence.mkdir(parents=True,exist_ok=True)
-    approval=state['runtime'].get('approvalReferenceSha256',state['authority']['proposalSha256'])
+    approval=current_source_session(state)['requestSha256'] if current_source else state['runtime'].get('approvalReferenceSha256',state['authority']['proposalSha256'])
     if len(approval)!=64 or any(c not in '0123456789abcdef' for c in approval):raise RuntimeError('Invalid runtime approval reference')
     marker=ROOT/'.cache'/('cloud-run-session-'+approval+'.json')
     marker.parent.mkdir(exist_ok=True)
@@ -225,17 +225,24 @@ def execute(evidence):
     snapshot=hashlib.sha256(b''.join(n.encode()+b'\0'+(ROOT/n).read_bytes() for n in sorted(core))).hexdigest()
     source_epoch=call(['git','-C',str(ROOT),'show','-s','--format=%ct',state['baseline']]).strip()
     assert source_epoch.isdecimal()
-    start=time.monotonic(); deadline=start+1800
+    start=time.monotonic(); maximum=current_source_session(state)['maximumSecondsIncludingCleanup'] if current_source else 1800; deadline=start+maximum
     name='cn-pack-'+secrets.token_hex(5)
     private=Path(tempfile.mkdtemp(prefix=name+'-'));private.chmod(0o700)
     config=private/'docker-config';config.mkdir()
     env=dict(os.environ,DOCKER_CONFIG=str(config))
-    before=inventory();before_images=set(docker('image','ls','-aq','--no-trunc').splitlines());results=[{'id':k,'status':'NOT_RUN'} for k in EXPECTED];owned=[];images=[];builder_created=False;volume_created=False;network_created=False
+    before=inventory();before_images=set(docker('image','ls','-aq','--no-trunc').splitlines());
+    if current_source:
+        (evidence/'inventories-before.json').write_text(json.dumps(before,indent=2))
+        (evidence/'images-before.json').write_text(json.dumps(sorted(before_images),indent=2))
+        marker.write_text(json.dumps({'consumed':True,'scope':state['id'],'taskName':name,'privateDirectory':str(private),'snapshot':snapshot,'evidence':str(evidence)},indent=2))
+    expected=CURRENT_EXPECTED if current_source else EXPECTED;results=[{'id':k,'status':'NOT_RUN'} for k in expected];owned=[];images=[];builder_created=False;volume_created=False;network_created=False
     builder=name+'-build';node=builder+'0';volume='buildx_buildkit_'+node+'_state';builder_container='buildx_buildkit_'+node
     cache=private/'build-state';cache.mkdir()
     password=secrets.token_hex(24);runtime_password=secrets.token_hex(24)
     pg=name+'-db';network=name+'-net';relay=None
+    def finished():return complete_current(results) if current_source else complete(results)
     def record(check):
+        if current_source and check=='postgres-tls-44-migrations-readonly-runtime-role':check='postgres-tls-47-migrations-through-v48-readonly-runtime-role'
         next(r for r in results if r['id']==check)['status']='PASS'
         print('PASS '+check,flush=True)
     def d(*args,**kw):return docker(*args,env=env,deadline=deadline,**kw)
@@ -278,11 +285,12 @@ def execute(evidence):
         for app in ['backend','frontend']:
             image=name+'-'+app+':qualified';images.append(image)
             command=['buildx','build','--builder',builder,'--platform','linux/amd64','--progress','plain','--load','--build-arg','SOURCE_DATE_EPOCH='+source_epoch,'--build-arg','CINENEST_BUILD_ID='+snapshot,'--metadata-file',str(evidence/(app+'-build.json')),'--tag',image,'-f',str(ROOT/app/'Dockerfile'),str(ROOT)]
-            output=d(*command,timeout=660)
+            retry_budget={'remaining':1}
+            output=current_build_with_retry(d,command,660,deadline,retry_budget,evidence,app) if current_source else d(*command,timeout=660)
             (evidence/(app+'-build.log')).write_text(output)
             image_info=json.loads(d('image','inspect',image))[0]
             assert image_info['Config']['User']=='10001:10001' and image_info['Config']['Labels']['com.cinenest.packaging.snapshot']==snapshot
-            d(*command,timeout=90)  # Same frozen inputs, cached repeat; not a clean-room rebuild.
+            current_build_with_retry(d,command,90,deadline,retry_budget,evidence,app) if current_source else d(*command,timeout=90)  # Same frozen inputs, cached repeat; not a clean-room rebuild.
             assert json.loads(d('image','inspect',image))[0]['Id']==image_info['Id']
             assert not any(v.startswith(('CINENEST_DB_PASSWORD=','CINENEST_DB_USER=')) for v in image_info['Config'].get('Env',[]))
             (evidence/(app+'-image.json')).write_text(json.dumps(image_info,indent=2))
@@ -302,11 +310,15 @@ def execute(evidence):
                 jar=private/'application.jar';d('cp',c+':/app/application.jar',str(jar))
                 with zipfile.ZipFile(jar) as archive:
                     entries=archive.namelist()
-                    assert not any(n.endswith(('SyntheticJourneyIT.class','CloudRunRuntimeIT.class','CloudRunRuntimeTest.class')) for n in entries)
+                    assert not any(n.endswith(('SyntheticJourneyIT.class','CloudRunRuntimeIT.class','CloudRunRuntimeTest.class','ProductionRuntimeIT.class','ProductionRuntimeConfigurationTest.class')) for n in entries)
                     assert not any(n.startswith('BOOT-INF/lib/') and any(x in n for x in ['junit-','mockito-','assertj-']) for n in entries)
                 jar.unlink()
             remove(c)
         record('image-runtime-hygiene')
+        if current_source:
+            denied=run_container('production-unconfigured',['--network','none','--cap-drop','ALL','--security-opt','no-new-privileges','--read-only','--tmpfs','/tmp:rw,size=64m,uid=10001,gid=10001','-e','SPRING_PROFILES_ACTIVE=production','-e','PORT=8081','-e','CINENEST_DB_POOL_MAX=2',images[0]],'512m','0.5')
+            assert d('wait',denied,timeout=60).strip()!='0','Unconfigured production profile started'
+            (evidence/'production-unconfigured.log').write_text(d('logs',denied));remove(denied);record('production-unconfigured-denied')
         # TLS material is ephemeral, never added to a build context or image.
         call(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',str(private/'server.key'),'-out',str(private/'server.crt'),'-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1'],deadline=deadline)
         (private/'server.key').chmod(0o600);(private/'server.crt').chmod(0o644)
@@ -353,8 +365,12 @@ def execute(evidence):
         remove(empty);record('empty-schema-denied')
         dburl='jdbc:postgresql://127.0.0.1:'+str(db_port)+'/cloudrun_qualification?sslmode=verify-full&sslrootcert='+str(private/'server.crt')
         test_env=dict(os.environ,CINENEST_CLOUD_RUN_DB_TEST='true',CINENEST_PACKAGING_DB_URL=dburl,CINENEST_PACKAGING_DB_OWNER='fixture_owner',CINENEST_PACKAGING_DB_PASSWORD=password,CINENEST_PACKAGING_RUNTIME_PASSWORD=runtime_password)
-        output=call([str(ROOT/'backend/mvnw'),'-B','-o','-f',str(ROOT/'backend/pom.xml'),'-Dmaven.repo.local='+str(ROOT/'.cache/m2'),'-Dtest=CloudRunRuntimeIT#prepareIsolatedSchema','test'],env=test_env,timeout=180,deadline=deadline)
+        output=call([str(ROOT/'backend/mvnw'),'-B','-o','-f',str(ROOT/'backend/pom.xml'),'-Dmaven.repo.local='+str(Path.home()/'.m2/repository' if current_source else ROOT/'.cache/m2'),'-Dtest=CloudRunRuntimeIT#prepareIsolatedSchema','test'],env=test_env,timeout=180,deadline=deadline)
         (evidence/'postgres-migration-test.log').write_text(output);record('postgres-tls-44-migrations-readonly-runtime-role')
+        if current_source:
+            role_env=dict(test_env,CINENEST_PRODUCTION_DB_TEST='true')
+            proof=call([str(ROOT/'backend/mvnw'),'-B','-o','-f',str(ROOT/'backend/pom.xml'),'-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),'-Dtest=ProductionRuntimeIT#inspectExistingRestrictedRole','test'],env=role_env,timeout=90,deadline=deadline)
+            (evidence/'production-runtime-role-test.log').write_text(proof);record('production-readonly-role-and-exact-v48-inspection')
         baseline=sql('SELECT md5(string_agg(row_to_json(h)::text,\'\' ORDER BY installed_rank)) FROM public.flyway_schema_history h;')
         common=['--network','container:'+pg,'--cap-drop','ALL','--security-opt','no-new-privileges','--read-only','--tmpfs','/tmp:rw,size=64m,uid=10001,gid=10001',
                 '-v',str(private/'server.crt')+':/run/secrets/db-ca.pem:ro','-e','PORT=8081','-e','CINENEST_BIND_ADDRESS=0.0.0.0','-e','CINENEST_DB_POOL_MAX=2','-e','CINENEST_DB_USER=cloudrun_runtime','-e','CINENEST_DB_PASSWORD='+runtime_password,
@@ -417,19 +433,21 @@ def execute(evidence):
             (evidence/'loopback-cleanup.json').write_text(json.dumps({'threadStopped':not relay.thread.is_alive(),'listenersClosed':True}))
         release_builder()
         if network_created:docker('network','rm',network,env=env,timeout=10)
+        retain=retain_current_qualified_images(current_source,results,state)
         for image in images:
-            if docker('image','ls','--filter','reference='+image,'-q',env=env,timeout=10).strip():
+            if not retain and docker('image','ls','--filter','reference='+image,'-q',env=env,timeout=10).strip():
                 docker('image','rm',image,env=env,timeout=10)
+        if retain:(evidence/'retained-qualified-images.json').write_text(json.dumps({'intentionalQualifiedOutputs':images,'snapshot':snapshot,'published':False},indent=2))
         builder_image=json.loads(docker('image','inspect',BUILDER,env=env))[0]['Id']
         if builder_image not in before_images:docker('image','rm',BUILDER,env=env,timeout=10)
         shutil.rmtree(private)
         (evidence/'commands.json').write_text(json.dumps(TRACE,indent=2))
         after=inventory();(evidence/'inventories.json').write_text(json.dumps({'before':before,'after':after},indent=2))
         assert before==after,'Unexplained Docker inventory change'
-        seconds=time.monotonic()-start;assert seconds<=1800
-        (evidence/'runtime.json').write_text(json.dumps({'snapshot':snapshot,'repeatBuild':'IDENTICAL_IMAGE_ID_WITH_CACHE_REUSE_NOT_CLEAN_ROOM','secondsIncludingCleanup':seconds,'results':results,'counts':{k:sum(r['status']==k for r in results) for k in ['PASS','FAIL','ERROR','NOT_RUN']},'qualification':'PASS' if complete(results) else 'ERROR','cleanup':'PASS','cloudConnectivity':'NOT_RUN','production':'NONE'},indent=2))
+        seconds=time.monotonic()-start;assert seconds<=maximum
+        (evidence/'runtime.json').write_text(json.dumps({'snapshot':snapshot,'repeatBuild':'IDENTICAL_IMAGE_ID_WITH_CACHE_REUSE_NOT_CLEAN_ROOM','secondsIncludingCleanup':seconds,'maximumSecondsIncludingCleanup':maximum,'results':results,'counts':{k:sum(r['status']==k for r in results) for k in (['PASS','FAIL','ERROR','NOT_RUN','SKIPPED'] if current_source else ['PASS','FAIL','ERROR','NOT_RUN'])},'qualification':'PASS' if finished() else 'ERROR','cleanup':'PASS','cloudConnectivity':'NOT_RUN','production':'NONE'},indent=2))
     (evidence/'commands.json').write_text(json.dumps(TRACE,indent=2))
-    assert complete(results)
+    assert finished()
 
 
 def main():
@@ -758,5 +776,87 @@ def deployment_report(document):
     report['checks'].append({'id':'backend.jdbc.exact-certificate-hostname','status':'PASS' if valid else 'FAIL'})
     if not valid:report['status']='FAIL'
     return report
+
+# Current-source successor: legacy entrypoints and consumed admissions remain frozen.
+CURRENT_SOURCE_APPROVAL='788d17192656a69b0d263b1ae9274571ef1d2d916e915e9da715495a47d823b7'
+CURRENT_EXPECTED=[('postgres-tls-47-migrations-through-v48-readonly-runtime-role' if x=='postgres-tls-44-migrations-readonly-runtime-role' else x) for x in EXPECTED]+['production-unconfigured-denied','production-readonly-role-and-exact-v48-inspection']
+def complete_current(results):
+    return len(results)==len(CURRENT_EXPECTED) and {r['id'] for r in results}==set(CURRENT_EXPECTED) and all(r['status']=='PASS' for r in results)
+def current_source_session(state):
+    runtime=state['runtime']
+    if runtime['sessionsAuthorized']!=1 or runtime['maximumSecondsIncludingCleanup']!=1800:raise RuntimeError('Original runtime scope expansion')
+    if runtime['sessionsConsumed']==0:
+        if state.get('localCompletionAuthorization') or state.get('qualification',{}).get('firstLocalAttempt'):raise RuntimeError('Consumed session history cannot be rearmed')
+        return {'requestSha256':CURRENT_SOURCE_APPROVAL,'maximumSecondsIncludingCleanup':1800}
+    if runtime['sessionsConsumed']!=1:raise RuntimeError('Unexpected original session count')
+    completion=state.get('localCompletionAuthorization',{})
+    prior=state.get('qualification',{}).get('firstLocalAttempt',{})
+    if completion.get('status')!='APPROVED' or completion.get('parentSourceRequestSha256')!=CURRENT_SOURCE_APPROVAL or not completion.get('source'):raise RuntimeError('Fresh local completion approval required')
+    if completion.get('sessionsAuthorized')!=1 or completion.get('sessionsConsumed')!=0 or completion.get('maximumSecondsIncludingCleanup')!=900:raise RuntimeError('Completion runtime consumed or expanded')
+    if completion.get('cloudSessions')!=0 or completion.get('additionalSpending')!=0 or completion.get('productionAuthorization')!='NONE':raise RuntimeError('Completion authority expansion refused')
+    if prior.get('cleanup')!='PASS' or completion.get('previousRuntimeReceiptSha256')!=prior.get('runtimeReceiptSha256'):raise RuntimeError('Previous consumed session cleanup/evidence unavailable')
+    request=completion.get('requestSha256','')
+    if len(request)!=64 or any(c not in '0123456789abcdef' for c in request) or request==CURRENT_SOURCE_APPROVAL:raise RuntimeError('Exact distinct completion request required')
+    return {'requestSha256':request,'maximumSecondsIncludingCleanup':900}
+
+def retain_current_qualified_images(current_source,results,state):
+    authority=state.get('localCompletionAuthorization',{})
+    return current_source and complete_current(results) and authority.get('status')=='APPROVED' and authority.get('retainFullyQualifiedImages') is True
+
+def transient_current_build_failure(command,event):
+    if event.get('command')!=['docker',*command] or event.get('exitCode') in (None,0) or event.get('timedOut'):return None
+    error=event.get('stderr','')
+    if any(x in error for x in ['EINTEGRITY','ENOSPC','EACCES','E401','E403','ENOMEM','pthread_create','out of memory']):return None
+    import re
+    match=re.search(r'npm error code (ETIMEDOUT|ECONNRESET|EAI_AGAIN)(?:\s|$)',error)
+    return match.group(1) if match else None
+
+def current_build_with_retry(invoke,command,timeout,deadline,budget,evidence,app):
+    while True:
+        trace_start=len(TRACE)
+        try:return invoke(*command,timeout=timeout)
+        except RuntimeError:
+            event=TRACE[-1] if len(TRACE)>trace_start else {}
+            reason=transient_current_build_failure(command,event)
+            if reason is None or budget.get('remaining')!=1 or time.monotonic()+2>=deadline-240:raise
+            budget['remaining']=0
+            receipt={'reason':reason,'sameCommandSha256':hashlib.sha256(json.dumps(command).encode()).hexdigest(),'retryCount':1,'deadlineExtended':False,'securityOrIntegrityOverrides':False}
+            (Path(evidence)/(app+'-transport-retry.json')).write_text(json.dumps(receipt,indent=2))
+            print('RETRY bounded '+app+' npm transport '+reason+';same inputs/resource limits/deadline',flush=True)
+            time.sleep(2)
+
+def current_source_preflight():
+    if os.environ.get('DOCKER_HOST')!='unix:///var/run/docker.sock':raise RuntimeError('Explicit system Docker endpoint required')
+    state=json.loads((ROOT/'knowledge/execution/status.json').read_text())['productionDeploymentSuccessor']
+    if state['status']!='READY' or state['authority']['requestSha256']!=CURRENT_SOURCE_APPROVAL or state['qualification']['offline']!='PASS':raise RuntimeError('Qualified exact current-source admission required')
+    session=current_source_session(state)
+    marker=ROOT/'.cache'/('cloud-run-session-'+session['requestSha256']+'.json')
+    if marker.exists():raise RuntimeError('Current-source runtime already consumed')
+    sql=state['sqlAdmission'];fixture=ROOT/'backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java'
+    if sql['status']!='UNCHANGED_BASELINE_ONLY' or hashlib.sha256(fixture.read_bytes()).hexdigest()!=sql['fixtureSha256']:raise RuntimeError('Changed SQL fixture requires exact admission')
+    if state['cloudSessions']!=0 or state['cloudMutations'] or state['additionalSpending']!=0 or state['productionAuthorization']!='NONE':raise RuntimeError('Current-source cloud/spend/production expansion refused')
+    import runpy
+    validation=runpy.run_path(str(ROOT/'knowledge/execution/validate_execution.py'))
+    errors=validation['DEPLOY_errors']()
+    del validation
+    import gc
+    gc.collect()  # Release the historical validator namespace before Maven/test children.
+    if errors:raise RuntimeError('Current-source scope/fingerprints unavailable')
+    group=Path('/sys/fs/cgroup')/Path('/proc/self/cgroup').read_text().strip().split('::')[1].lstrip('/')
+    if not allowed_limits((group/'cpu.max').read_text(),(group/'memory.max').read_text()):raise RuntimeError('Supervisor must enforce <=0.5CPU/1GiB')
+    pids=(group/'pids.max').read_text().strip()
+    if pids=='max' or not 1<=int(pids)<=256:raise RuntimeError('Supervisor must enforce <=256 PIDs')
+    if shutil.disk_usage('/tmp').free<4*1024**3 or shutil.disk_usage('/').free<1024**3:raise RuntimeError('Insufficient isolated build storage; never prune shared resources')
+    if json.loads(docker('info','--format','{{json .CgroupVersion}}'))!='2':raise RuntimeError('cgroup v2 required')
+    if call(['git','-C',str(ROOT),'merge-base','--is-ancestor',state['baseline'],'HEAD']).strip():raise RuntimeError('Unexpected ancestry output')
+    return state
+_current_source_prior_entrypoint=runtime_artifact_entrypoint
+def runtime_artifact_entrypoint():
+    if '--execute-current-source' not in sys.argv[1:]:return _current_source_prior_entrypoint()
+    parser=argparse.ArgumentParser(description='One approved LOCAL current-source container session;no cloud calls')
+    parser.add_argument('--execute-current-source',action='store_true');parser.add_argument('--evidence',type=Path,required=True);args=parser.parse_args()
+    if not args.evidence.is_absolute():parser.error('Absolute task evidence path required')
+    signal.signal(signal.SIGTERM,lambda *_:(_ for _ in ()).throw(RuntimeError('Termination; cleanup required')))
+    execute(args.evidence,current_source=True);return 0
 
 if __name__=='__main__':raise SystemExit(runtime_artifact_entrypoint())

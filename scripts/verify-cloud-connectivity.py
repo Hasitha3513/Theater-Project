@@ -2433,4 +2433,25 @@ def retained_local_seconds(evidence):
 def retained_elapsed_within_budget(elapsed,maximum):
     return maximum in (900,1800) and isinstance(elapsed,(int,float)) and 0<=elapsed<=maximum
 
+# Additive source-input export. It never selects or executes the frozen cloud controller.
+def current_v48_artifact_inputs(root=None):
+    base=Path(ROOT if root is None else root)
+    if not base.is_absolute():raise ValueError('Absolute current-source root required')
+    state=json.loads((base/'knowledge/execution/status.json').read_text())['productionDeploymentSuccessor']
+    expected=state['preservation']['migrations'];folder=base/'backend/src/main/resources/db/migration'
+    actual={str(p.relative_to(base)):hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.glob('*.sql')}
+    if any(p.is_symlink() for p in folder.glob('*.sql')) or actual!=expected or len(actual)!=47 or not any(n.endswith('V48__customer_booking_cinema_integration.sql') for n in actual):raise ValueError('Exact V48 current-source migration inputs required')
+    artifacts={}
+    for name in ['backend/Dockerfile','frontend/Dockerfile','.dockerignore','backend/src/main/resources/application-production.properties','deployment/cloud-run/production.template.yaml']:
+        p=base/name
+        if p.is_symlink() or not p.is_file():raise ValueError('Current deployment source missing or unsafe')
+        artifacts[name]=hashlib.sha256(p.read_bytes()).hexdigest()
+    return {'status':'SOURCE_INPUTS_ONLY_NO_EXECUTION_AUTHORITY','baseline':state['baseline'],'schemaVersion':'48','migrationCount':47,'migrationSha256':actual,'artifactSourceSha256':artifacts,'frozenHistoricalSqlSha256':dict(SQL00_ACTOR_FILES),'imageDigests':'NOT_PROVIDED_UNTIL_QUALIFICATION','cloudExecution':'NOT_RUN_REQUIRES_FRESH_EXACT_AUTHORITY_AND_CREDIBLE_COST','production':'NONE'}
+_current_v48_prior_main=main
+def main(argv=None):
+    arguments=list(sys.argv[1:] if argv is None else argv)
+    if arguments==['--current-source-inputs']:
+        print(json.dumps(current_v48_artifact_inputs(),indent=2));return 0
+    return _current_v48_prior_main(argv)
+
 if __name__=='__main__':raise SystemExit(main())

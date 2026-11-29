@@ -21254,5 +21254,99 @@ def CLEANUP_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=CLEANUP_errors
 inert_ci_main=CLEANUP_main
+
+# Exact Owner-approved current-source production deployment successor.
+
+DEPLOY_BASE = 'ed0eaa12ddb1c90367ca9362f5c22e572d239ac0'
+DEPLOY_REQUEST = '788d17192656a69b0d263b1ae9274571ef1d2d916e915e9da715495a47d823b7'
+DEPLOY_PATHS = ['scripts/verify-cloud-run.py', 'scripts/test-cloud-run.py', 'backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java', 'knowledge/ARCHITECTURE.md', 'knowledge/PROGRESS.md', 'knowledge/execution/change-sets.json', 'knowledge/execution/status.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json', 'knowledge/product/FEATURE_CATALOG.md', 'knowledge/guides/USER_GUIDE.md', 'backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java', 'backend/src/main/resources/application-production.properties', 'backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java', 'backend/src/test/java/com/cinenest/ProductionRuntimeIT.java', 'deployment/cloud-run/production.template.yaml', 'scripts/verify-cloud-connectivity.py']
+DEPLOY_PREFIX_SHA = '74715170cbf6986a7c7b0e4fa0f6ab268ffec186ef2f577c86cf80ba2802e3b1'
+DEPLOY_STATE_SHA = '8301a5b06dddd0e8f81405e2d40b83254242fb33c265bb5766e5052b5b313587'
+DEPLOY_SUFFIX_SHA = '877913b3f01ca5186edbe29dc74bf773f654b2e31f5caf8c9d21a27f6dc06c03'
+def DEPLOY_errors(publication=False):
+    try:
+        state=json.loads((K/'execution/status.json').read_text())['productionDeploymentSuccessor']
+        if state!=json.loads((K/'execution/change-sets.json').read_text())['productionDeploymentSuccessor']:return ['Deployment registry disagreement']
+        if hashlib.sha256(json.dumps(state,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=DEPLOY_STATE_SHA:return ['Deployment state fingerprint drift']
+        if state['status']!='READY' or state['baseline']!=DEPLOY_BASE or state['orderedPaths']!=DEPLOY_PATHS:return ['Deployment exact READY scope missing']
+        a=state['authority']
+        if a['status']!='APPROVED' or a['requestSha256']!=DEPLOY_REQUEST or not a['source']:return ['Deployment explicit Owner authority missing']
+        if state['review']['status']!='APPROVED_TASK_ONLY_VERIFIED_LEDGER_AND_CONTROLLED_DIFF' or state['review']['fullFreshReviewClaimed']:return ['Deployment review authority drift']
+        if state['hostedValidationSequencing']['status']!='APPROVED_TASK_ONLY' or state['hostedValidationSequencing']['workflowChanges']:return ['Deployment sequencing expansion']
+        if state['runtime']['sessionsAuthorized']!=1 or state['runtime']['maximumSecondsIncludingCleanup']!=1800:return ['Deployment runtime scope expansion']
+        if state['cloudSessions']!=0 or state['cloudMutations'] or state['additionalSpending']!=0 or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7}:return ['Deployment production/cloud/spend authority expansion']
+        for n in ['status.json','change-sets.json']:
+            x=json.loads((K/'execution'/n).read_text());x.pop('productionDeploymentSuccessor')
+            if x!=json.loads(v41_git('show',DEPLOY_BASE+':knowledge/execution/'+n,text=True)):return ['Deployment historical registry changed']
+        changed=set(v41_git('diff','--name-only','-z',DEPLOY_BASE,text=True).split('\0'))-{''}
+        new=set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-{''}
+        if (changed|new)-set(DEPLOY_PATHS):return ['Deployment path expansion']
+        for row in v41_git('ls-tree','-rz',DEPLOY_BASE,text=True).split('\0'):
+            if not row:continue
+            meta,n=row.split('\t',1);mode,kind,h=meta.split()
+            if n in DEPLOY_PATHS or kind!='blob':continue
+            p=R/n
+            if not p.is_file() or p.is_symlink():return ['Deployment protected path missing: '+n]
+            b=p.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()!=h:return ['Deployment protected source drift: '+n]
+        excluded={'knowledge/execution/status.json','knowledge/execution/change-sets.json','knowledge/execution/validate_execution.py','knowledge/manifest.json'}
+        expected={n for n in DEPLOY_PATHS if n not in excluded and (R/n).is_file()}
+        if set(state['sourceSha256'])!=expected:return ['Deployment source inventory drift']
+        if state['phase']!='SOURCE_ADMITTED_IMPLEMENTATION_PENDING' and any(not (R/n).is_file() for n in DEPLOY_PATHS):return ['Deployment implementation source missing']
+        for n in ['knowledge/ARCHITECTURE.md','knowledge/PROGRESS.md','knowledge/product/FEATURE_CATALOG.md','knowledge/guides/USER_GUIDE.md']:
+            if not (R/n).read_bytes().startswith(v41_git('show',DEPLOY_BASE+':'+n)):return ['Deployment historical prose rewritten']
+        manifest=json.loads(v41_git('show',DEPLOY_BASE+':knowledge/manifest.json',text=True))
+        for item in manifest['files']:
+            if 'knowledge/'+item['path'] in set(DEPLOY_PATHS)-{'knowledge/manifest.json'} and 'sha256' in item:item['sha256']=hashlib.sha256((K/item['path']).read_bytes()).hexdigest()
+        if (K/'manifest.json').read_bytes()!=(json.dumps(manifest,indent=2)+'\n').encode():return ['Deployment manifest structure drift']
+        sql=state['sqlAdmission'];fixture='backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java'
+        if sql['status']!='UNCHANGED_BASELINE_ONLY' or sql['fixturePath']!=fixture or sql['fixtureSha256']!=hashlib.sha256(v41_git('show',DEPLOY_BASE+':'+fixture)).hexdigest() or hashlib.sha256((R/fixture).read_bytes()).hexdigest()!=sql['fixtureSha256']:return ['Deployment changed fixture SQL requires exact admission']
+        for n,h in state['sourceSha256'].items():
+            p=R/n
+            if p.is_symlink() or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=h:return ['Deployment source fingerprint drift']
+        migrations={str(p.relative_to(R)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (R/'backend/src/main/resources/db/migration').glob('*.sql')}
+        if migrations!=state['preservation']['migrations'] or len(migrations)!=47:return ['Deployment migration inventory drift']
+        raw=(K/'execution/validate_execution.py').read_bytes();marker=b'\n# Exact Owner-approved current-source production deployment successor.\n'
+        if hashlib.sha256(raw.split(marker,1)[0]).hexdigest()!=DEPLOY_PREFIX_SHA:return ['Deployment historical validator changed']
+        suffix=raw.split(marker,1)[1].decode()
+        for key in ['DEPLOY_STATE_SHA','DEPLOY_SUFFIX_SHA']:suffix=re.sub(r"(?m)^"+key+r" = '[a-f0-9]{64}'$",key+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=DEPLOY_SUFFIX_SHA:return ['Deployment guard drift']
+        if publication and (state['qualification']['offline']!='PASS' or state['qualification']['container']!='PASS' or state['phase']!='LOCAL_CONTAINER_QUALIFIED'):return ['Deployment offline and local container qualification required before publication']
+    except (OSError,KeyError,ValueError,TypeError,subprocess.SubprocessError):return ['Deployment admission inputs unavailable']
+    return []
+def DEPLOY_negative_controls():
+    from unittest.mock import patch
+    load=json.loads
+    for field,value in [('status','BLOCKED'),('authority',{}),('orderedPaths',[]),('runtime',{}),('cloudSessions',1),('cloudMutations',True),('additionalSpending',1),('productionAuthorization','GO'),('part1',{'completed':7,'total':7}),('review',{}),('preservation',{})]:
+        def forged(raw,*args,**kwargs):
+            obj=load(raw,*args,**kwargs)
+            if isinstance(obj,dict) and 'productionDeploymentSuccessor' in obj:obj['productionDeploymentSuccessor'][field]=value
+            return obj
+        with patch.object(json,'loads',side_effect=forged):
+            if not DEPLOY_errors():raise ValueError('Deployment negative accepted '+field)
+    print('PASS deployment exact scope,authority,review,runtime,history,cloud/spend and production refusal controls')
+def DEPLOY_main():
+    import sys,tempfile
+    errors=DEPLOY_errors(publication=sys.argv[1:]!=['--deployment-admission-only'])
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    DEPLOY_negative_controls()
+    if sys.argv[1:]==['--deployment-admission-only']:
+        print('PASS scoped deployment admission; full historical replay NOT_RUN');return 0
+    if sys.argv[1:]:print('FAIL unknown deployment arguments');return 1
+    test=subprocess.run([sys.executable,'-B','scripts/test-cloud-run.py'],cwd=R)
+    if test.returncode:return test.returncode
+    print('JDBC deployment replay handoff: '+TRUSTED_BANK_prepare_jdbc(),flush=True);TRUSTED_BANK_jdbc_controls()
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-production-deployment-replay-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',DEPLOY_BASE],check=True,env=env)
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            for n in ['package.json','package-lock.json']:
+                if (R/'frontend'/n).read_bytes()!=(target/'frontend'/n).read_bytes():raise ValueError('Deployment replay dependency drift')
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=DEPLOY_errors
+inert_ci_main=DEPLOY_main
 if __name__ == '__main__':
-    raise SystemExit(CLEANUP_main())
+    raise SystemExit(DEPLOY_main())

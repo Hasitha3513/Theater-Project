@@ -997,3 +997,6 @@ The admitted integration connects registered-customer package/hold/quote selecti
 
 
 The booking-to-cinema candidate is now locally software-qualified through all16real-backend browser groups,including funded-booking guest/staff lifecycle and independent turnover review. Earlier not-qualified candidate notes describe preserved checkpoints. Publication remains pending. External evidence is synthetic;real delivery,Finance,Privacy,physical safety and production release remain blocked. See PROGRESS for the current scoreboard.
+
+
+Production deployment configuration candidate: separate customer/staff runtime realms and exactV48/read-only database admission are implemented under productionDeploymentSuccessor. Missing protected references,unqualified owning-module adapters,TLS/schema/privilege drift and unsupported idle worker execution fail closed. This is deployment configuration software,not live delivery,actual credit,staff appointment or production acceptance. Current-source container qualification and governed publication are separately recorded in PROGRESS.
