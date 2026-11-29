@@ -21163,5 +21163,96 @@ def FIXTURE_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=FIXTURE_errors
 inert_ci_main=FIXTURE_main
+
+# Owner-approved nine-path Docker original-source exclusion; historical guards replayed unchanged.
+CLEANUP_BASE = 'f763b628b8db85c8f81f7922b36899d246f3d516'
+CLEANUP_REQUEST = '27e96437c6d4be2df92ef96dcfbc6d2c91a35549fa23ecf57d6018ca62d77ae2'
+CLEANUP_PATHS = ['.dockerignore','scripts/verify-cloud-run.py','scripts/test-cloud-run.py','knowledge/ARCHITECTURE.md','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
+CLEANUP_PREFIX_SHA = 'd5bb76665c63a0f6c3377b7dd4a0dc6b9438f4ce249a0893166641ced54af231'
+CLEANUP_STATE_SHA = 'ba3818946a2b1f4366aec3c67e7f7c6e76f7deb23d6b5a28ed8f7b75eb447abb'
+CLEANUP_SUFFIX_SHA = '75427d7dc995a6cf12f1572b3395f5279dda0498448550dadb8339c89533f696'
+def CLEANUP_errors(publication=False):
+    try:
+        state=json.loads((K/'execution/status.json').read_text())['dockerContextOptimization']
+        if state!=json.loads((K/'execution/change-sets.json').read_text())['dockerContextOptimization']:return ['Docker cleanup registry disagreement']
+        if hashlib.sha256(json.dumps(state,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=CLEANUP_STATE_SHA:return ['Docker cleanup qualified state drift']
+        if state['status']!='READY' or state['baseline']!=CLEANUP_BASE or state['orderedPaths']!=CLEANUP_PATHS:return ['Docker cleanup exact READY admission missing']
+        a=state['authority']
+        if a.get('status')!='APPROVED' or a.get('requestSha256')!=CLEANUP_REQUEST or not a.get('source') or a.get('reviewMethodApproved') is not True or not a.get('reviewMethodSource'):return ['Docker cleanup explicit source/review authority missing']
+        if any(state[k]!=0 for k in ['runtimeSessions','cloudSessions','additionalSpending']) or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7}:return ['Docker cleanup authority expansion']
+        for name in ['status.json','change-sets.json']:
+            obj=json.loads((K/'execution'/name).read_text());obj.pop('dockerContextOptimization')
+            if obj!=json.loads(v41_git('show',CLEANUP_BASE+':knowledge/execution/'+name,text=True)):return ['Docker cleanup historical registry changed']
+        allowed=set(CLEANUP_PATHS)
+        changed=set(v41_git('diff','--name-only','-z',CLEANUP_BASE,text=True).split('\0'))-{''}
+        new=set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-{''}
+        if (changed|new)-allowed:return ['Docker cleanup changed-path expansion']
+        tree=v41_git('ls-tree','-rz',CLEANUP_BASE,text=True)
+        for line in tree.split('\0'):
+            if not line:continue
+            metadata,name=line.split('\t',1);mode,kind,pin=metadata.split()
+            if name in allowed or kind!='blob':continue
+            path=R/name
+            if not path.is_file() or path.is_symlink():return ['Docker cleanup protected path missing: '+name]
+            data=path.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()!=pin:return ['Docker cleanup protected source changed: '+name]
+        expected={p for p in CLEANUP_PATHS if p not in {'knowledge/execution/status.json','knowledge/execution/change-sets.json','knowledge/execution/validate_execution.py','knowledge/manifest.json'}}
+        if set(state['sourceSha256'])!=expected:return ['Docker cleanup source inventory differs']
+        for name,h in state['sourceSha256'].items():
+            if hashlib.sha256((R/name).read_bytes()).hexdigest()!=h:return ['Docker cleanup source fingerprint differs']
+        for group in ['migrations','originals','webp']:
+            for name,h in state['preservation'][group].items():
+                if hashlib.sha256((R/name).read_bytes()).hexdigest()!=h:return ['Docker cleanup protected asset/migration changed']
+        actual={str(p.relative_to(R)) for p in (R/'backend/src/main/resources/db/migration').glob('*.sql')}
+        if actual!=set(state['preservation']['migrations']) or len(actual)!=47:return ['Docker cleanup migration inventory differs']
+        if len(state['preservation']['originals'])!=5 or len(state['preservation']['webp'])!=15:return ['Docker cleanup cinema asset inventory differs']
+        for name in ['ARCHITECTURE.md','PROGRESS.md']:
+            if not (K/name).read_bytes().startswith(v41_git('show',CLEANUP_BASE+':knowledge/'+name)):return ['Docker cleanup historical prose rewritten']
+        raw=(K/'execution/validate_execution.py').read_bytes();marker=b'\n# Owner-approved nine-path Docker original-source exclusion; historical guards replayed unchanged.'
+        if hashlib.sha256(raw.split(marker,1)[0]).hexdigest()!=CLEANUP_PREFIX_SHA:return ['Docker cleanup historical validator changed']
+        suffix=raw.split(marker,1)[1].decode()
+        for constant in ['CLEANUP_STATE_SHA','CLEANUP_SUFFIX_SHA']:suffix=re.sub(r"(?m)^"+constant+r" = '[a-f0-9]{64}'$",constant+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=CLEANUP_SUFFIX_SHA:return ['Docker cleanup successor guard drift']
+        old=v41_git('show',CLEANUP_BASE+':.dockerignore',text=True)
+        addition='\n# Retain source originals in Git; deliver existing responsive WebP assets.\nfrontend/public/cinema/sources/\n'
+        if (R/'.dockerignore').read_text()!=old+addition:return ['Docker cleanup context/security policy differs']
+    except (KeyError,ValueError,TypeError,OSError,subprocess.SubprocessError):return ['Docker cleanup admission evidence unavailable']
+    return []
+def CLEANUP_negative_controls():
+    from unittest.mock import patch
+    load=json.loads
+    for field,value in [('status','BLOCKED'),('orderedPaths',[]),('authority',{}),('runtimeSessions',1),('cloudSessions',1),('additionalSpending',1),('productionAuthorization','GO'),('part1',{'completed':7,'total':7}),('sourceSha256',{}),('preservation',{})]:
+        def changed(raw,*args,**kwargs):
+            obj=load(raw,*args,**kwargs)
+            if isinstance(obj,dict) and 'dockerContextOptimization' in obj:obj['dockerContextOptimization'][field]=value
+            return obj
+        with patch.object(json,'loads',side_effect=changed):
+            if not CLEANUP_errors():raise ValueError('Docker cleanup negative accepted '+field)
+    print('PASS Docker cleanup source,review,scope,preservation and no-runtime authority negative controls')
+def CLEANUP_main():
+    import sys,tempfile,os
+    errors=CLEANUP_errors(publication=True)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    CLEANUP_negative_controls()
+    if sys.argv[1:]==['--cleanup-admission-only']:
+        print('PASS scoped Docker cleanup admission only; full historical replay NOT_RUN');return 0
+    if sys.argv[1:]:print('FAIL unknown cleanup validation arguments');return 1
+    tests=subprocess.run([sys.executable,'-B','scripts/test-cloud-run.py'],cwd=R)
+    if tests.returncode:return tests.returncode
+    # The unchanged predecessor needs the exact pinned artifact before cloning.
+    print('JDBC cleanup replay handoff: '+TRUSTED_BANK_prepare_jdbc(),flush=True)
+    TRUSTED_BANK_jdbc_controls()
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-docker-cleanup-replay-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',CLEANUP_BASE],check=True,env=env)
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            for name in ['package.json','package-lock.json']:
+                if (target/'frontend'/name).read_bytes()!=(R/'frontend'/name).read_bytes():raise ValueError('Docker cleanup replay dependencies differ')
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=CLEANUP_errors
+inert_ci_main=CLEANUP_main
 if __name__ == '__main__':
-    raise SystemExit(FIXTURE_main())
+    raise SystemExit(CLEANUP_main())
