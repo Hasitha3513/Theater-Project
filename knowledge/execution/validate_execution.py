@@ -21057,8 +21057,8 @@ FIXTURE_BASE = '7e627be09f3e18a5a6e47c10691af18f15faab21'
 FIXTURE_REQUEST = '522cf67dd4e9f7db22832e1a74153803f61734bd7f61629c80be8ab0605a950a'
 FIXTURE_PATHS = ['backend/src/test/java/com/cinenest/BankIntegrationTest.java', 'backend/src/test/java/com/cinenest/InventoryIntegrationTest.java', 'backend/src/test/java/com/cinenest/PricingIntegrationTest.java', 'backend/src/test/java/com/cinenest/PublicationIntegrationTest.java', 'backend/src/test/java/com/cinenest/QuoteIntegrationTest.java', 'backend/src/test/java/com/cinenest/RoomsIntegrationTest.java', 'backend/src/test/java/com/cinenest/VerificationIntegrationTest.java', 'backend/src/test/java/com/cinenest/CinemaFixtureReset.java', 'backend/src/test/java/com/cinenest/CinemaFixtureResetTest.java', 'knowledge/PROGRESS.md', 'knowledge/execution/status.json', 'knowledge/execution/change-sets.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json']
 FIXTURE_PREFIX_SHA = 'd5232772a8031ffb874696f047ea9e5e063b537037f5db2b96ffb5e596bfd6cd'
-FIXTURE_STATE_SHA = '5e2bc4f5ec3d942703bdd910af048b2799e1b67f1837b74100c042c9c66753f0'
-FIXTURE_SUFFIX_SHA = 'b7d9fcb57125f6c4aad4b65050c33b3d4db36f2437f1d0f67707f140c73cfbd5'
+FIXTURE_STATE_SHA = '8ec0edab3a87535a7d6999c0f10fc64d7e97358319755b51edf2972f8ba86919'
+FIXTURE_SUFFIX_SHA = '72dd370534a1ef9d5f81acc910f75bc416ac93a50f9eb4afab9a80c052b95f2b'
 def FIXTURE_errors(publication=False):
     try:
         state=json.loads((K/'execution/status.json').read_text())['cinemaFixtureCompatibility']
@@ -21114,6 +21114,10 @@ def FIXTURE_main():
     errors=FIXTURE_errors(publication=True)
     if errors:print('\n'.join('FAIL '+x for x in errors));return 1
     FIXTURE_negative_controls()
+    # Prepare the exact checksum-pinned artifact in shared user custody before nested clones.
+    # Historical validators remain unchanged and still refuse missing/corrupt/symlink inputs.
+    print('JDBC replay handoff: '+TRUSTED_BANK_prepare_jdbc(),flush=True)
+    TRUSTED_BANK_jdbc_controls()
     import tempfile,sys,shutil
     common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
     with tempfile.TemporaryDirectory(prefix='cinenest-fixture-history-') as tmp:
