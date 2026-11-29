@@ -704,3 +704,6 @@ The current qualification guest roster accepts only numeric pseudolabels `SYNTHE
 
 
 The candidate workflow above has now passed all16local real-backend browser groups. This verifies the application connections using identified qualification fixtures,not real bank settlement,real identity certification or site readiness. Publication and production release remain separate gates;see PROGRESS. The existing numeric guest pseudolabel restriction remains active.
+
+
+Release readiness: the existing customer and staff journeys remain separately authenticated. A deployment configuration or healthy server does not mean production booking is open. Real verification/recovery mail requires the approved sender/provider and privacy policy;real bank confirmation requires trusted credited-funds evidence and independent Finance authority. Staff admission/cleaning review still requires actual appointments and physical readiness findings. No new live operating procedure is activated by productionDeploymentSuccessor.

@@ -2078,4 +2078,137 @@ class DockerCleanupReplayHandoff(unittest.TestCase):
         self.assertEqual(self.run_entry(control_error=ValueError('dependency refusal regression')),(['prepare','controls'],'dependency refusal regression'))
 
 
+class CurrentSourceProductionRuntime(unittest.TestCase):
+    def state(self):
+        import copy,json
+        state=copy.deepcopy(json.loads((m.ROOT/'knowledge/execution/status.json').read_text())['productionDeploymentSuccessor'])
+        state['qualification']['offline']='PASS'
+        state['runtime']['sessionsConsumed']=0  # Explicit unused-session model; actual registry is not modified.
+        state.pop('localCompletionAuthorization',None)
+        state['qualification'].pop('firstLocalAttempt',None)
+        return state
+    def check(self,state=None,marker=False,guard=None,cpu='50000 100000',memory=str(1024**3),free=8*1024**3,version='2',ancestry=''):
+        import json,types,runpy,shutil,os
+        state=self.state() if state is None else state;original=Path.read_text;exists=Path.exists
+        def read(path,*args,**kwargs):
+            if path==m.ROOT/'knowledge/execution/status.json':return json.dumps({'productionDeploymentSuccessor':state})
+            if str(path)=='/proc/self/cgroup':return '0::/owned'
+            if str(path).endswith('/owned/cpu.max'):return cpu
+            if str(path).endswith('/owned/memory.max'):return memory
+            if str(path).endswith('/owned/pids.max'):return '256'
+            return original(path,*args,**kwargs)
+        def present(path):
+            if path.parent==m.ROOT/'.cache' and path.name.startswith('cloud-run-session-'):return marker
+            return exists(path)
+        with patch.object(Path,'read_text',read),patch.object(Path,'exists',present),patch.dict(os.environ,{'DOCKER_HOST':'unix:///var/run/docker.sock'}),patch.object(runpy,'run_path',return_value={'DEPLOY_errors':lambda:guard or []}),patch.object(shutil,'disk_usage',return_value=types.SimpleNamespace(free=free)),patch.object(m,'docker',return_value=json.dumps(version)),patch.object(m,'call',return_value=ancestry):
+            return m.current_source_preflight()
+    def test_current_scoped_admission_preserves_one_session(self):
+        self.assertEqual(self.check()['runtime']['sessionsAuthorized'],1)
+    def test_missing_stale_consumed_or_expanded_authority_refused(self):
+        import copy
+        for group,key,value in [('authority','requestSha256','0'*64),('qualification','offline','NOT_RUN'),('runtime','sessionsConsumed',1),('runtime','sessionsAuthorized',2),('runtime','maximumSecondsIncludingCleanup',1801),('sqlAdmission','status','UNAPPROVED'),('sqlAdmission','fixtureSha256','0'*64)]:
+            state=self.state();state[group][key]=value
+            with self.subTest(group=group,key=key),self.assertRaises(RuntimeError):self.check(state)
+        for key,value in [('status','BLOCKED'),('cloudSessions',1),('cloudMutations',True),('additionalSpending',1),('productionAuthorization','GO')]:
+            state=self.state();state[key]=value
+            with self.subTest(key=key),self.assertRaises(RuntimeError):self.check(state)
+    def test_existing_marker_and_source_guard_failure_refused(self):
+        with self.assertRaises(RuntimeError):self.check(marker=True)
+        with self.assertRaises(RuntimeError):self.check(guard=['source mismatch'])
+    def test_resource_security_and_ancestry_failures_are_not_bypassed(self):
+        for kwargs in [dict(cpu='max 100000'),dict(cpu='100000 100000'),dict(memory='max'),dict(memory=str(2*1024**3)),dict(free=0),dict(version='1'),dict(ancestry='unexpected')]:
+            with self.subTest(kwargs=kwargs),self.assertRaises(RuntimeError):self.check(**kwargs)
+    def test_old_entrypoint_cannot_consume_new_session(self):
+        with patch.object(sys,'argv',['runner','--execute']),patch.object(m,'_current_source_prior_entrypoint',return_value=7) as old,patch.object(m,'execute') as execute:
+            self.assertEqual(m.runtime_artifact_entrypoint(),7);old.assert_called_once();execute.assert_not_called()
+    def test_matrix_rejects_missing_skipped_duplicate_failed_and_not_run(self):
+        results=[{'id':x,'status':'PASS'} for x in m.CURRENT_EXPECTED]
+        self.assertTrue(m.complete_current(results));self.assertEqual(len(results),16)
+        self.assertFalse(m.complete_current(results[:-1]));self.assertFalse(m.complete_current(results+[results[0]]))
+        for status in ['SKIPPED','ERROR','FAIL','NOT_RUN']:
+            changed=[dict(x) for x in results];changed[0]['status']=status;self.assertFalse(m.complete_current(changed))
+    def test_production_template_is_explicit_unrendered_and_realm_separated(self):
+        template=(m.ROOT/'deployment/cloud-run/production.template.yaml').read_text()
+        for expected in ['__APPROVED_CUSTOMER_SERVICE__','__APPROVED_STAFF_SERVICE__','INSTANCE_CPU','NO_BACKGROUND_WORKERS','SPRING_PROFILES_ACTIVE','value: "production"','sslmode=verify-full','__PINNED_NUMERIC_VERSION__','__QUALIFIED_FRONTEND_IMAGE_AT_SHA256__','internal-and-cloud-load-balancing']:
+            self.assertIn(expected,template)
+        self.assertNotIn('allUsers',template);self.assertNotIn('versions/latest',template)
+    def test_source_export_preserves_v48_and_frozen_sql_without_execution(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('current_connectivity',m.ROOT/'scripts/verify-cloud-connectivity.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        result=module.current_v48_artifact_inputs()
+        self.assertEqual(result['migrationCount'],47);self.assertEqual(result['schemaVersion'],'48');self.assertEqual(result['production'],'NONE');self.assertEqual(len(result['frozenHistoricalSqlSha256']),7)
+        self.assertEqual(result['status'],'SOURCE_INPUTS_ONLY_NO_EXECUTION_AUTHORITY')
+        with self.assertRaises(ValueError):module.current_v48_artifact_inputs(Path('relative'))
+
+
+class BoundedTransportAndCompletion(unittest.TestCase):
+    def event(self,command,code='ETIMEDOUT'):
+        return {'command':['docker',*command],'exitCode':146,'stderr':'npm error code '+code+'\nnpm error network read failed'}
+    def test_transport_classifier_rejects_integrity_auth_storage_memory_and_wrong_commands(self):
+        command=['buildx','build','--builder','owned']
+        for code in ['ETIMEDOUT','ECONNRESET','EAI_AGAIN']:
+            self.assertEqual(m.transient_current_build_failure(command,self.event(command,code)),code)
+        for code in ['EINTEGRITY','E403','ENOSPC','ENOMEM','EACCES']:
+            self.assertIsNone(m.transient_current_build_failure(command,self.event(command,code)))
+        event=self.event(command);event['stderr']+=' EINTEGRITY';self.assertIsNone(m.transient_current_build_failure(command,event))
+        event=self.event(command);event['command']=['docker','buildx','build','other'];self.assertIsNone(m.transient_current_build_failure(command,event))
+        event=self.event(command);event['timedOut']=True;self.assertIsNone(m.transient_current_build_failure(command,event))
+    def test_one_transport_retry_preserves_identical_command_budget_and_deadline(self):
+        import tempfile,json
+        command=['buildx','build','--builder','owned'];calls=[];budget={'remaining':1}
+        def invoke(*args,**kwargs):
+            calls.append((args,kwargs))
+            if len(calls)==1:m.TRACE.append(self.event(command));raise RuntimeError('transport failure')
+            return 'BUILT'
+        with tempfile.TemporaryDirectory() as root,patch.object(m,'TRACE',[]),patch.object(m.time,'monotonic',return_value=100),patch.object(m.time,'sleep'):
+            self.assertEqual(m.current_build_with_retry(invoke,command,660,1000,budget,Path(root),'frontend'),'BUILT')
+            self.assertEqual(calls[0],calls[1]);self.assertEqual(budget['remaining'],0)
+            proof=json.loads((Path(root)/'frontend-transport-retry.json').read_text());self.assertFalse(proof['deadlineExtended']);self.assertFalse(proof['securityOrIntegrityOverrides'])
+    def test_second_failure_and_cleanup_reserve_stop_without_rearming(self):
+        import tempfile
+        from unittest.mock import Mock
+        command=['buildx','build','owned'];budget={'remaining':1}
+        def fail(*args,**kwargs):m.TRACE.append(self.event(command));raise RuntimeError('still unavailable')
+        with tempfile.TemporaryDirectory() as root,patch.object(m,'TRACE',[]),patch.object(m.time,'monotonic',return_value=100),patch.object(m.time,'sleep'):
+            call=Mock(side_effect=fail)
+            with self.assertRaises(RuntimeError):m.current_build_with_retry(call,command,660,1000,budget,root,'frontend')
+            self.assertEqual(call.call_count,2);self.assertEqual(budget['remaining'],0)
+            call.reset_mock()
+            with self.assertRaises(RuntimeError):m.current_build_with_retry(call,command,660,1000,budget,root,'frontend')
+            self.assertEqual(call.call_count,1)
+        with tempfile.TemporaryDirectory() as root,patch.object(m,'TRACE',[]),patch.object(m.time,'monotonic',return_value=759):
+            with self.assertRaises(RuntimeError):m.current_build_with_retry(fail,command,660,1000,{'remaining':1},root,'frontend')
+            self.assertFalse((Path(root)/'frontend-transport-retry.json').exists())
+    def test_build_log_capture_keeps_stderr_in_the_image_receipt(self):
+        import subprocess
+        done=subprocess.CompletedProcess(['docker','buildx','build'],0,'BUILD_STDOUT','BUILD_STDERR')
+        with patch.object(m.subprocess,'run',return_value=done),patch.object(m,'TRACE',[]):
+            self.assertEqual(m.call(['docker','buildx','build']),'BUILD_STDOUTBUILD_STDERR')
+    def test_only_fully_qualified_explicit_outputs_can_be_retained(self):
+        results=[{'id':x,'status':'PASS'} for x in m.CURRENT_EXPECTED];state={'localCompletionAuthorization':{'status':'APPROVED','retainFullyQualifiedImages':True}}
+        self.assertTrue(m.retain_current_qualified_images(True,results,state));self.assertFalse(m.retain_current_qualified_images(False,results,state))
+        self.assertFalse(m.retain_current_qualified_images(True,results[:-1],state));self.assertFalse(m.retain_current_qualified_images(True,results,{}))
+        state['localCompletionAuthorization']['status']='REQUESTED_NOT_APPROVED';self.assertFalse(m.retain_current_qualified_images(True,results,state))
+    def completion(self):
+        state=CurrentSourceProductionRuntime().state();state['runtime']['sessionsConsumed']=1
+        state['qualification']['firstLocalAttempt']={'cleanup':'PASS','runtimeReceiptSha256':'b'*64}
+        state['localCompletionAuthorization']={'status':'APPROVED','source':'SYNTHETIC_UNIT_APPROVAL_ONLY','parentSourceRequestSha256':m.CURRENT_SOURCE_APPROVAL,'sessionsAuthorized':1,'sessionsConsumed':0,'maximumSecondsIncludingCleanup':900,'cloudSessions':0,'additionalSpending':0,'productionAuthorization':'NONE','previousRuntimeReceiptSha256':'b'*64,'requestSha256':'a'*64}
+        return state
+    def test_original_consumption_needs_explicit_distinct_completion_authority(self):
+        state=self.completion();state.pop('localCompletionAuthorization')
+        with self.assertRaises(RuntimeError):m.current_source_session(state)
+        state=self.completion();self.assertEqual(m.current_source_session(state),{'requestSha256':'a'*64,'maximumSecondsIncludingCleanup':900})
+        for key,value in [('status','REQUESTED_NOT_APPROVED'),('sessionsAuthorized',2),('sessionsConsumed',1),('maximumSecondsIncludingCleanup',901),('cloudSessions',1),('additionalSpending',1),('productionAuthorization','GO'),('previousRuntimeReceiptSha256','c'*64),('requestSha256',m.CURRENT_SOURCE_APPROVAL)]:
+            state=self.completion();state['localCompletionAuthorization'][key]=value
+            with self.subTest(key=key),self.assertRaises(RuntimeError):m.current_source_session(state)
+    def test_previous_cleanup_and_consumed_history_cannot_be_erased(self):
+        state=self.completion();state['qualification']['firstLocalAttempt']['cleanup']='ERROR'
+        with self.assertRaises(RuntimeError):m.current_source_session(state)
+        state=self.completion();state['runtime']['sessionsConsumed']=0
+        with self.assertRaises(RuntimeError):m.current_source_session(state)
+    def test_approved_completion_still_checks_its_own_one_use_marker(self):
+        helper=CurrentSourceProductionRuntime();self.assertEqual(helper.check(self.completion())['runtime']['sessionsConsumed'],1)
+        with self.assertRaises(RuntimeError):helper.check(self.completion(),marker=True)
+
+
 if __name__=='__main__':unittest.main()

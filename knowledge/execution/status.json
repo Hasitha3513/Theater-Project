@@ -36916,5 +36916,243 @@
       "workflowChanges": false,
       "additionalSpending": 0
     }
+  },
+  "productionDeploymentSuccessor": {
+    "id": "CN-RELEASE-CURRENT-SOURCE-CONTAINER-001",
+    "baseline": "ed0eaa12ddb1c90367ca9362f5c22e572d239ac0",
+    "status": "READY",
+    "phase": "LOCAL_CONTAINER_QUALIFIED",
+    "orderedPaths": [
+      "scripts/verify-cloud-run.py",
+      "scripts/test-cloud-run.py",
+      "backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java",
+      "knowledge/ARCHITECTURE.md",
+      "knowledge/PROGRESS.md",
+      "knowledge/execution/change-sets.json",
+      "knowledge/execution/status.json",
+      "knowledge/execution/validate_execution.py",
+      "knowledge/manifest.json",
+      "knowledge/product/FEATURE_CATALOG.md",
+      "knowledge/guides/USER_GUIDE.md",
+      "backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java",
+      "backend/src/main/resources/application-production.properties",
+      "backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java",
+      "backend/src/test/java/com/cinenest/ProductionRuntimeIT.java",
+      "deployment/cloud-run/production.template.yaml",
+      "scripts/verify-cloud-connectivity.py"
+    ],
+    "authority": {
+      "status": "APPROVED",
+      "source": "Direct Owner response to call_609004f6d0844d12b9212e7802897ac3: Approve exact deployment successor",
+      "requestSha256": "788d17192656a69b0d263b1ae9274571ef1d2d916e915e9da715495a47d823b7",
+      "recordedAtUtc": "2026-11-29T16:41:24.051863+00:00",
+      "scope": "CN-RELEASE-CURRENT-SOURCE-CONTAINER-001",
+      "paths": 17,
+      "localSessionsAuthorized": 1,
+      "localSecondsIncludingCleanup": 1800,
+      "cloudSessions": 0,
+      "productionAuthorization": "NONE",
+      "sqlGate": "Separate exact-byte approval for changed/new fixture/grant SQL before application",
+      "reviewAndHostedSequencing": "Explicitly included in accepted package; task-only; no previous exception reused"
+    },
+    "review": {
+      "status": "APPROVED_TASK_ONLY_VERIFIED_LEDGER_AND_CONTROLLED_DIFF",
+      "coverageReceiptSha256": "d25d0ac04c8c16a876d553886d606cbdafbe2a39453974717012cc28f21031f5",
+      "fullFreshReviewClaimed": false
+    },
+    "hostedValidationSequencing": {
+      "status": "APPROVED_TASK_ONLY",
+      "source": "Direct Owner response to call_609004f6d0844d12b9212e7802897ac3: Approve exact deployment successor",
+      "allMandatoryChecksBeforeMerge": true,
+      "workflowChanges": false
+    },
+    "runtime": {
+      "approvalReferenceSha256": "788d17192656a69b0d263b1ae9274571ef1d2d916e915e9da715495a47d823b7",
+      "sessionsAuthorized": 1,
+      "maximumSecondsIncludingCleanup": 1800,
+      "sessionsConsumed": 1
+    },
+    "qualification": {
+      "offline": "PASS",
+      "container": "PASS",
+      "cloud": "NOT_RUN_NOT_AUTHORIZED",
+      "restore": "NOT_RUN_NOT_AUTHORIZED",
+      "rollback": "NOT_RUN",
+      "packagingTests": "386_PASS_0_FAILURE_0_ERROR",
+      "profileArchitectureTests": "47_REPORTED_0_FAILURE_0_ERROR_2_CONDITIONAL_DB_SKIPS_PENDING_LOCAL_SESSION",
+      "sourceInputs": "47_MIGRATIONS_V48_PINS_VERIFIED;NO_SQL_BYTES_CHANGED",
+      "staffProductionIngress": "NOT_QUALIFIED_REQUIRES_ADMITTED_FRONTEND_OIDC_ROUTING",
+      "firstLocalAttempt": {
+        "secondsIncludingCleanup": 105.1595258870002,
+        "counts": {
+          "PASS": 2,
+          "FAIL": 0,
+          "ERROR": 1,
+          "NOT_RUN": 13,
+          "SKIPPED": 0
+        },
+        "backendImageBuild": "PASS",
+        "frontendImageBuild": "ERROR_NPM_NETWORK_ETIMEDOUT",
+        "postgresRuntime": "NOT_RUN",
+        "cleanup": "PASS",
+        "runtimeReceiptSha256": "9d196cf2939bbc9ca9cf393c1c781407ae83dcd281600f01e131e07d9e53f3b1",
+        "controllerSnapshot": "7815112aa0bf535f593cd846584672f16c9826302d64af349bcd471485d79b58",
+        "evidence": "/tmp/cinenest-release-execution-20261129/runtime/runtime.json"
+      },
+      "transportCompletionTests": "14_PASS_0_FAILURE_0_ERROR",
+      "localCompletion": {
+        "counts": {
+          "PASS": 16,
+          "FAIL": 0,
+          "ERROR": 0,
+          "NOT_RUN": 0,
+          "SKIPPED": 0
+        },
+        "secondsIncludingCleanup": 278.2568026779991,
+        "cleanup": "PASS",
+        "inventories": "EXACT_BEFORE_AFTER_MATCH",
+        "runtimeReceiptSha256": "4b842a501caae4b6147b2917009d1d4145a27168984cdd608d457f1d046f0eba",
+        "snapshot": "a79c7c8cb13cf3dc10764ea7e1baba194b34a95f4f0cd7e1495e630ec5a6c3fc",
+        "retainedImages": {
+          "intentionalQualifiedOutputs": [
+            "cn-pack-94117618f3-backend:qualified",
+            "cn-pack-94117618f3-frontend:qualified"
+          ],
+          "snapshot": "a79c7c8cb13cf3dc10764ea7e1baba194b34a95f4f0cd7e1495e630ec5a6c3fc",
+          "published": false
+        }
+      }
+    },
+    "preservation": {
+      "migrations": {
+        "backend/src/main/resources/db/migration/V28__local_manual_customer_identity.sql": "f7f18489b2d73fdbe164bc43581e286f77f70b5c67407140267080e0d579b4a8",
+        "backend/src/main/resources/db/migration/V34__staging_bank_instruction_publication.sql": "50a49d850ff0e10668d622cee1eaab5a1fdf58ebdebe71f287aba706f3e2df98",
+        "backend/src/main/resources/db/migration/V14__synthetic_notifications.sql": "8b821fe4df26b21d996d3da097fc77fd36b27afaf0abbc3a0de0f2248d20118f",
+        "backend/src/main/resources/db/migration/V36__commercial_policy_drafts.sql": "bee769c1bed44bd52d4887975760f8775308945794c94c00b30e546ec39e7505",
+        "backend/src/main/resources/db/migration/V9__synthetic_bank_requests.sql": "da0ed3f446a2b44782d3550a37c25db0fe7e94f9804d5d6107bb728109da5b48",
+        "backend/src/main/resources/db/migration/V42__operational_commercial_policy_and_quotation.sql": "ecc551549d4c6dfaafe99e9d0c676f6163121a82ebd9380bab1009e1f3236ab2",
+        "backend/src/main/resources/db/migration/V43__synthetic_extension_funding_requests.sql": "86974955cb6607d25cbaee0841ebd8558fcac07aa9d68eda85b42ee6a5104488",
+        "backend/src/main/resources/db/migration/V39__commercial_policy_activation.sql": "9c8ded0d5b787b6e9db8127bb3c7887826e7f6c0bb957e3f96bcf1fdc79074ce",
+        "backend/src/main/resources/db/migration/V16__synthetic_lighting.sql": "a632d18ac7602951e40016f544886055072f11457385933228c27726f55a43df",
+        "backend/src/main/resources/db/migration/V30__local_venue_banners.sql": "dd0dd41e961db65eb5c64ed029b5eb4553586789eff68db4934d9b05e4bdb6ce",
+        "backend/src/main/resources/db/migration/V33__qualification_room_lock_assignments.sql": "401aeeefc90e6721a5e4b48adb621ebea9c779b286c01315eb2b9c1a81cf390c",
+        "backend/src/main/resources/db/migration/V3__venue_room_catalog.sql": "f2b25430b30177ffc90f1daf0dbaff415ca5bc8102536aee5a46a4c32ec4fc54",
+        "backend/src/main/resources/db/migration/V45__synthetic_staff_session_events.sql": "091e8c2cb241d919e4def29d8854e7372ffc7267fe392f0c4959251c70efd1df",
+        "backend/src/main/resources/db/migration/V1__foundation_namespace.sql": "fd31a33e9a5fbcdfa61ef619559a1669d6674b76036b129631b19ac3293b92f1",
+        "backend/src/main/resources/db/migration/V24__synthetic_booking_cancellation.sql": "aa79391ae3cfa07f7b32f248055d321471eddb5ccdb839b6a108097da11344c4",
+        "backend/src/main/resources/db/migration/V44__synthetic_staff_check_in.sql": "b4013c7de3126abe382dd110b34348026e96ee92144834978fcd1edec70c17ca",
+        "backend/src/main/resources/db/migration/V41__customer_commercial_quotation.sql": "bcd02dccaf20e08e0e8cb70106b65eaa6f6fa64ee1a1533d6d0d563426f8dd6b",
+        "backend/src/main/resources/db/migration/V20__managed_grant_read_audit.sql": "82ec3c777478332258339f85898473b1f6a1e1c0749eef4d1ba97ed69e395ed6",
+        "backend/src/main/resources/db/migration/V15__synthetic_booking_amendments.sql": "74c68f2b0b1e4fb91f8a266db97f74e9578375d04429fd6bea605ca237344b55",
+        "backend/src/main/resources/db/migration/V48__customer_booking_cinema_integration.sql": "bf7c8e05a8950a49b270fb11bba4eea670d1adbd71a0cfdd4c482fdbce267a3f",
+        "backend/src/main/resources/db/migration/V18__synthetic_guest_roster.sql": "9f5a2b064f382a8e22f9bd58d8c4ff69972ed7f21a7edd2d882507abb74af29c",
+        "backend/src/main/resources/db/migration/V6__inventory_holds.sql": "a93ae6f188d672c674b061319dc0e89063f8c4872a0a46afc29359483c72386f",
+        "backend/src/main/resources/db/migration/V5__indicative_package_publication.sql": "825350b732a8f9e1bab0a958a42bcc08ed35a12f163cffe0297f52819112dac8",
+        "backend/src/main/resources/db/migration/V29__local_customer_profile.sql": "742ad5bd9714ddf7fdc5882fb268b64c8f5045fcd94afc27b0017cdefa1bf8af",
+        "backend/src/main/resources/db/migration/V32__local_room_blocking.sql": "2ed7d85229324cf5f1cb1fae9028977378289a8454bddbb9e807b01c4087f2aa",
+        "backend/src/main/resources/db/migration/V21__maintenance_impact_read_audit.sql": "3bb99640aaee87ecceea74d13a3bad543fc2c6fa17ee0a28969b54531dfae3c7",
+        "backend/src/main/resources/db/migration/V40__commercial_quotation_issuance.sql": "e9c6b2c02d7134d5eeab64d409019f906be6ade58cf5733f18e12228c4a3621e",
+        "backend/src/main/resources/db/migration/V46__customer_credential_lifecycle.sql": "f368b0f15123fbfe211e17f7b9eebe09dc744431c8eae2e14e2cdce257456647",
+        "backend/src/main/resources/db/migration/V27__inactive_smart_lock_registry.sql": "c9164abae01706f23588aeae077bdfd5810b5c14af54ba471156d27785566533",
+        "backend/src/main/resources/db/migration/V4__package_drafts_and_minimum_policy.sql": "a4897ec35d1e351df4d5902a71d247226cdfbb42c87c95e682e451240a30a298",
+        "backend/src/main/resources/db/migration/V11__scoped_admin_read_audit.sql": "21896b150a5a15c65dd5f17f865192d44a726e1f195163a08daad2e792558e29",
+        "backend/src/main/resources/db/migration/V13__synthetic_access.sql": "479c711653a1dce5010c930a11db432c4acdbcc0208f7f8a5d0dc0bd02633d8b",
+        "backend/src/main/resources/db/migration/V35__local_synthetic_credential_recovery.sql": "2aca51352c8d3a8352e1df8bdbeea9661210a4b21a51ced5bb7046e25bd32aaa",
+        "backend/src/main/resources/db/migration/V23__popular_session_starts_read_audit.sql": "13ddd9296f2e31c5db62425303a6b48609a8d0624ecc86efba0026a54f1693bb",
+        "backend/src/main/resources/db/migration/V25__synthetic_extension_reservations.sql": "b90cbb93256b8b89d9dcf88e9925a251b4f5842aeca229e7417297359d912223",
+        "backend/src/main/resources/db/migration/V19__staff_booking_read_audit.sql": "67064d3b6939dc717b8c2d9d4d99f3b740004e6c4ee731841108c7a8acd02df6",
+        "backend/src/main/resources/db/migration/V22__booking_confirmation_report_read_audit.sql": "ed5a1c482744d76d8a2acb4054859f2902d71f849e49eff4eb53929c2d1b563e",
+        "backend/src/main/resources/db/migration/V7__synthetic_quotations.sql": "22e67f40702d78b4914a64d854767d38e86d447251e0bb1e2cb713125f0f63ff",
+        "backend/src/main/resources/db/migration/V12__synthetic_bank_refunds.sql": "e9383d0f67240bcb50bea0cfed3b20e6897489e4b9ec23e80fb22a70f1b8465f",
+        "backend/src/main/resources/db/migration/V8__synthetic_verification.sql": "5454a1af6c2b03687d1f6ee7ac038d55685e10710812e71910f87ab1dc8db2e3",
+        "backend/src/main/resources/db/migration/V37__commercial_policy_binding.sql": "5b8300720fa412956c0e607fadb6e800ffccc3618e5cdaa989a771c760a6ecb5",
+        "backend/src/main/resources/db/migration/V26__staging_bank_instruction_reads.sql": "e23d528454e17f1bb9d9cff2dd2536a1b6543c6d73b37056b4ff3eba57faed42",
+        "backend/src/main/resources/db/migration/V2__identity_accounts_grants_sessions.sql": "6794628d83c27062205d473a84808a293592ec8c31f9e9b50f26038e13f1e2c1",
+        "backend/src/main/resources/db/migration/V17__synthetic_room_turnover.sql": "d353b1e7258aed6cb1bb647cb3124dfdfd874e030a43fdcd028b25a995894ea3",
+        "backend/src/main/resources/db/migration/V38__commercial_policy_trusted_approval_intake.sql": "8673fae44f1b365225777650e7a2815bcbeac7ad5a5404eeeb13d8995f7509fa",
+        "backend/src/main/resources/db/migration/V10__synthetic_credit_allocation.sql": "766b5e1cfaf93727937a13549705ef6c14d18dcd86c33e8b0ca7188b64f7f493",
+        "backend/src/main/resources/db/migration/V47__trusted_manual_bank_workflow.sql": "4d1d033212dbd3b6cf9a85ede4a5a264e2d7e714b7191e3dc5119d9d4c14cc65"
+      },
+      "historicalCloudRunProfileSha256": "f8b5e1bfbf8cb7c79b41cf09d6f44ba2bfc6a5e5a50592c4a66a7b565d8b13b4"
+    },
+    "sourceSha256": {
+      "scripts/verify-cloud-run.py": "dd9e87a2736ca27072234ff685a672d947707905c9873e877c0b5cde5c5698f7",
+      "scripts/test-cloud-run.py": "0d1cc60b046ee8acf95594cd94bc6aaa3d37787cf8a85fa5cc7b476eb1aa650e",
+      "backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java": "f8e3292d9390d0446bf5435ea2bf470015cfba99dfd60ca56080c8d64a5ded18",
+      "knowledge/ARCHITECTURE.md": "173f9047246b0a9d0cb8418ee9b856140f7bb50c0fdb624329b78c577535f896",
+      "knowledge/PROGRESS.md": "e414cdbff5e69746d757eeb158f4f1dc3c4badb9c5e734b7e2299ac73cb67613",
+      "knowledge/product/FEATURE_CATALOG.md": "5fb5efdf42953d70172ceb9f5935eb8d35ded0e3336d63c2f69992dcfca767a1",
+      "knowledge/guides/USER_GUIDE.md": "5ad25990b50bc22f220220bb34405205980a7ca5457b69ba9c7f0ff15e65c6f0",
+      "backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java": "4c494612580f00ea6578048a06bcbc3c3fb3e45e4475d18882594b2bbe72700f",
+      "backend/src/main/resources/application-production.properties": "d2775ea16f41c87301d100be5605c82067cdf613dbc1aadf968f975eb3b6a3bb",
+      "backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java": "1c0974c429d0e379ed555a9d6b6d9d63e3f2cf05b5d3d9a44c89b751d08ff17c",
+      "backend/src/test/java/com/cinenest/ProductionRuntimeIT.java": "8f906b5f1c9420959a99d8e11753d831674a02e70d90bc4bf775aa6a7cf5e3d1",
+      "deployment/cloud-run/production.template.yaml": "73a0c6d4530720bf054cfaa5ba9360f2304c72127c40e3931a3de5b97dce45ef",
+      "scripts/verify-cloud-connectivity.py": "ac3e9711ad67030e8de5d42081a2ec85883c260ae372ce258accc2f47d33f709"
+    },
+    "sqlAdmission": {
+      "status": "UNCHANGED_BASELINE_ONLY",
+      "fixturePath": "backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java",
+      "fixtureSha256": "f8e3292d9390d0446bf5435ea2bf470015cfba99dfd60ca56080c8d64a5ded18",
+      "newOrChangedGrantFixtureExecution": "DENIED_UNTIL_EXACT_ADMISSION"
+    },
+    "cloudSessions": 0,
+    "cloudMutations": false,
+    "additionalSpending": 0,
+    "productionAuthorization": "NONE",
+    "part1": {
+      "completed": 4,
+      "total": 7
+    },
+    "rollback": "Revert only admitted source commit through governed history-preserving PR; no automatic cloud/database rollback or historical migration edits.",
+    "localCompletionAuthorization": {
+      "status": "APPROVED",
+      "parentSourceRequestSha256": "788d17192656a69b0d263b1ae9274571ef1d2d916e915e9da715495a47d823b7",
+      "scope": "ONE local-only production-container/PostgreSQL completion session",
+      "sessionsAuthorized": 1,
+      "maximumSecondsIncludingCleanup": 900,
+      "cloudSessions": 0,
+      "additionalSpending": 0,
+      "productionAuthorization": "NONE",
+      "sourcePaths": "Existing exact 17-path source successor only; no expansion",
+      "previousRuntimeReceiptSha256": "9d196cf2939bbc9ca9cf393c1c781407ae83dcd281600f01e131e07d9e53f3b1",
+      "previousResult": {
+        "PASS": 2,
+        "ERROR": 1,
+        "NOT_RUN": 13,
+        "cleanup": "PASS",
+        "failure": "npm ci network read ETIMEDOUT; backend image build PASS"
+      },
+      "correction": "At most one transport-only retry per current-source image, same inputs and limits, bounded deadline and cleanup reserve; integrity/auth/storage/memory failures never retried",
+      "offlineTests": {
+        "packaging": 386,
+        "transportCompletion": 14,
+        "profileArchitectureReported": 47,
+        "conditionalDatabaseSkips": 2
+      },
+      "sql": "47 existing migrations through V48 and original CloudRunRuntimeIT fixture unchanged; no new grants or SQL bytes",
+      "resources": {
+        "supervisor": "0.5 CPU / 1 GiB / 256 PIDs",
+        "builder": "2.5 CPU / 4 GiB / 256 PIDs; sequential builds; released before runtime",
+        "postgres": "1 CPU / 1 GiB / 128 PIDs; disposable TLS-only",
+        "backend": "1 CPU / 2 GiB",
+        "frontend": "0.5 CPU / 1 GiB",
+        "cleanupReserveSeconds": 240,
+        "images": "Existing digest-pinned bases; exact-source images only"
+      },
+      "retainFullyQualifiedImages": true,
+      "retentionConditions": "Only app images after all 16 groups PASS; label, source fingerprint and digest recorded as intentional local qualification outputs. No containers, volumes, networks, credentials or unqualified images retained. Preserve unrelated Docker resources.",
+      "cleanup": "Remove task-owned runtime resources; before/after inventory comparison; preserve original consumed marker and failure evidence; new O_EXCL one-use marker bound to this request SHA",
+      "notAuthorized": [
+        "Cloud sessions or mutations",
+        "Image publication",
+        "Production SQL or IAM/DNS changes",
+        "Real messages, accounts, banking or public access",
+        "Additional spending or production activation"
+      ],
+      "source": "Owner response call_4b7172f18e43480a8cc01e14de6cd177: Approve exact local completion session",
+      "requestSha256": "da18a79710ed78900c0160274f56982865726de1098b2be1ae2a7f022b02a2f8",
+      "sessionsConsumed": 1
+    }
   }
 }

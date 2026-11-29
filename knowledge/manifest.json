@@ -292,7 +292,7 @@
       "path": "ARCHITECTURE.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "c682903e03a03354f2a20dadda90fabb75b9d61bdbd230bdf47dc8c3a49745f2",
+      "sha256": "173f9047246b0a9d0cb8418ee9b856140f7bb50c0fdb624329b78c577535f896",
       "authority": "canonical-prose"
     },
     {
@@ -418,7 +418,7 @@
       "path": "PROGRESS.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "c8058ff54dade8a3d2d5068eef259313f00e69ac445ad5014c052a78eb2b34a0",
+      "sha256": "e414cdbff5e69746d757eeb158f4f1dc3c4badb9c5e734b7e2299ac73cb67613",
       "authority": "canonical-prose"
     },
     {
@@ -467,7 +467,7 @@
       "path": "execution/change-sets.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "9dd9f28eb277ef35f792560b94849538439c204d4a14eaae5a399efc3e8bd3c8",
+      "sha256": "0673329d8a7dc77dd5fe8ae52f7ce23d3b184a69ea05fa6765ad4a785c6a318b",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -558,7 +558,7 @@
       "path": "execution/status.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "1b2adacb7b2e8c689008aa0b76e9964415f00b9bffd6334587189e6368bdec50",
+      "sha256": "50711dd46de81bb0acacb4768fc883f946fa0f636f1557ae297c89e04297a5b3",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -572,14 +572,14 @@
       "path": "execution/validate_execution.py",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "97bf1227af82418e23df6b2d4857ffec8e75cc02d0c988d999091a07400ffe84",
+      "sha256": "7d748a1a7d02c3003db535b7b436950834c51e21d7f03418381193b4bfb39314",
       "authority": "structured-asset-or-evidence"
     },
     {
       "path": "guides/USER_GUIDE.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "bdc8b3623a2d689ea39200c16746a2d99a7e090233379411ab79e8a59d9b727a",
+      "sha256": "5ad25990b50bc22f220220bb34405205980a7ca5457b69ba9c7f0ff15e65c6f0",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -592,7 +592,7 @@
       "path": "product/FEATURE_CATALOG.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "c500686e619f64e131fdb2a40eaa6d86d0da92526998a3f15153628cafcd3d2f",
+      "sha256": "5fb5efdf42953d70172ceb9f5935eb8d35ded0e3336d63c2f69992dcfca767a1",
       "authority": "structured-asset-or-evidence"
     },
     {

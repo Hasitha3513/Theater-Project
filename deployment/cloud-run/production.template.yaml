@@ -1,0 +1,223 @@
+# NOT DEPLOYABLE. Existing SQL/private DNS retained. No public booking or new IAM binding.
+# Customer and staff are separate realms; staff OIDC ingress/BFF routing is NOT qualified
+# by this template. Do not route raw production OIDC through synthetic Google S1 endpoints.
+# Complete owner-module provider/key/policy configuration is deliberately not invented here.
+# CUSTOMER REALM: OFFLINE/UNRENDERED. No DNS, IAM or deployment authority.
+# All provider/approval inputs and production security/recovery gates remain mandatory.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: __APPROVED_CUSTOMER_SERVICE__
+  namespace: '980464067041'
+  annotations:
+    run.googleapis.com/ingress: internal-and-cloud-load-balancing
+    run.googleapis.com/maxScale: '__APPROVED_MAX_INSTANCES__'
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/execution-environment: gen2
+        run.googleapis.com/network-interfaces: '[{"network":"default","subnetwork":"default"}]'
+        run.googleapis.com/vpc-access-egress: private-ranges-only
+        run.googleapis.com/container-dependencies: '{"frontend":["backend"]}'
+        run.googleapis.com/cpu-throttling: 'false'
+        autoscaling.knative.dev/minScale: '__APPROVED_MIN_AT_LEAST_ONE__'
+        autoscaling.knative.dev/maxScale: '__APPROVED_MAX_INSTANCES__'
+    spec:
+      serviceAccountName: __APPROVED_CUSTOMER_RUNTIME_IDENTITY__
+      containerConcurrency: __APPROVED_CONCURRENCY__
+      containers:
+        - name: frontend
+          image: __QUALIFIED_FRONTEND_IMAGE_AT_SHA256__
+          ports:
+            - containerPort: 8080
+          env:
+            - name: HOSTNAME
+              value: 0.0.0.0
+            - name: CINENEST_AUTH_ORIGIN
+              value: http://127.0.0.1:8081
+          startupProbe:
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+          resources:
+            limits: {cpu: '__APPROVED_FRONTEND_CPU__', memory: __APPROVED_FRONTEND_MEMORY__}
+        - name: backend
+          image: __QUALIFIED_BACKEND_IMAGE_AT_SHA256__
+          env:
+            - name: CINENEST_PRODUCTION_REALM
+              value: "customer"
+            - name: CINENEST_WORKER_MODEL
+              value: "INSTANCE_CPU"
+            - name: PORT
+              value: "8081"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "production"
+            - name: CINENEST_BIND_ADDRESS
+              value: "0.0.0.0"
+            - name: CINENEST_DB_POOL_MAX
+              value: "__APPROVED_POOL_MAX__"
+            - name: CINENEST_DB_HOST
+              value: "__APPROVED_METADATA_DB_HOST__"
+            - name: CINENEST_DB_URL
+              value: "jdbc:postgresql://__APPROVED_METADATA_DB_HOST__:5432/__APPROVED_DATABASE__?sslmode=verify-full&sslrootcert=/run/secrets/db-ca.pem"
+            - name: CINENEST_PUBLIC_ORIGIN
+              value: "__APPROVED_CUSTOMER_HTTPS_ORIGIN__"
+            - name: CINENEST_IDENTITY_ENABLED
+              value: "true"
+            - name: CINENEST_IDENTITY_CUSTOMER_ENABLED
+              value: "true"
+            - name: CINENEST_IDENTITY_OPERATIONAL_ENABLED
+              value: "false"
+            - name: CINENEST_DEPLOYMENT_APPROVAL_REF
+              value: "__APPROVED_DEPLOYMENT_RECORD_REF__"
+            - name: CINENEST_PRIVACY_APPROVAL_REF
+              value: "__APPROVED_PRIVACY_RECORD_REF__"
+            - name: CINENEST_RETENTION_APPROVAL_REF
+              value: "__APPROVED_RETENTION_RECORD_REF__"
+            - name: CINENEST_WORKER_APPROVAL_REF
+              value: "__APPROVED_WORKER_RECORD_REF__"
+            - name: CINENEST_DB_USER_REF
+              value: "projects/980464067041/secrets/__APPROVED_CUSTOMER_USER_SECRET__/versions/__PINNED_NUMERIC_VERSION__"
+            - name: CINENEST_DB_PASSWORD_REF
+              value: "projects/980464067041/secrets/__APPROVED_CUSTOMER_PASSWORD_SECRET__/versions/__PINNED_NUMERIC_VERSION__"
+            - name: CINENEST_DB_CA_REF
+              value: "projects/980464067041/secrets/__APPROVED_CUSTOMER_CA_SECRET__/versions/__PINNED_NUMERIC_VERSION__"
+            - name: CINENEST_IDENTITY_CUSTOMER_DELIVERY_WORKER_ENABLED
+              value: "true"
+            - name: CINENEST_DB_USER
+              valueFrom:
+                secretKeyRef: {name: __APPROVED_CUSTOMER_USER_SECRET__, key: '__PINNED_NUMERIC_VERSION__'}
+            - name: CINENEST_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: __APPROVED_CUSTOMER_PASSWORD_SECRET__, key: '__PINNED_NUMERIC_VERSION__'}
+          volumeMounts: [{name: database-ca, mountPath: /run/secrets}]
+          startupProbe:
+            httpGet: {path: /health/ready, port: 8081}
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /health/live, port: 8081}
+          resources:
+            limits: {cpu: '__APPROVED_BACKEND_CPU__', memory: __APPROVED_BACKEND_MEMORY__}
+      volumes:
+        - name: database-ca
+          secret:
+            secretName: __APPROVED_CUSTOMER_CA_SECRET__
+            items: [{key: '__PINNED_NUMERIC_VERSION__', path: db-ca.pem}]
+---
+# STAFF REALM: OFFLINE/UNRENDERED. No DNS, IAM or deployment authority.
+# All provider/approval inputs and production security/recovery gates remain mandatory.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: __APPROVED_STAFF_SERVICE__
+  namespace: '980464067041'
+  annotations:
+    run.googleapis.com/ingress: internal-and-cloud-load-balancing
+    run.googleapis.com/maxScale: '__APPROVED_MAX_INSTANCES__'
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/execution-environment: gen2
+        run.googleapis.com/network-interfaces: '[{"network":"default","subnetwork":"default"}]'
+        run.googleapis.com/vpc-access-egress: private-ranges-only
+        run.googleapis.com/container-dependencies: '{"frontend":["backend"]}'
+        run.googleapis.com/cpu-throttling: 'true'
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '__APPROVED_MAX_INSTANCES__'
+    spec:
+      serviceAccountName: __APPROVED_STAFF_RUNTIME_IDENTITY__
+      containerConcurrency: __APPROVED_CONCURRENCY__
+      containers:
+        - name: frontend
+          image: __QUALIFIED_FRONTEND_IMAGE_AT_SHA256__
+          ports:
+            - containerPort: 8080
+          env:
+            - name: HOSTNAME
+              value: 0.0.0.0
+            - name: CINENEST_AUTH_ORIGIN
+              value: http://127.0.0.1:8081
+          startupProbe:
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+          resources:
+            limits: {cpu: '__APPROVED_FRONTEND_CPU__', memory: __APPROVED_FRONTEND_MEMORY__}
+        - name: backend
+          image: __QUALIFIED_BACKEND_IMAGE_AT_SHA256__
+          env:
+            - name: CINENEST_PRODUCTION_REALM
+              value: "staff"
+            - name: CINENEST_WORKER_MODEL
+              value: "NO_BACKGROUND_WORKERS"
+            - name: PORT
+              value: "8081"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "production"
+            - name: CINENEST_BIND_ADDRESS
+              value: "0.0.0.0"
+            - name: CINENEST_DB_POOL_MAX
+              value: "__APPROVED_POOL_MAX__"
+            - name: CINENEST_DB_HOST
+              value: "__APPROVED_METADATA_DB_HOST__"
+            - name: CINENEST_DB_URL
+              value: "jdbc:postgresql://__APPROVED_METADATA_DB_HOST__:5432/__APPROVED_DATABASE__?sslmode=verify-full&sslrootcert=/run/secrets/db-ca.pem"
+            - name: CINENEST_PUBLIC_ORIGIN
+              value: "__APPROVED_STAFF_HTTPS_ORIGIN__"
+            - name: CINENEST_IDENTITY_ENABLED
+              value: "true"
+            - name: CINENEST_IDENTITY_CUSTOMER_ENABLED
+              value: "false"
+            - name: CINENEST_IDENTITY_OPERATIONAL_ENABLED
+              value: "true"
+            - name: CINENEST_DEPLOYMENT_APPROVAL_REF
+              value: "__APPROVED_DEPLOYMENT_RECORD_REF__"
+            - name: CINENEST_PRIVACY_APPROVAL_REF
+              value: "__APPROVED_PRIVACY_RECORD_REF__"
+            - name: CINENEST_RETENTION_APPROVAL_REF
+              value: "__APPROVED_RETENTION_RECORD_REF__"
+            - name: CINENEST_WORKER_APPROVAL_REF
+              value: "__APPROVED_WORKER_RECORD_REF__"
+            - name: CINENEST_DB_USER_REF
+              value: "projects/980464067041/secrets/__APPROVED_STAFF_USER_SECRET__/versions/__PINNED_NUMERIC_VERSION__"
+            - name: CINENEST_DB_PASSWORD_REF
+              value: "projects/980464067041/secrets/__APPROVED_STAFF_PASSWORD_SECRET__/versions/__PINNED_NUMERIC_VERSION__"
+            - name: CINENEST_DB_CA_REF
+              value: "projects/980464067041/secrets/__APPROVED_STAFF_CA_SECRET__/versions/__PINNED_NUMERIC_VERSION__"
+            - name: CINENEST_PRICING_PUBLICATION_WORKER_ENABLED
+              value: "false"
+            - name: CINENEST_BOOKING_WORKER_ENABLED
+              value: "false"
+            - name: CINENEST_BOOKING_EXTENSION_RESERVATIONS_WORKER_ENABLED
+              value: "false"
+            - name: CINENEST_VERIFICATION_WORKER_ENABLED
+              value: "false"
+            - name: CINENEST_IDENTITY_CUSTOMER_DELIVERY_WORKER_ENABLED
+              value: "false"
+            - name: CINENEST_DB_USER
+              valueFrom:
+                secretKeyRef: {name: __APPROVED_STAFF_USER_SECRET__, key: '__PINNED_NUMERIC_VERSION__'}
+            - name: CINENEST_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: __APPROVED_STAFF_PASSWORD_SECRET__, key: '__PINNED_NUMERIC_VERSION__'}
+          volumeMounts: [{name: database-ca, mountPath: /run/secrets}]
+          startupProbe:
+            httpGet: {path: /health/ready, port: 8081}
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /health/live, port: 8081}
+          resources:
+            limits: {cpu: '__APPROVED_BACKEND_CPU__', memory: __APPROVED_BACKEND_MEMORY__}
+      volumes:
+        - name: database-ca
+          secret:
+            secretName: __APPROVED_STAFF_CA_SECRET__
+            items: [{key: '__PINNED_NUMERIC_VERSION__', path: db-ca.pem}]
