@@ -12069,5 +12069,181 @@
       "newSourcePaths": 0,
       "spending": 0
     }
+  },
+  "cinemaFixtureCompatibility": {
+    "id": "CN-CINEMA-V48-DISPOSABLE-CLEANUP-COMPATIBILITY-001",
+    "baseline": "7e627be09f3e18a5a6e47c10691af18f15faab21",
+    "status": "READY",
+    "phase": "IMPLEMENTED_OFFLINE_QUALIFIED_PENDING_HOSTED_SQL",
+    "orderedPaths": [
+      "backend/src/test/java/com/cinenest/BankIntegrationTest.java",
+      "backend/src/test/java/com/cinenest/InventoryIntegrationTest.java",
+      "backend/src/test/java/com/cinenest/PricingIntegrationTest.java",
+      "backend/src/test/java/com/cinenest/PublicationIntegrationTest.java",
+      "backend/src/test/java/com/cinenest/QuoteIntegrationTest.java",
+      "backend/src/test/java/com/cinenest/RoomsIntegrationTest.java",
+      "backend/src/test/java/com/cinenest/VerificationIntegrationTest.java",
+      "backend/src/test/java/com/cinenest/CinemaFixtureReset.java",
+      "backend/src/test/java/com/cinenest/CinemaFixtureResetTest.java",
+      "knowledge/PROGRESS.md",
+      "knowledge/execution/status.json",
+      "knowledge/execution/change-sets.json",
+      "knowledge/execution/validate_execution.py",
+      "knowledge/manifest.json"
+    ],
+    "authority": {
+      "status": "APPROVED",
+      "source": "Owner reply call_3d2727c5b74b4334ae1846c2949f9800: Approve exact fixture compatibility supplement",
+      "requestSha256": "522cf67dd4e9f7db22832e1a74153803f61734bd7f61629c80be8ab0605a950a",
+      "recordedAtUtc": "2026-11-29T10:51:09.967970+00:00",
+      "acceptanceTimestamp": "Not supplied; recording time is not acceptance time",
+      "reviewMethodApproved": true,
+      "exactDisposableFixtureSqlApproved": true,
+      "hostedSequencingExtensionApproved": true
+    },
+    "proposedTestSha256": {
+      "backend/src/test/java/com/cinenest/BankIntegrationTest.java": "ebcfd4172a325f7d0f51b88a71dc936b88a5c5ba301fdb112810a7e2b4152093",
+      "backend/src/test/java/com/cinenest/InventoryIntegrationTest.java": "086cb57afa47ebb67420418e07dbf9f0d8339b18728331519994a5103b4f55ee",
+      "backend/src/test/java/com/cinenest/PricingIntegrationTest.java": "73562af75bdecca9f3cc95bbcdae431df7f34959da60ba4e34044e932b2910e4",
+      "backend/src/test/java/com/cinenest/PublicationIntegrationTest.java": "ad582c2782d93714acb3fec290d55eed1dd542013712ee63e1bb2f98da19a760",
+      "backend/src/test/java/com/cinenest/QuoteIntegrationTest.java": "d0790c6f673f73ccdaaca61945616149a937edc97fe85cf82f4c7cc8c7f2237a",
+      "backend/src/test/java/com/cinenest/RoomsIntegrationTest.java": "651b79babafe30b543f9eaf9e8c91935f4e108d1becea18e119a25ee62c26f81",
+      "backend/src/test/java/com/cinenest/VerificationIntegrationTest.java": "dab64fe18886addd0203dc34a31a05400ecdb4f48b84019601255f0a98e729db",
+      "backend/src/test/java/com/cinenest/CinemaFixtureReset.java": "da65988701d8401e7fc194bdeff613e7cb00af264765e935441c57f517eef994",
+      "backend/src/test/java/com/cinenest/CinemaFixtureResetTest.java": "97e6f270938144bcfe07c8f051eca66dc80f687527d798d12ae51e07f78ec226"
+    },
+    "baselineSha256": {
+      "backend/src/test/java/com/cinenest/BankIntegrationTest.java": "cbbc894544437f1f4fac90528e5be76df9c9af8cd6d887b10ab79ee2d135f9f1",
+      "backend/src/test/java/com/cinenest/InventoryIntegrationTest.java": "2863a02c403e25115989682c819de744886954011e92bc801949c7cf82ef71ab",
+      "backend/src/test/java/com/cinenest/PricingIntegrationTest.java": "53b622035e829f5b3fa02e0e2f99c31d496e6880299556599b69c2217b2f552b",
+      "backend/src/test/java/com/cinenest/PublicationIntegrationTest.java": "63a89927136c5e41169be2e23d1c0cbf9ee794d68b4aa25c251c890c2f9262ec",
+      "backend/src/test/java/com/cinenest/QuoteIntegrationTest.java": "abf11d4a965b39123c4fee18e631853db48f4dcddbb2f285abc9b41097120516",
+      "backend/src/test/java/com/cinenest/RoomsIntegrationTest.java": "7953f9ba6e2fbfb4f7702d8afd3d831ef6121785198c46ff61df5c6e8536f389",
+      "backend/src/test/java/com/cinenest/VerificationIntegrationTest.java": "818e9a36053ecb2a304c36a316263ef3ba2def8b64cf3a3b3abe857b0113401d",
+      "backend/src/test/java/com/cinenest/CinemaFixtureReset.java": null,
+      "backend/src/test/java/com/cinenest/CinemaFixtureResetTest.java": null,
+      "knowledge/PROGRESS.md": "81bf1dc16371f131c39c30cd7c7af8f1a312e3449783dd2b9303bac5a1e71547",
+      "knowledge/execution/status.json": "c463a18ff965f1ac1ad98a017fbb75c75af910622ccedcd9a0de0cb52c811c19",
+      "knowledge/execution/change-sets.json": "4da7ee0b536b093823e33a7125f80426b35c71431b3adc1dd3d2d3c44d6fe368",
+      "knowledge/execution/validate_execution.py": "0a1fe5560b275c3c578238a377b01b622d7090bab09654d4fb6cb0ad719ff9b2",
+      "knowledge/manifest.json": "60c047295ee2bb68eb5e4dee311972748410177870be92fa2de0a9271d19dcf9"
+    },
+    "patchSha256": "c7b401e51d29ec1ad26ce6687bd6824faa20245e372b4e11a6bfab6dec422c8a",
+    "localRuntimeSessions": 0,
+    "cloudSessions": 0,
+    "additionalSpending": 0,
+    "part1": {
+      "completed": 4,
+      "total": 7
+    },
+    "productionAuthorization": "NONE",
+    "qualification": {
+      "proposedHelperCompiled": "PASS_JAVA25",
+      "offlineGuardCases": {
+        "passed": 6,
+        "failures": 0,
+        "errors": 0
+      },
+      "actualPostgresGuardRestoration": "NOT_RUN_REQUIRED_IN_HOSTED_CI",
+      "fullHostedSuite": "NOT_RUN_CORRECTED_SOURCE_NOT_ADMITTED",
+      "repositoryOffline": {
+        "tests": 36,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": [
+          "CinemaFixtureResetTest",
+          "BookingCinemaArchitectureTest",
+          "FoundationArchitectureTest"
+        ]
+      }
+    },
+    "hostedValidationException": {
+      "status": "APPROVED",
+      "source": "Owner reply call_3d2727c5b74b4334ae1846c2949f9800: Approve exact fixture compatibility supplement",
+      "scope": "HOSTED_ALL_REQUIRED_CHECKS_BEFORE_MERGE",
+      "requestSha256": "522cf67dd4e9f7db22832e1a74153803f61734bd7f61629c80be8ab0605a950a",
+      "originalRequestSha256": "91d7ec305b0448e6e7c3eaab460a9b448f4c516100a24829a3ea8581b3480327"
+    },
+    "preservation": {
+      "migrations": {
+        "backend/src/main/resources/db/migration/V10__synthetic_credit_allocation.sql": "766b5e1cfaf93727937a13549705ef6c14d18dcd86c33e8b0ca7188b64f7f493",
+        "backend/src/main/resources/db/migration/V11__scoped_admin_read_audit.sql": "21896b150a5a15c65dd5f17f865192d44a726e1f195163a08daad2e792558e29",
+        "backend/src/main/resources/db/migration/V12__synthetic_bank_refunds.sql": "e9383d0f67240bcb50bea0cfed3b20e6897489e4b9ec23e80fb22a70f1b8465f",
+        "backend/src/main/resources/db/migration/V13__synthetic_access.sql": "479c711653a1dce5010c930a11db432c4acdbcc0208f7f8a5d0dc0bd02633d8b",
+        "backend/src/main/resources/db/migration/V14__synthetic_notifications.sql": "8b821fe4df26b21d996d3da097fc77fd36b27afaf0abbc3a0de0f2248d20118f",
+        "backend/src/main/resources/db/migration/V15__synthetic_booking_amendments.sql": "74c68f2b0b1e4fb91f8a266db97f74e9578375d04429fd6bea605ca237344b55",
+        "backend/src/main/resources/db/migration/V16__synthetic_lighting.sql": "a632d18ac7602951e40016f544886055072f11457385933228c27726f55a43df",
+        "backend/src/main/resources/db/migration/V17__synthetic_room_turnover.sql": "d353b1e7258aed6cb1bb647cb3124dfdfd874e030a43fdcd028b25a995894ea3",
+        "backend/src/main/resources/db/migration/V18__synthetic_guest_roster.sql": "9f5a2b064f382a8e22f9bd58d8c4ff69972ed7f21a7edd2d882507abb74af29c",
+        "backend/src/main/resources/db/migration/V19__staff_booking_read_audit.sql": "67064d3b6939dc717b8c2d9d4d99f3b740004e6c4ee731841108c7a8acd02df6",
+        "backend/src/main/resources/db/migration/V1__foundation_namespace.sql": "fd31a33e9a5fbcdfa61ef619559a1669d6674b76036b129631b19ac3293b92f1",
+        "backend/src/main/resources/db/migration/V20__managed_grant_read_audit.sql": "82ec3c777478332258339f85898473b1f6a1e1c0749eef4d1ba97ed69e395ed6",
+        "backend/src/main/resources/db/migration/V21__maintenance_impact_read_audit.sql": "3bb99640aaee87ecceea74d13a3bad543fc2c6fa17ee0a28969b54531dfae3c7",
+        "backend/src/main/resources/db/migration/V22__booking_confirmation_report_read_audit.sql": "ed5a1c482744d76d8a2acb4054859f2902d71f849e49eff4eb53929c2d1b563e",
+        "backend/src/main/resources/db/migration/V23__popular_session_starts_read_audit.sql": "13ddd9296f2e31c5db62425303a6b48609a8d0624ecc86efba0026a54f1693bb",
+        "backend/src/main/resources/db/migration/V24__synthetic_booking_cancellation.sql": "aa79391ae3cfa07f7b32f248055d321471eddb5ccdb839b6a108097da11344c4",
+        "backend/src/main/resources/db/migration/V25__synthetic_extension_reservations.sql": "b90cbb93256b8b89d9dcf88e9925a251b4f5842aeca229e7417297359d912223",
+        "backend/src/main/resources/db/migration/V26__staging_bank_instruction_reads.sql": "e23d528454e17f1bb9d9cff2dd2536a1b6543c6d73b37056b4ff3eba57faed42",
+        "backend/src/main/resources/db/migration/V27__inactive_smart_lock_registry.sql": "c9164abae01706f23588aeae077bdfd5810b5c14af54ba471156d27785566533",
+        "backend/src/main/resources/db/migration/V28__local_manual_customer_identity.sql": "f7f18489b2d73fdbe164bc43581e286f77f70b5c67407140267080e0d579b4a8",
+        "backend/src/main/resources/db/migration/V29__local_customer_profile.sql": "742ad5bd9714ddf7fdc5882fb268b64c8f5045fcd94afc27b0017cdefa1bf8af",
+        "backend/src/main/resources/db/migration/V2__identity_accounts_grants_sessions.sql": "6794628d83c27062205d473a84808a293592ec8c31f9e9b50f26038e13f1e2c1",
+        "backend/src/main/resources/db/migration/V30__local_venue_banners.sql": "dd0dd41e961db65eb5c64ed029b5eb4553586789eff68db4934d9b05e4bdb6ce",
+        "backend/src/main/resources/db/migration/V32__local_room_blocking.sql": "2ed7d85229324cf5f1cb1fae9028977378289a8454bddbb9e807b01c4087f2aa",
+        "backend/src/main/resources/db/migration/V33__qualification_room_lock_assignments.sql": "401aeeefc90e6721a5e4b48adb621ebea9c779b286c01315eb2b9c1a81cf390c",
+        "backend/src/main/resources/db/migration/V34__staging_bank_instruction_publication.sql": "50a49d850ff0e10668d622cee1eaab5a1fdf58ebdebe71f287aba706f3e2df98",
+        "backend/src/main/resources/db/migration/V35__local_synthetic_credential_recovery.sql": "2aca51352c8d3a8352e1df8bdbeea9661210a4b21a51ced5bb7046e25bd32aaa",
+        "backend/src/main/resources/db/migration/V36__commercial_policy_drafts.sql": "bee769c1bed44bd52d4887975760f8775308945794c94c00b30e546ec39e7505",
+        "backend/src/main/resources/db/migration/V37__commercial_policy_binding.sql": "5b8300720fa412956c0e607fadb6e800ffccc3618e5cdaa989a771c760a6ecb5",
+        "backend/src/main/resources/db/migration/V38__commercial_policy_trusted_approval_intake.sql": "8673fae44f1b365225777650e7a2815bcbeac7ad5a5404eeeb13d8995f7509fa",
+        "backend/src/main/resources/db/migration/V39__commercial_policy_activation.sql": "9c8ded0d5b787b6e9db8127bb3c7887826e7f6c0bb957e3f96bcf1fdc79074ce",
+        "backend/src/main/resources/db/migration/V3__venue_room_catalog.sql": "f2b25430b30177ffc90f1daf0dbaff415ca5bc8102536aee5a46a4c32ec4fc54",
+        "backend/src/main/resources/db/migration/V40__commercial_quotation_issuance.sql": "e9c6b2c02d7134d5eeab64d409019f906be6ade58cf5733f18e12228c4a3621e",
+        "backend/src/main/resources/db/migration/V41__customer_commercial_quotation.sql": "bcd02dccaf20e08e0e8cb70106b65eaa6f6fa64ee1a1533d6d0d563426f8dd6b",
+        "backend/src/main/resources/db/migration/V42__operational_commercial_policy_and_quotation.sql": "ecc551549d4c6dfaafe99e9d0c676f6163121a82ebd9380bab1009e1f3236ab2",
+        "backend/src/main/resources/db/migration/V43__synthetic_extension_funding_requests.sql": "86974955cb6607d25cbaee0841ebd8558fcac07aa9d68eda85b42ee6a5104488",
+        "backend/src/main/resources/db/migration/V44__synthetic_staff_check_in.sql": "b4013c7de3126abe382dd110b34348026e96ee92144834978fcd1edec70c17ca",
+        "backend/src/main/resources/db/migration/V45__synthetic_staff_session_events.sql": "091e8c2cb241d919e4def29d8854e7372ffc7267fe392f0c4959251c70efd1df",
+        "backend/src/main/resources/db/migration/V46__customer_credential_lifecycle.sql": "f368b0f15123fbfe211e17f7b9eebe09dc744431c8eae2e14e2cdce257456647",
+        "backend/src/main/resources/db/migration/V47__trusted_manual_bank_workflow.sql": "4d1d033212dbd3b6cf9a85ede4a5a264e2d7e714b7191e3dc5119d9d4c14cc65",
+        "backend/src/main/resources/db/migration/V48__customer_booking_cinema_integration.sql": "bf7c8e05a8950a49b270fb11bba4eea670d1adbd71a0cfdd4c482fdbce267a3f",
+        "backend/src/main/resources/db/migration/V4__package_drafts_and_minimum_policy.sql": "a4897ec35d1e351df4d5902a71d247226cdfbb42c87c95e682e451240a30a298",
+        "backend/src/main/resources/db/migration/V5__indicative_package_publication.sql": "825350b732a8f9e1bab0a958a42bcc08ed35a12f163cffe0297f52819112dac8",
+        "backend/src/main/resources/db/migration/V6__inventory_holds.sql": "a93ae6f188d672c674b061319dc0e89063f8c4872a0a46afc29359483c72386f",
+        "backend/src/main/resources/db/migration/V7__synthetic_quotations.sql": "22e67f40702d78b4914a64d854767d38e86d447251e0bb1e2cb713125f0f63ff",
+        "backend/src/main/resources/db/migration/V8__synthetic_verification.sql": "5454a1af6c2b03687d1f6ee7ac038d55685e10710812e71910f87ab1dc8db2e3",
+        "backend/src/main/resources/db/migration/V9__synthetic_bank_requests.sql": "da0ed3f446a2b44782d3550a37c25db0fe7e94f9804d5d6107bb728109da5b48"
+      }
+    },
+    "failedHostedCI": {
+      "pr": 39,
+      "run": 46253184650,
+      "head": "7e627be09f3e18a5a6e47c10691af18f15faab21",
+      "status": "FAIL",
+      "reported": 1660,
+      "failures": 0,
+      "errors": 556,
+      "skipped": 125,
+      "frontend": "NOT_RUN",
+      "historicalReplay": "NOT_RUN",
+      "retainedLogSha256": "f5fb725ae74dfd82a26ff428153b97a4a1ae17e5dfdf99e8bdc71e44216b1d31"
+    },
+    "review": {
+      "method": "Reuse verified task114-file ledger and fresh relevant canonical review; controlled-diff review of five existing historical governance records; no new KB documents",
+      "newFullVisualAudit": false
+    },
+    "sourceSha256": {
+      "backend/src/test/java/com/cinenest/BankIntegrationTest.java": "ebcfd4172a325f7d0f51b88a71dc936b88a5c5ba301fdb112810a7e2b4152093",
+      "backend/src/test/java/com/cinenest/InventoryIntegrationTest.java": "086cb57afa47ebb67420418e07dbf9f0d8339b18728331519994a5103b4f55ee",
+      "backend/src/test/java/com/cinenest/PricingIntegrationTest.java": "73562af75bdecca9f3cc95bbcdae431df7f34959da60ba4e34044e932b2910e4",
+      "backend/src/test/java/com/cinenest/PublicationIntegrationTest.java": "ad582c2782d93714acb3fec290d55eed1dd542013712ee63e1bb2f98da19a760",
+      "backend/src/test/java/com/cinenest/QuoteIntegrationTest.java": "d0790c6f673f73ccdaaca61945616149a937edc97fe85cf82f4c7cc8c7f2237a",
+      "backend/src/test/java/com/cinenest/RoomsIntegrationTest.java": "651b79babafe30b543f9eaf9e8c91935f4e108d1becea18e119a25ee62c26f81",
+      "backend/src/test/java/com/cinenest/VerificationIntegrationTest.java": "dab64fe18886addd0203dc34a31a05400ecdb4f48b84019601255f0a98e729db",
+      "backend/src/test/java/com/cinenest/CinemaFixtureReset.java": "da65988701d8401e7fc194bdeff613e7cb00af264765e935441c57f517eef994",
+      "backend/src/test/java/com/cinenest/CinemaFixtureResetTest.java": "97e6f270938144bcfe07c8f051eca66dc80f687527d798d12ae51e07f78ec226",
+      "knowledge/PROGRESS.md": "e1091c1a70c62d3688b1bf49dfd0ab85786470585faad74cc674f3874239b261"
+    }
   }
 }

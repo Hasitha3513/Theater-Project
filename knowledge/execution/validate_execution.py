@@ -21051,5 +21051,81 @@ def CINEMA_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=CINEMA_errors
 inert_ci_main=CINEMA_main
+
+# Owner-approved disposable V48 fixture-cleanup successor; original guards replayed unchanged.
+FIXTURE_BASE = '7e627be09f3e18a5a6e47c10691af18f15faab21'
+FIXTURE_REQUEST = '522cf67dd4e9f7db22832e1a74153803f61734bd7f61629c80be8ab0605a950a'
+FIXTURE_PATHS = ['backend/src/test/java/com/cinenest/BankIntegrationTest.java', 'backend/src/test/java/com/cinenest/InventoryIntegrationTest.java', 'backend/src/test/java/com/cinenest/PricingIntegrationTest.java', 'backend/src/test/java/com/cinenest/PublicationIntegrationTest.java', 'backend/src/test/java/com/cinenest/QuoteIntegrationTest.java', 'backend/src/test/java/com/cinenest/RoomsIntegrationTest.java', 'backend/src/test/java/com/cinenest/VerificationIntegrationTest.java', 'backend/src/test/java/com/cinenest/CinemaFixtureReset.java', 'backend/src/test/java/com/cinenest/CinemaFixtureResetTest.java', 'knowledge/PROGRESS.md', 'knowledge/execution/status.json', 'knowledge/execution/change-sets.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json']
+FIXTURE_PREFIX_SHA = 'd5232772a8031ffb874696f047ea9e5e063b537037f5db2b96ffb5e596bfd6cd'
+FIXTURE_STATE_SHA = '5e2bc4f5ec3d942703bdd910af048b2799e1b67f1837b74100c042c9c66753f0'
+FIXTURE_SUFFIX_SHA = 'b7d9fcb57125f6c4aad4b65050c33b3d4db36f2437f1d0f67707f140c73cfbd5'
+def FIXTURE_errors(publication=False):
+    try:
+        state=json.loads((K/'execution/status.json').read_text())['cinemaFixtureCompatibility']
+        if state!=json.loads((K/'execution/change-sets.json').read_text())['cinemaFixtureCompatibility']:return ['Fixture registries disagree']
+        if hashlib.sha256(json.dumps(state,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=FIXTURE_STATE_SHA:return ['Fixture qualified state drift']
+        if state['id']!='CN-CINEMA-V48-DISPOSABLE-CLEANUP-COMPATIBILITY-001' or state['baseline']!=FIXTURE_BASE or state['status']!='READY' or state['orderedPaths']!=FIXTURE_PATHS:return ['Fixture exact READY scope missing']
+        a=state['authority']
+        if a.get('status')!='APPROVED' or a.get('requestSha256')!=FIXTURE_REQUEST or not a.get('source') or any(a.get(k) is not True for k in ['reviewMethodApproved','exactDisposableFixtureSqlApproved','hostedSequencingExtensionApproved']):return ['Fixture explicit Owner authority missing']
+        if any(state[k]!=0 for k in ['localRuntimeSessions','cloudSessions','additionalSpending']) or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7}:return ['Fixture authority expansion']
+        for name in ['status.json','change-sets.json']:
+            current=json.loads((K/'execution'/name).read_text());current.pop('cinemaFixtureCompatibility')
+            if current!=json.loads(v41_git('show',FIXTURE_BASE+':knowledge/execution/'+name,text=True)):return ['Fixture historical registry payload changed']
+        allowed=set(FIXTURE_PATHS)
+        import os
+        tree=v41_git('ls-tree','-rz',FIXTURE_BASE,text=True)
+        for line in tree.split('\0'):
+            if not line:continue
+            metadata,name=line.split('\t',1);mode,kind,pin=metadata.split()
+            if name in allowed or kind!='blob':continue
+            path=R/name;data=os.readlink(path).encode() if mode=='120000' else path.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()!=pin:return ['Fixture unadmitted source changed: '+name]
+        changed=set(v41_git('diff','--name-only','-z',FIXTURE_BASE,text=True).split('\0'))-{''}
+        new=set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-{''}
+        if (changed|new)-allowed:return ['Fixture changed-path expansion']
+        for name,h in state['proposedTestSha256'].items():
+            if (R/name).is_symlink() or hashlib.sha256((R/name).read_bytes()).hexdigest()!=h:return ['Fixture exact admitted test/SQL drift']
+        if set(state['sourceSha256'])!={p for p in FIXTURE_PATHS if p not in {'knowledge/execution/status.json','knowledge/execution/change-sets.json','knowledge/execution/validate_execution.py','knowledge/manifest.json'}}:return ['Fixture source inventory differs']
+        if any(hashlib.sha256((R/p).read_bytes()).hexdigest()!=h for p,h in state['sourceSha256'].items()):return ['Fixture source fingerprint differs']
+        for name,h in state['preservation']['migrations'].items():
+            if hashlib.sha256((R/name).read_bytes()).hexdigest()!=h:return ['Fixture migration changed']
+        if not (K/'PROGRESS.md').read_bytes().startswith(v41_git('show',FIXTURE_BASE+':knowledge/PROGRESS.md')):return ['Fixture historical progress rewritten']
+        raw=(K/'execution/validate_execution.py').read_bytes();marker=b'\n# Owner-approved disposable V48 fixture-cleanup successor; original guards replayed unchanged.'
+        if hashlib.sha256(raw.split(marker,1)[0]).hexdigest()!=FIXTURE_PREFIX_SHA:return ['Fixture historical validator prefix changed']
+        suffix=raw.split(marker,1)[1].decode()
+        for constant in ['FIXTURE_STATE_SHA','FIXTURE_SUFFIX_SHA']:suffix=re.sub(r"(?m)^"+constant+r" = '[a-f0-9]{64}'$",constant+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=FIXTURE_SUFFIX_SHA:return ['Fixture successor guard drift']
+        exception=state['hostedValidationException']
+        if exception.get('status')!='APPROVED' or exception.get('requestSha256')!=FIXTURE_REQUEST or exception.get('scope')!='HOSTED_ALL_REQUIRED_CHECKS_BEFORE_MERGE' or not exception.get('source'):return ['Fixture hosted sequencing exception missing']
+    except (KeyError,ValueError,TypeError,OSError,subprocess.SubprocessError):return ['Fixture successor evidence unavailable']
+    return []
+def FIXTURE_negative_controls():
+    from unittest.mock import patch
+    load=json.loads
+    for field,value in [('status','BLOCKED'),('orderedPaths',[]),('authority',{}),('localRuntimeSessions',1),('cloudSessions',1),('productionAuthorization','GO'),('part1',{'completed':7,'total':7})]:
+        def changed(raw,*args,**kwargs):
+            result=load(raw,*args,**kwargs)
+            if isinstance(result,dict) and 'cinemaFixtureCompatibility' in result:result['cinemaFixtureCompatibility'][field]=value
+            return result
+        with patch.object(json,'loads',side_effect=changed):
+            if not FIXTURE_errors():raise ValueError('Fixture negative accepted '+field)
+    print('PASS fixture successor admission negative controls')
+def FIXTURE_main():
+    errors=FIXTURE_errors(publication=True)
+    if errors:print('\n'.join('FAIL '+x for x in errors));return 1
+    FIXTURE_negative_controls()
+    import tempfile,sys,shutil
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-fixture-history-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',FIXTURE_BASE],check=True,env=env)
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            for f in ['package.json','package-lock.json']:
+                if (target/'frontend'/f).read_bytes()!=(R/'frontend'/f).read_bytes():raise ValueError('Fixture replay dependency cache differs')
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=FIXTURE_errors
+inert_ci_main=FIXTURE_main
 if __name__ == '__main__':
-    raise SystemExit(CINEMA_main())
+    raise SystemExit(FIXTURE_main())

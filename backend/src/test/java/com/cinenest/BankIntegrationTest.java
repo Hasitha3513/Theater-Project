@@ -84,32 +84,32 @@ class BankIntegrationTest {
     String base() { return "http://127.0.0.1:" + environment.getRequiredProperty("local.server.port"); }
 
     @BeforeEach void fixtures() {
-        jdbc.sql("TRUNCATE cinenest_payments.bank_instruction_proposal,cinenest_payments.bank_instruction_publication_command,cinenest_payments.bank_instruction_publication_audit,cinenest_payments.bank_instruction_revision,cinenest_payments.bank_instruction_audit CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_booking.booking_extension_audit,cinenest_booking.booking_extension_command,cinenest_booking.booking_extension_reservation CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_booking.cancellation_audit,cinenest_booking.cancellation_command,cinenest_booking.booking_cancellation CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_payments.cancellation_refund_source,cinenest_payments.cancellation_refund_obligation CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_booking.popular_session_starts_read_audit").update();
-        jdbc.sql("TRUNCATE cinenest_booking.booking_confirmation_report_read_audit").update();
-        jdbc.sql("TRUNCATE cinenest_booking.staff_booking_read_audit").update();
-        jdbc.sql("TRUNCATE cinenest_iot.device,cinenest_iot.audit CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_notifications.notification_event,cinenest_notifications.notification_audit,cinenest_notifications.notification_command CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_access.access_credential,cinenest_access.access_command,cinenest_access.access_work,cinenest_access.access_attempt,cinenest_access.access_audit CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_payments.bank_credit_source_revision CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_payments.bank_policy_revision CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_payments.bank_command,cinenest_payments.bank_audit").update();
-        jdbc.sql("TRUNCATE cinenest_verification.verification_policy_revision CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_verification.verification_command,cinenest_verification.verification_audit").update();
-        jdbc.sql("TRUNCATE cinenest_booking.hold_policy CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_booking.inventory_block CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_booking.inventory_audit").update();
-        jdbc.sql("TRUNCATE cinenest_pricing.package CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_pricing.configuration_audit").update();
-        jdbc.sql("TRUNCATE cinenest_pricing.service_definition CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_rooms.venue CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_rooms.configuration_audit").update();
-        jdbc.sql("TRUNCATE cinenest_identity.account CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_identity.http_session CASCADE").update();
-        jdbc.sql("TRUNCATE cinenest_identity.security_audit").update();
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_payments.bank_instruction_proposal,cinenest_payments.bank_instruction_publication_command,cinenest_payments.bank_instruction_publication_audit,cinenest_payments.bank_instruction_revision,cinenest_payments.bank_instruction_audit CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.booking_extension_audit,cinenest_booking.booking_extension_command,cinenest_booking.booking_extension_reservation CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.cancellation_audit,cinenest_booking.cancellation_command,cinenest_booking.booking_cancellation CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_payments.cancellation_refund_source,cinenest_payments.cancellation_refund_obligation CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.popular_session_starts_read_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.booking_confirmation_report_read_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.staff_booking_read_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_iot.device,cinenest_iot.audit CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_notifications.notification_event,cinenest_notifications.notification_audit,cinenest_notifications.notification_command CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_access.access_credential,cinenest_access.access_command,cinenest_access.access_work,cinenest_access.access_attempt,cinenest_access.access_audit CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_payments.bank_credit_source_revision CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_payments.bank_policy_revision CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_payments.bank_command,cinenest_payments.bank_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_verification.verification_policy_revision CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_verification.verification_command,cinenest_verification.verification_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.hold_policy CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.inventory_block CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.inventory_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_pricing.package CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_pricing.configuration_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_pricing.service_definition CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_rooms.venue CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_rooms.configuration_audit");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_identity.account CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_identity.http_session CASCADE");
+        CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_identity.security_audit");
         IDP.mode = "VALID";
         IDP.codes.clear();
         for (String subject : new String[]{"customer-a", "customer-b", "staff"}) {
@@ -2484,4 +2484,15 @@ class BankIntegrationTest {
       instructionFixture("SYNTHETIC-BANK1","CN-R1-BI-V1");String mode=fault.equals("mode")?"'PRODUCTION'":"mode",approver=fault.equals("self")?"proposer_id":"approver_id",until=fault.equals("period")?"effective_from":"effective_until";
       assertThatThrownBy(()->jdbc.sql("INSERT INTO cinenest_payments.bank_instruction_revision SELECT gen_random_uuid(),venue_id,'SYNTHETIC-NEW',"+mode+",reference_id,reference_version,content_sha256,effective_from,"+until+",proposer_id,"+approver+",approval_reference,approval_sha256,approved_at,registered_at FROM cinenest_payments.bank_instruction_revision LIMIT 1").update()).isInstanceOf(DataIntegrityViolationException.class);
     }
+
+ @Test void disposableV48CleanupRestoresGuardsOnSuccessAndFailure(){
+  CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.inventory_audit");
+  assertV48TruncateGuardsEnabled();
+  assertThatThrownBy(()->CinemaFixtureReset.truncate(jdbc,"TRUNCATE cinenest_booking.hold_policy")).isInstanceOf(org.springframework.dao.DataAccessException.class);
+  assertV48TruncateGuardsEnabled();
+  assertThatThrownBy(()->jdbc.sql("TRUNCATE cinenest_booking.cinema_audit").update()).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class).satisfies(e->{Throwable root=e;while(root.getCause()!=null)root=root.getCause();assertThat(root).isInstanceOf(java.sql.SQLException.class);assertThat(((java.sql.SQLException)root).getSQLState()).isEqualTo("23514");});
+ }
+ private void assertV48TruncateGuardsEnabled(){
+  assertThat(jdbc.sql("SELECT count(*) FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE (n.nspname='cinenest_booking' AND c.relname IN ('customer_hold_provenance','cinema_guest','cinema_command','cinema_check_in','cinema_session_event','cinema_audit','cinema_roster') OR n.nspname='cinenest_rooms' AND c.relname IN ('cinema_turnover_case','cinema_turnover_entry','cinema_turnover_receipt','cinema_turnover_audit')) AND t.tgname IN ('immutable_truncate','cinema_roster_no_truncate') AND t.tgenabled='O' AND NOT t.tgisinternal").query(Integer.class).single()).isEqualTo(11);
+ }
 }
