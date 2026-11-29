@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;import org.springframework.transac
 /** Booking aggregate owner. Rooms/Identity facts only cross published ports. */
 @Service
 class GuestRosterService {
+ @org.springframework.beans.factory.annotation.Autowired private CustomerBookingService cinema;
+
  private final GuestRosterStore store;private final BookingAccess bookings;private final ScopedAuthorization auth;private final PackageConstraints rooms;private final Environment env;private final boolean enabled;private InventoryRepository inventory;
  GuestRosterService(GuestRosterStore store,BookingAccess bookings,ScopedAuthorization auth,PackageConstraints rooms,Environment env,InventoryRepository inventory,@Value("${cinenest.booking.guests.enabled:false}")boolean enabled){this.store=store;this.bookings=bookings;this.auth=auth;this.rooms=rooms;this.env=env;this.inventory=inventory;this.enabled=enabled;}
  private void configured(){if(!enabled||!Set.of(env.getActiveProfiles()).equals(Set.of("synthetic-quotation")))throw new InventoryFailure(503,"Synthetic guest roster unavailable");}
@@ -26,10 +28,10 @@ class GuestRosterService {
   int remaining=Math.max(0,Math.min(purchased,capacity)-entries.size());boolean live=inventory.now().isBefore(b.start());
   Map<String,Object> out=new LinkedHashMap<>();out.put("bookingId",b.booking());out.put("bookingRevision",b.revision());out.put("venueId",b.venue());out.put("sessionStart",b.start().toString());out.put("serverNow",inventory.now().toString());out.put("purchasedLimit",purchased);out.put("roomCapacity",capacity);out.put("count",entries.size());out.put("remaining",remaining);out.put("revision",revision.orElse(0L));out.put("initialized",revision.isPresent());out.put("entries",entries);out.put("synthetic",true);out.put("status","UNVERIFIED");out.put("physicalAdmission",false);out.put("ageVerified",false);out.put("accessIssued",false);out.put("permittedActions",staff||!live||remaining==0?List.of():List.of(revision.isPresent()?"ADD":"INITIALIZE"));return out;
  }
- @Transactional public Object read(UUID actor,UUID booking,UUID venue){var b=context(actor,booking,venue);var result=view(b,venue!=null);audit(actor,booking,"READ");return result;}
+ @Transactional public Object read(UUID actor,UUID booking,UUID venue){if(cinema!=null&&cinema.supports(booking))return cinema.roster(actor,booking,venue);var b=context(actor,booking,venue);var result=view(b,venue!=null);audit(actor,booking,"READ");return result;}
  private static long number(Map<String,Object> body,String key){Object n=body.get(key);if(!(n instanceof Integer||n instanceof Long)||((Number)n).longValue()<0)throw InventoryRules.invalid();return ((Number)n).longValue();}
  private static String digest(String value){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));}catch(java.security.NoSuchAlgorithmException e){throw new IllegalStateException(e);}}
- @Transactional public Object command(UUID actor,UUID booking,boolean add,Map<String,Object> body){
+ @Transactional public Object command(UUID actor,UUID booking,boolean add,Map<String,Object> body){if(cinema!=null&&cinema.supports(booking))return cinema.rosterCommand(actor,booking,add,body);
   var b=context(actor,booking,null);var allowed=add?Set.of("commandKey","bookingRevision","revision","label"):Set.of("commandKey","bookingRevision","revision");if(!body.keySet().equals(allowed))throw InventoryRules.invalid();
   UUID key=InventoryRules.id(InventoryRules.text(body,"commandKey"));long expected=number(body,"revision"),bookingRevision=number(body,"bookingRevision");String label=add?GuestRules.label(body.get("label")):"BOOKER";
   String hash=digest(booking+":"+add+":"+bookingRevision+":"+expected+":"+label);

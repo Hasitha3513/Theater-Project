@@ -1,4 +1,5 @@
 "use client";
+import { StaffCinemaBooking } from "./booking-cinema-journey";
 import { StaffSyntheticSession } from "./staff-synthetic-session";
 import { BookingCancellationPanel } from "./booking-cancellation";
 import Link from "next/link";
@@ -447,6 +448,14 @@ export function StaffBookingDetail({
 		state.value && cancelled === cancellationKey
 			? { ...state.value.booking, state: "SIMULATED_CANCELLED" as const }
 			: state.value?.booking;
+	if (currentBooking?.state === "CONFIRMED")
+		return (
+			<>
+				<Link href={back}>Return to booking results</Link>
+				<StaffBookingSummary booking={currentBooking} />
+				<StaffCinemaBooking booking={currentBooking} />
+			</>
+		);
 	return (
 		<>
 			<Notice />

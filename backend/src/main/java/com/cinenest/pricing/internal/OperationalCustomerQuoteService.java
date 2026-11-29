@@ -15,6 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 final class OperationalCustomerQuoteService {
+    @org.springframework.beans.factory.annotation.Value("${cinenest.booking.journey.enabled:false}") private boolean customerJourneyEnabled;
     private static final String ISSUE = "commercial.quote.issue";
     private final ScopedAuthorization identity;
     private final QuotationHolds holds;
@@ -62,16 +63,19 @@ final class OperationalCustomerQuoteService {
 
     UUID issue(UUID actor, CustomerCommercialQuoteService.Command command) {
         configuration.requireOperationalIssuance();
-        OperationalCommercialPolicyService.requireGrant(identity, actor, command.venue(), ISSUE, false);
+        boolean customer=identity.customerProof(actor,false).isPresent();
+        if(customer&&!customerJourneyEnabled)throw new DraftFailure(503,"Customer booking journey unavailable");
+        if(!customer)OperationalCommercialPolicyService.requireGrant(identity, actor, command.venue(), ISSUE, false);
         var authority = policies.authority();
         var observation = policies.observe(authority);
         return transaction.execute(status -> {
-            var grant = OperationalCommercialPolicyService.requireGrant(identity, actor, command.venue(), ISSUE, true);
+            var customerProof=customer?identity.customerProof(actor,true).orElseThrow(()->new DraftFailure(403,"Current customer required")):null;
+            var grant = customer?null:OperationalCommercialPolicyService.requireGrant(identity, actor, command.venue(), ISSUE, true);
             repository.acceptRevocations(observation);
-            holds.locateOperational(actor, command.hold()).filter(h -> owns(actor, command, h))
+            (customer?holds.locateCustomer(actor,command.hold()):holds.locateOperational(actor, command.hold())).filter(h -> owns(actor, command, h))
                 .orElseThrow(OperationalCustomerQuoteService::holdNotFound);
             publications.lock(command.venue(), command.packageId());
-            var hold = holds.lockAndInspectOperational(actor, command.hold()).filter(h -> owns(actor, command, h))
+            var hold = (customer?holds.lockAndInspectCustomer(actor,command.hold()):holds.lockAndInspectOperational(actor, command.hold())).filter(h -> owns(actor, command, h))
                 .orElseThrow(OperationalCustomerQuoteService::holdNotFound).hold();
             var now = repository.now();
             if (!"ACTIVE".equals(hold.state()) || command.revision() != hold.revision() || !now.isBefore(hold.expires())) {
@@ -108,8 +112,9 @@ final class OperationalCustomerQuoteService {
                 "amounts", Map.of("packageMinor", amounts.packageMinor(), "feeMinor", amounts.feeMinor(),
                     "taxMinor", amounts.taxMinor(), "totalMinor", amounts.totalMinor()),
                 "expiresAt", expiry.toString(), "method", command.method(), "channel", command.channel(),
-                "authority", Map.of("grantId", grant.grantId().toString(), "grantRevision", grant.grantRevision(),
+                "authority", customer?Map.of("customerId",actor.toString(),"credentialEpoch",customerProof.epoch(),"accountRevision",customerProof.accountRevision(),"revocationDigest",evidence.revocationDigest()):Map.of("grantId", grant.grantId().toString(), "grantRevision", grant.grantRevision(),
                     "credentialEpoch", grant.credentialEpoch(), "revocationDigest", evidence.revocationDigest()));
+            if(customer){identity.customerProof(actor,true).orElseThrow(()->new DraftFailure(403,"Current customer required"));return repository.insertCustomerQuote(actor,hold,command.packageId(),activation,evidence,command.key(),command.hash(),snapshot,amounts.totalMinor(),expiry);}
             return repository.insertQuote(grant, hold, command.packageId(), activation, evidence, command.key(),
                 command.hash(), snapshot, amounts.totalMinor(), expiry);
         });

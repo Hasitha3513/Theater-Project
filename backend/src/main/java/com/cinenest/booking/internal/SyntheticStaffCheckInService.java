@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class SyntheticStaffCheckInService {
+ @org.springframework.beans.factory.annotation.Autowired private CustomerBookingService cinema;
+
     private static final String HISTORY = "cinenest_booking.synthetic_staff_check_in";
     private static final String PERMISSION = "guest.check-in.synthetic.record";
     private final JdbcClient jdbc;
@@ -48,6 +50,7 @@ class SyntheticStaffCheckInService {
 
     @Transactional
     public View read(UUID actor, UUID venue, UUID booking) {
+        if(cinema!=null&&cinema.supports(booking))return cinema.checkIn(actor,venue,booking);
         requireAuthority(actor, venue);
         var summary = admission.read(actor, venue, booking);
         Long roster = rosterRevision(summary);
@@ -62,6 +65,7 @@ class SyntheticStaffCheckInService {
 
     @Transactional
     public Receipt record(UUID actor, UUID venue, UUID booking, Map<String,Object> body) {
+        if(cinema!=null&&cinema.supports(booking))return cinema.recordCheckIn(actor,venue,booking,body);
         requireAuthority(actor, venue);
         if (!body.keySet().equals(Set.of("commandKey", "roomId", "bookingRevision", "rosterRevision"))) {
             throw InventoryRules.invalid();

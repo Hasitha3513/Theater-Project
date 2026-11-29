@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class GuestAdmissionService {
+ @org.springframework.beans.factory.annotation.Autowired private CustomerBookingService cinema;
+
     static final String POLICY = "SYNTHETIC-STAFF-ADMISSION-V1";
     private static final String CONFIRMED = "SIMULATED_CONFIRMED";
     private final StaffBookingReadStore staffBookings;
@@ -52,6 +54,7 @@ class GuestAdmissionService {
 
     @Transactional
     public Summary read(UUID actor, UUID venue, UUID booking) {
+        if(cinema!=null&&cinema.supports(booking))return cinema.admission(actor,venue,booking);
         if (!enabled || !Set.of(environment.getActiveProfiles()).equals(Set.of("synthetic-quotation"))) {
             throw new InventoryFailure(503, "Synthetic admission assessment unavailable");
         }

@@ -10,12 +10,14 @@ import {
 export function TrustedBankWorkflow({
 	staff = false,
 	initialVenue = "",
+	initialQuote = "",
 }: {
 	staff?: boolean;
 	initialVenue?: string;
+	initialQuote?: string;
 }) {
 	const [venue, setVenue] = useState(initialVenue),
-		[terms, setTerms] = useState(""),
+		[terms, setTerms] = useState(initialQuote),
 		[reference, setReference] = useState(""),
 		[credit, setCredit] = useState(""),
 		[movement, setMovement] = useState(""),

@@ -10,6 +10,9 @@ interface InventoryRepository {
                 String timezone,String configuration,String minimumIds) {}
     record OperationalProvenance(UUID packageId, UUID versionId, UUID grantId,
                                  long grantRevision, long credentialEpoch) {}
+    record CustomerProvenance(UUID packageId,UUID versionId,long epoch,long accountRevision) {}
+    default Optional<CustomerProvenance> customerProvenance(UUID hold){return Optional.empty();}
+    default void customerProvenance(UUID hold,CustomerProvenance proof){throw new IllegalStateException("Customer holds unavailable");}
     void lockOperationalOwner(UUID owner);
     Optional<OperationalProvenance> provenance(UUID hold);
     void provenance(UUID hold, OperationalProvenance provenance);

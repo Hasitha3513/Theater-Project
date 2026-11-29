@@ -45,7 +45,10 @@ async function forwardAdminRead(
 		const url = new URL(request.url);
 		if (request.method !== "GET" || !allowed(url.pathname))
 			return new Response(null, { status: 404, headers });
-		const value = process.env.CINENEST_AUTH_ORIGIN;
+		const value = staffBookingRoute(url.pathname)
+			? (process.env.CINENEST_BANK_STAFF_ORIGIN ??
+				process.env.CINENEST_AUTH_ORIGIN)
+			: process.env.CINENEST_AUTH_ORIGIN;
 		if (!value) return new Response(null, { status: 503, headers });
 		const origin = new URL(value);
 		if (

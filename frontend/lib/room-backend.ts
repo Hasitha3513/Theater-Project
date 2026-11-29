@@ -135,14 +135,17 @@ async function forwardConfigured(
 		])
 			if (url.searchParams.has(key))
 				query.set(key, url.searchParams.get(key) ?? "");
-		const response = await fetch(new URL(`${url.pathname}?${query}`, target), {
-			method: request.method,
-			headers,
-			body,
-			redirect: "manual",
-			cache: "no-store",
-			signal: AbortSignal.timeout(5000),
-		});
+		const response = await fetch(
+			new URL(`${url.pathname}${query.size ? `?${query}` : ""}`, target),
+			{
+				method: request.method,
+				headers,
+				body,
+				redirect: "manual",
+				cache: "no-store",
+				signal: AbortSignal.timeout(5000),
+			},
+		);
 		const out = new Headers({ "Cache-Control": "no-store" });
 		if (
 			![200, 201, 400, 401, 403, 404, 409, 429, 503].includes(

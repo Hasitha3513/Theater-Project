@@ -107,9 +107,9 @@ class CloudRunRuntimeIT {
         String runtimePassword = System.getenv("CINENEST_PACKAGING_RUNTIME_PASSWORD");
         assertThat(runtimePassword).matches("[a-f0-9]{48}");
         var flyway = Flyway.configure().dataSource(url, owner, password).load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(46);
-        assertThat(flyway.info().current().getVersion().toString()).isEqualTo("47");
-        assertThat(flyway.info().current().getScript()).isEqualTo("V47__trusted_manual_bank_workflow.sql");
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(47);
+        assertThat(flyway.info().current().getVersion().toString()).isEqualTo("48");
+        assertThat(flyway.info().current().getScript()).isEqualTo("V48__customer_booking_cinema_integration.sql");
         assertThat(java.util.Arrays.stream(flyway.info().applied())
             .filter(migration -> migration.getVersion() != null && migration.getVersion().toString().equals("45")).toList())
             .singleElement().satisfies(migration -> assertThat(migration.getScript()).isEqualTo("V45__synthetic_staff_session_events.sql"));

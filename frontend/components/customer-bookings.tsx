@@ -1,4 +1,5 @@
 "use client";
+import { CustomerCinemaBookings } from "./booking-cinema-journey";
 import { BookingExtensionPreview } from "./booking-extension-preview";
 import { BookingCancellationPanel } from "./booking-cancellation";
 import { bankRequestHref, confirmedBookingHref } from "../lib/bank-request";
@@ -311,7 +312,7 @@ function Pager({
 		</div>
 	);
 }
-export function CustomerBookings({
+function LegacyCustomerBookings({
 	bookingId,
 	embedded = false,
 }: {
@@ -741,5 +742,57 @@ export function CustomerBookings({
 				</>
 			)}
 		</div>
+	);
+}
+
+export function CustomerBookings({
+	bookingId,
+	embedded = false,
+}: {
+	bookingId?: string;
+	embedded?: boolean;
+}) {
+	const [mode, setMode] = useState<"LOADING" | "CINEMA" | "LEGACY">("LOADING");
+	useEffect(() => {
+		let active = true;
+		setMode("LOADING");
+		roomRequest<unknown>(
+			bookingId ? `/api/bookings/${bookingId}` : "/api/bookings",
+		)
+			.then((value) => {
+				if (!active) return;
+				const v = value as Record<string, unknown>;
+				setMode(
+					v.state === "CONFIRMED" ||
+						v.classification === "TRUSTED_BANK_BOOKINGS"
+						? "CINEMA"
+						: "LEGACY",
+				);
+			})
+			.catch(() => {
+				if (active) setMode("LEGACY");
+			});
+		return () => {
+			active = false;
+		};
+	}, [bookingId]);
+	if (mode === "LOADING")
+		return (
+			<Card title="Protected booking status">
+				<p role="status" aria-live="polite">
+					Loading booking workflow. No real payment is performed by this status
+					read.
+				</p>
+				<p>
+					Legacy qualification bookings are labelled {CUSTOMER_LABEL}. Current
+					booking and payment states will be shown separately after the server
+					responds.
+				</p>
+			</Card>
+		);
+	return mode === "CINEMA" ? (
+		<CustomerCinemaBookings bookingId={bookingId} />
+	) : (
+		<LegacyCustomerBookings bookingId={bookingId} embedded={embedded} />
 	);
 }
