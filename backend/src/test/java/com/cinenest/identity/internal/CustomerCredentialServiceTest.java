@@ -48,17 +48,17 @@ class CustomerCredentialServiceTest {
     @Test void customerSchemaInspectionRejectsMissingFuturePendingAndIncompleteHistoryWithoutMigration(){
         var flyway=mock(org.flywaydb.core.Flyway.class);var info=mock(org.flywaydb.core.api.MigrationInfoService.class);
         when(flyway.info()).thenReturn(info);when(info.pending()).thenReturn(new org.flywaydb.core.api.MigrationInfo[0]);
-        when(info.applied()).thenReturn(new org.flywaydb.core.api.MigrationInfo[45]);
+        when(info.applied()).thenReturn(new org.flywaydb.core.api.MigrationInfo[46]);
         assertThatThrownBy(()->CustomerCredentialConfiguration.validateExistingSchema(flyway)).isInstanceOf(IllegalStateException.class);
         var current=mock(org.flywaydb.core.api.MigrationInfo.class);when(info.current()).thenReturn(current);
-        when(current.getVersion()).thenReturn(org.flywaydb.core.api.MigrationVersion.fromVersion("47"));
+        when(current.getVersion()).thenReturn(org.flywaydb.core.api.MigrationVersion.fromVersion("48"));
         assertThatThrownBy(()->CustomerCredentialConfiguration.validateExistingSchema(flyway)).isInstanceOf(IllegalStateException.class);
-        when(current.getVersion()).thenReturn(org.flywaydb.core.api.MigrationVersion.fromVersion("46"));
+        when(current.getVersion()).thenReturn(org.flywaydb.core.api.MigrationVersion.fromVersion("47"));
         when(info.pending()).thenReturn(new org.flywaydb.core.api.MigrationInfo[]{mock(org.flywaydb.core.api.MigrationInfo.class)});
         assertThatThrownBy(()->CustomerCredentialConfiguration.validateExistingSchema(flyway)).isInstanceOf(IllegalStateException.class);
-        when(info.pending()).thenReturn(new org.flywaydb.core.api.MigrationInfo[0]);when(info.applied()).thenReturn(new org.flywaydb.core.api.MigrationInfo[44]);
+        when(info.pending()).thenReturn(new org.flywaydb.core.api.MigrationInfo[0]);when(info.applied()).thenReturn(new org.flywaydb.core.api.MigrationInfo[45]);
         assertThatThrownBy(()->CustomerCredentialConfiguration.validateExistingSchema(flyway)).isInstanceOf(IllegalStateException.class);
-        when(info.applied()).thenReturn(new org.flywaydb.core.api.MigrationInfo[45]);CustomerCredentialConfiguration.validateExistingSchema(flyway);
+        when(info.applied()).thenReturn(new org.flywaydb.core.api.MigrationInfo[46]);CustomerCredentialConfiguration.validateExistingSchema(flyway);
         verify(flyway,times(5)).validate();verify(flyway,never()).migrate();verify(flyway,never()).clean();verify(flyway,never()).repair();
     }
     @Test void schemaInspectorDoesNotIgnoreFutureMigrationsOrCreateSchemas(){
