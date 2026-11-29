@@ -10211,7 +10211,8 @@
       "backend/src/main/java/com/cinenest/identity/internal/CredentialEpochSessions.java",
       "backend/src/main/java/com/cinenest/identity/internal/CustomerCredentialConfiguration.java",
       "backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java",
-      "backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialServiceTest.java"
+      "backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialServiceTest.java",
+      "backend/src/test/java/com/cinenest/RoomBlockingIntegrationTest.java"
     ],
     "authority": {
       "source": "Owner reply call_06ac575e5f194e3791d6b7c9081ab831",
@@ -10252,7 +10253,7 @@
       "offline": "PASS",
       "postgres": "PASS",
       "chromium": "PASS",
-      "governance": "REQUIRED_EXACT_SOURCE_REPLAY_AFTER_STAGED_WHITESPACE_CORRECTION",
+      "governance": "REQUIRED_EXACT_SOURCE_REPLAY_AFTER_APPROVED_ROOM_BLOCK_SCHEMA_COMPATIBILITY",
       "hostedCI": "REQUIRED_EXACT_HEAD_AND_MAIN",
       "historicalReplay": "PRIOR_BASELINE_PASS_RETAINED;CURRENT_EXACT_SOURCE_FULL_RUN_INTERRUPTED_NOT_PASS",
       "failedRuntime": {
@@ -10766,7 +10767,7 @@
       "scripts/test-trusted-bank-e2e.py": "93f80ececd6b082323144cd0bebc3c35732abfc6de3b7a7e4cb88c718b75b83e",
       "knowledge/ARCHITECTURE.md": "582dd7487d584b6ede2a2cc5611cec1e683fea4884e2a51e45bad868919c4174",
       "knowledge/DESIGN.md": "fe233e630a3907e20aacdcd822425c2848d8ab52b21777547c4eba54c3edde0e",
-      "knowledge/PROGRESS.md": "5659ee6d3cdd0f471a6a1e8be6373eb72dcd499420d45a9bdd06b312c174c5a8",
+      "knowledge/PROGRESS.md": "80dc34e2e5ec3c28d76a6fe082a38845c3161c6b4b2ba7e889750f9d286db650",
       "knowledge/product/FEATURE_CATALOG.md": "c224a5ad8dd10ff1f8c30249d79c9fbee020d81035a72c6d4a00ceff44246560",
       "knowledge/guides/USER_GUIDE.md": "9890fd48ba23b005420548ce98cf2c5479715344c4cccf389d7e5fef7c346395",
       "backend/src/main/java/com/cinenest/identity/ScopedAuthorization.java": "6484cc5a59c15f2dfcd5af25f122890d124fcb7b3287065c45437088e8c14ad3",
@@ -10774,7 +10775,8 @@
       "backend/src/main/java/com/cinenest/identity/internal/CredentialEpochSessions.java": "86196ab2670ca803cb9e2bca60a9d84b6ed7c49b776b2994ea366e2be398a514",
       "backend/src/main/java/com/cinenest/identity/internal/CustomerCredentialConfiguration.java": "9a409565af3563b5d83a00563d12cf495dd6ee8e1e7699427e01c433ee630f38",
       "backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java": "baaa8b9f2a3953439a41f80712a6b3bd6abef4d057cc61c128ea7df3610b4baa",
-      "backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialServiceTest.java": "6ba100c0a183bd47e53f1812f8f74498e2e5a648ad1a2167d92e175aaa4dfd17"
+      "backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialServiceTest.java": "6ba100c0a183bd47e53f1812f8f74498e2e5a648ad1a2167d92e175aaa4dfd17",
+      "backend/src/test/java/com/cinenest/RoomBlockingIntegrationTest.java": "30721fbdb11a03f9787dc6399d6f37a18e5025f67ba5e7c7a72dafa875b6e65f"
     },
     "blockers": [
       "Current complete source/runtime/governance qualification and exact-head PR/main CI"
@@ -11097,6 +11099,53 @@
       "path": "/home/hasitha-wijerathna/.codex/attachments/4b389e64-f570-4ba9-9c66-5fdb2e7bb682/Pasted text.txt",
       "sha256": "bd59536e6bac956fecaa3603a99e7e03fb536343304b9a520c76415dc831055e",
       "scope": "Finish existing56path publication;independent read-only/offline production/domain/budget preparation;no public deployment or new source/cloud mutations"
+    },
+    "roomBlockingSchemaCompatibilitySupplement": {
+      "status": "APPROVED",
+      "source": "Owner reply call_9feb555524794fc1b2ee777b907e9a6c: Approve exact six-path compatibility supplement",
+      "requestPath": "/home/hasitha-wijerathna/Documents/Theater Project/.cache/sql-staging-token-safety-20261122/source/.cache/bank-trigger-completion-20261128/room-block-schema-compatibility-admission.requested.json",
+      "requestSha256": "a2385fb27644bfb059b08aa18ee5444f96190b2e7bd79f49b292c09309fa9f58",
+      "recordedAtUtc": "2026-11-29T04:31:57.414488+00:00",
+      "baseline": "1d9c41de3ce9af3b678e49a1ced447f92a0b6f37",
+      "orderedPaths": [
+        "backend/src/test/java/com/cinenest/RoomBlockingIntegrationTest.java",
+        "knowledge/PROGRESS.md",
+        "knowledge/execution/change-sets.json",
+        "knowledge/execution/status.json",
+        "knowledge/execution/validate_execution.py",
+        "knowledge/manifest.json"
+      ],
+      "baselineSha256": {
+        "backend/src/test/java/com/cinenest/RoomBlockingIntegrationTest.java": "1f91989004c8c72cfd7ac64cb47f0dc2334239b7b77415835bf2f4ec4abe67b9",
+        "knowledge/PROGRESS.md": "5659ee6d3cdd0f471a6a1e8be6373eb72dcd499420d45a9bdd06b312c174c5a8",
+        "knowledge/execution/change-sets.json": "f50dceb774b03625c7a7723550b42efe22be3c479b93153c534bf51acadbad29",
+        "knowledge/execution/status.json": "9e06ca9879dd443014a10e37bdf24552bbb7e6be30ce8397a67fabcbbaaa787d",
+        "knowledge/execution/validate_execution.py": "abaa555fb6de603701146d19c5a87e87aef482b91196e26534abe333354f4b86",
+        "knowledge/manifest.json": "e9b21db0aabf0d897f7bb324924d6e46ccf22dbd734801eb476acae686803c49"
+      },
+      "newTestSha256": "30721fbdb11a03f9787dc6399d6f37a18e5025f67ba5e7c7a72dafa875b6e65f",
+      "patchSha256": "849a00304feb9902efa7d674eaa8a9cdd61e6c1996868e00f96bde3d4c081f61",
+      "newLocalRuntimeSessions": 0,
+      "cloudSessions": 0,
+      "sqlChanges": false,
+      "applicationBehaviorChanges": false,
+      "additionalSpending": 0,
+      "reviewMethod": "Approved task-only verified-ledger and controlled-diff method;exact three literals only"
+    },
+    "publication": {
+      "pr": 38,
+      "url": "https://github.com/Hasitha3513/Theater-Project/pull/38",
+      "head": "1d9c41de3ce9af3b678e49a1ced447f92a0b6f37",
+      "status": "OPEN_CI_FAILED_UNMERGED",
+      "failedRun": 46224444230,
+      "failedJob": 141226209443,
+      "reportedTests": 1646,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 121,
+      "rootCause": "RoomBlockingIntegrationTest latest schema expectation46/45 stale against47/46;three test literals only approved for correction",
+      "main": "ca5ce790dc91a1fbe382af9421a97c7373892d3e",
+      "productionAuthorization": "NONE"
     }
   }
 }
