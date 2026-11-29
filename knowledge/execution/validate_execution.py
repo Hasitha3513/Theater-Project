@@ -21057,8 +21057,8 @@ FIXTURE_BASE = '7e627be09f3e18a5a6e47c10691af18f15faab21'
 FIXTURE_REQUEST = '522cf67dd4e9f7db22832e1a74153803f61734bd7f61629c80be8ab0605a950a'
 FIXTURE_PATHS = ['backend/src/test/java/com/cinenest/BankIntegrationTest.java', 'backend/src/test/java/com/cinenest/InventoryIntegrationTest.java', 'backend/src/test/java/com/cinenest/PricingIntegrationTest.java', 'backend/src/test/java/com/cinenest/PublicationIntegrationTest.java', 'backend/src/test/java/com/cinenest/QuoteIntegrationTest.java', 'backend/src/test/java/com/cinenest/RoomsIntegrationTest.java', 'backend/src/test/java/com/cinenest/VerificationIntegrationTest.java', 'backend/src/test/java/com/cinenest/CinemaFixtureReset.java', 'backend/src/test/java/com/cinenest/CinemaFixtureResetTest.java', 'knowledge/PROGRESS.md', 'knowledge/execution/status.json', 'knowledge/execution/change-sets.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json']
 FIXTURE_PREFIX_SHA = 'd5232772a8031ffb874696f047ea9e5e063b537037f5db2b96ffb5e596bfd6cd'
-FIXTURE_STATE_SHA = '8ec0edab3a87535a7d6999c0f10fc64d7e97358319755b51edf2972f8ba86919'
-FIXTURE_SUFFIX_SHA = '72dd370534a1ef9d5f81acc910f75bc416ac93a50f9eb4afab9a80c052b95f2b'
+FIXTURE_STATE_SHA = '0bb262a2baa517a84b6b4401246261f56bdfa43d0261b1427bc418088258a5c7'
+FIXTURE_SUFFIX_SHA = '6216440cfde223ac65e58f38a5d86ee3ee42306f5e82d10c8cc6a198fa362120'
 def FIXTURE_errors(publication=False):
     try:
         state=json.loads((K/'execution/status.json').read_text())['cinemaFixtureCompatibility']
@@ -21089,6 +21089,8 @@ def FIXTURE_errors(publication=False):
         if any(hashlib.sha256((R/p).read_bytes()).hexdigest()!=h for p,h in state['sourceSha256'].items()):return ['Fixture source fingerprint differs']
         for name,h in state['preservation']['migrations'].items():
             if hashlib.sha256((R/name).read_bytes()).hexdigest()!=h:return ['Fixture migration changed']
+        actual_migrations={str(p.relative_to(R)) for p in (R/'backend/src/main/resources/db/migration').glob('*.sql')}
+        if actual_migrations!=set(state['preservation']['migrations']):return ['Fixture unapproved migration inventory']
         if not (K/'PROGRESS.md').read_bytes().startswith(v41_git('show',FIXTURE_BASE+':knowledge/PROGRESS.md')):return ['Fixture historical progress rewritten']
         raw=(K/'execution/validate_execution.py').read_bytes();marker=b'\n# Owner-approved disposable V48 fixture-cleanup successor; original guards replayed unchanged.'
         if hashlib.sha256(raw.split(marker,1)[0]).hexdigest()!=FIXTURE_PREFIX_SHA:return ['Fixture historical validator prefix changed']
@@ -21110,6 +21112,36 @@ def FIXTURE_negative_controls():
         with patch.object(json,'loads',side_effect=changed):
             if not FIXTURE_errors():raise ValueError('Fixture negative accepted '+field)
     print('PASS fixture successor admission negative controls')
+# Preserve the saved historical matrix; reconcile only exact admitted source-line movement in memory.
+FIXTURE_traceability_prior = traceability_matrix_errors
+def FIXTURE_api_signatures(body):
+    result=set();prefix=''
+    for number,line in enumerate(body.splitlines(),1):
+        if '@RequestMapping' in line:
+            match=re.search(r'@RequestMapping\("([^\"]+)"',line);prefix=match[1] if match else ''
+        for match in re.finditer(r'@(Get|Post|Put|Patch|Delete)Mapping(?:\(([^\n]*?)\))?',line):
+            for suffix in re.findall(r'"([^\"]+)"',match[2] or '') or ['']:result.add((match[1].upper(),prefix+suffix,number))
+    return result
+def traceability_matrix_errors(matrix=None):
+    import copy
+    value=json.loads((K/'execution/requirements.json').read_text())['mvpKnowledgeTraceability'] if matrix is None else matrix
+    projected=copy.deepcopy(value);source='backend/src/main/java/com/cinenest/payments/internal/LedgerController.java'
+    try:
+        if value.get('baseline')!='a5f167971ac7f5688c400fa1bc25801a8295cc39':return ['Traceability historical baseline changed']
+        current=(R/source).read_text()
+        if current!=v41_git('show',FIXTURE_BASE+':'+source,text=True):return ['Traceability Ledger source is not the exact qualified successor']
+        historical=FIXTURE_api_signatures(v41_git('show',value['baseline']+':'+source,text=True));actual=FIXTURE_api_signatures(current)
+        for group in projected.get('implementationGroups',{}).values():
+            for api in group.get('apiContracts',[]):
+                if api.get('source')!=source:continue
+                signature=(api.get('method'),api.get('path'),api.get('line'))
+                if signature not in historical:return ['Traceability historical Ledger anchor/signature changed']
+                matches=[number for method,path,number in actual if (method,path)==signature[:2]]
+                if len(matches)!=1:return ['Traceability Ledger contract missing or ambiguous']
+                api['line']=matches[0]
+    except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):return ['Traceability exact Ledger anchor evidence unavailable']
+    return FIXTURE_traceability_prior(projected)
+
 def FIXTURE_main():
     errors=FIXTURE_errors(publication=True)
     if errors:print('\n'.join('FAIL '+x for x in errors));return 1

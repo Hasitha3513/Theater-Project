@@ -12145,7 +12145,7 @@
         "errors": 0
       },
       "actualPostgresGuardRestoration": "PASS_PR39_RUN46254710205_ATTEMPT2",
-      "fullHostedSuite": "FAIL_HISTORICAL_REPLAY_JDBC_CACHE_HANDOFF",
+      "fullHostedSuite": "FAIL_STANDALONE_HISTORICAL_TRACEABILITY_ANCHOR_RUN46256323059",
       "repositoryOffline": {
         "tests": 36,
         "failures": 0,
@@ -12173,6 +12173,25 @@
         "localExistingPinnedArtifact": "REUSED_VERIFIED",
         "cacheIntegrityIdempotencyConflictSymlinkFailureCleanupControls": "PASS",
         "hostedCorrectedReplay": "NOT_RUN"
+      },
+      "historicalReplayRetained": {
+        "status": "PASS",
+        "run": 46256323059,
+        "head": "045196074fa81b6fc757972693f32cc830e875dd",
+        "currentCorrectedHead": "REQUIRED_NEW_HOSTED_RUN"
+      },
+      "traceabilityAnchorReconciliation": {
+        "savedMatrixUnchanged": true,
+        "historicalBaseline": "a5f167971ac7f5688c400fa1bc25801a8295cc39",
+        "currentLedgerExactQualifiedSourceRequired": true,
+        "projection": "In-memory unique mapping of unchanged method/path to current exact declaration line; reject absent/ambiguous/historical-anchor drift",
+        "positiveMatrix": "PASS",
+        "matrixFaultCases": 19,
+        "scopeDenialCases": 8,
+        "subsequentStandaloneGroups": 9,
+        "isolatedTailGroups": 3,
+        "fullStandalone": "NOT_RUN_CORRECTED_SOURCE_REQUIRED_IN_HOSTED_CI",
+        "unapprovedMigrationInventoryDenial": "PASS"
       }
     },
     "hostedValidationException": {
@@ -12260,7 +12279,7 @@
       "backend/src/test/java/com/cinenest/VerificationIntegrationTest.java": "dab64fe18886addd0203dc34a31a05400ecdb4f48b84019601255f0a98e729db",
       "backend/src/test/java/com/cinenest/CinemaFixtureReset.java": "da65988701d8401e7fc194bdeff613e7cb00af264765e935441c57f517eef994",
       "backend/src/test/java/com/cinenest/CinemaFixtureResetTest.java": "97e6f270938144bcfe07c8f051eca66dc80f687527d798d12ae51e07f78ec226",
-      "knowledge/PROGRESS.md": "a441102c3a745a9dba4ac6c3e85bba43717651b41904af6cda7ab66372a508ba"
+      "knowledge/PROGRESS.md": "304692b5a61b51473265825b266dda64eb4ab4bdcbb5c7f79b80965b75ac4284"
     }
   }
 }
