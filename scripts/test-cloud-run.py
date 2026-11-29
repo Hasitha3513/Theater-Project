@@ -2043,4 +2043,39 @@ class DockerOriginalExclusion(unittest.TestCase):
         self.assertFalse(any(x.startswith('!frontend/public/cinema/sources') for x in rules))
 
 
+class DockerCleanupReplayHandoff(unittest.TestCase):
+    def run_entry(self, prepare_error=None, control_error=None):
+        import ast, types
+        from unittest.mock import Mock
+        source=m.ROOT/'knowledge/execution/validate_execution.py'
+        node=next(n for n in ast.parse(source.read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='CLEANUP_main')
+        events=[]
+        def prepare():
+            events.append('prepare')
+            if prepare_error:raise prepare_error
+            return 'PREPARED_VERIFIED'
+        def controls():
+            events.append('controls')
+            if control_error:raise control_error
+        def git(*args,**kwargs):
+            events.append('git')
+            raise RuntimeError('stop-before-clone')
+        ns={'CLEANUP_errors':lambda **kwargs:[], 'CLEANUP_negative_controls':lambda:None,
+            'subprocess':types.SimpleNamespace(run=Mock(return_value=types.SimpleNamespace(returncode=0))),
+            'R':m.ROOT,'v41_git':git,'TRUSTED_BANK_prepare_jdbc':prepare,'TRUSTED_BANK_jdbc_controls':controls}
+        exec(compile(ast.Module(body=[node],type_ignores=[]),str(source),'exec'),ns)
+        with patch.object(sys,'argv',['validator']):
+            try:ns['CLEANUP_main']()
+            except (ValueError,RuntimeError) as error:return events,str(error)
+        self.fail('Replay entry unexpectedly returned')
+    def test_verified_handoff_and_negative_controls_precede_clone(self):
+        self.assertEqual(self.run_entry(),(['prepare','controls','git'],'stop-before-clone'))
+    def test_missing_or_corrupt_artifact_stops_before_clone(self):
+        for reason in ['missing pinned artifact','corrupt pinned artifact']:
+            with self.subTest(reason=reason):
+                self.assertEqual(self.run_entry(prepare_error=ValueError(reason)),(['prepare'],reason))
+    def test_dependency_negative_control_failure_stops_before_clone(self):
+        self.assertEqual(self.run_entry(control_error=ValueError('dependency refusal regression')),(['prepare','controls'],'dependency refusal regression'))
+
+
 if __name__=='__main__':unittest.main()

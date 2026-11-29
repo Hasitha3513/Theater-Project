@@ -21169,8 +21169,8 @@ CLEANUP_BASE = 'f763b628b8db85c8f81f7922b36899d246f3d516'
 CLEANUP_REQUEST = '27e96437c6d4be2df92ef96dcfbc6d2c91a35549fa23ecf57d6018ca62d77ae2'
 CLEANUP_PATHS = ['.dockerignore','scripts/verify-cloud-run.py','scripts/test-cloud-run.py','knowledge/ARCHITECTURE.md','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
 CLEANUP_PREFIX_SHA = 'd5bb76665c63a0f6c3377b7dd4a0dc6b9438f4ce249a0893166641ced54af231'
-CLEANUP_STATE_SHA = '306ffc38fffdc742c08fad2860d7c3476f9bc03713bb79dc98d124865bcc44f1'
-CLEANUP_SUFFIX_SHA = '5bdd3f2076f06afe47e44f8bb09d2198531d881bd97bc45f07208a87e18df31d'
+CLEANUP_STATE_SHA = 'ba3818946a2b1f4366aec3c67e7f7c6e76f7deb23d6b5a28ed8f7b75eb447abb'
+CLEANUP_SUFFIX_SHA = '75427d7dc995a6cf12f1572b3395f5279dda0498448550dadb8339c89533f696'
 def CLEANUP_errors(publication=False):
     try:
         state=json.loads((K/'execution/status.json').read_text())['dockerContextOptimization']
@@ -21239,6 +21239,9 @@ def CLEANUP_main():
     if sys.argv[1:]:print('FAIL unknown cleanup validation arguments');return 1
     tests=subprocess.run([sys.executable,'-B','scripts/test-cloud-run.py'],cwd=R)
     if tests.returncode:return tests.returncode
+    # The unchanged predecessor needs the exact pinned artifact before cloning.
+    print('JDBC cleanup replay handoff: '+TRUSTED_BANK_prepare_jdbc(),flush=True)
+    TRUSTED_BANK_jdbc_controls()
     common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
     with tempfile.TemporaryDirectory(prefix='cinenest-docker-cleanup-replay-') as tmp:
         target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',CLEANUP_BASE],check=True,env=env)
