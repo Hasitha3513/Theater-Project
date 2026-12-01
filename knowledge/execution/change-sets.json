@@ -12709,7 +12709,7 @@
     "id": "CN-STAFF-OIDC-VERTICAL-001",
     "baseline": "898c3eb562c16276e8bac9cd1687b5a3fdee8c0d",
     "status": "READY",
-    "phase": "HOSTED_SOURCE_QUALIFIED_PENDING_RUNTIME",
+    "phase": "HOSTED_SMOKE_FAILED_CORRECTION_PENDING_RUNTIME",
     "orderedPaths": [
       "backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java",
       "backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java",
@@ -12873,7 +12873,9 @@
           "inventory": "EXACT_MATCH",
           "failure": "STAFF_PROTOCOL_STAGE_FAILED;original diagnostic omitted substage/error-code;root cause NOT_VERIFIED"
         }
-      ]
+      ],
+      "hostedBrowserSmoke": "FAIL_ZYGOTE_STARTUP",
+      "hostedStaff": "NOT_RUN_UNUSED_TRANSFERRED_SESSION"
     },
     "preservation": {
       "migrations": {
@@ -12942,13 +12944,13 @@
       "frontend/app/admin/page.tsx": "5c8047388c2a57b8fbbb241d16e34d9be5e1cc07d241f4add106274a8c4c2db1",
       "frontend/components/session-panel.tsx": "f021ce5d7a0c22622f01019abc8e24baa9c87c31bb93a65700043e5936c88bb5",
       "frontend/tests/staff-oidc.test.mjs": "3d66c863530268cdde7b02acf2704ae359ec8a9b7e61e1b1ae4c4f93681e8fd1",
-      "frontend/tests/staff-oidc-e2e.mjs": "22fe6349561b3c6e0f839c03eea9e70b529b711c04f92e2d20aaeb049e96051e",
+      "frontend/tests/staff-oidc-e2e.mjs": "1a06ac29e96e7bd2dfa7b94a000f5079a021420e9cfc618ab06147d770615ac2",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "8bd0ea7cf35d8240db5714c258664fff1732f5c76db91e099526e0253f2b9c70",
-      "scripts/test-staff-oidc-e2e.py": "b298562b1b208587820ab9d0cb0eb30727adedf2c65eb6bfb5ae8f93bceccf66",
+      "scripts/verify-staff-oidc-e2e.py": "33edb7ef03c2e8fa83fc28301d3b294f6619ede9ccf2d5df32525d9381cf4db6",
+      "scripts/test-staff-oidc-e2e.py": "1f66e7725c3c6bf4a161cab7fd83e121c2a0b5c8c2bfcc88fb33b68663d45cfc",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "f92336935356ed97979429759861f9ab7e6c4c73aeb4b5b440b18b940a333f4f",
+      "knowledge/PROGRESS.md": "90634e08d005bb0f81e4e64ab334218ae56adf9dd19bda2178d6d2258d2a9d32",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "58c3eb5eae4e05f1b9f0c73cc9ce47b1c087a064548ceb899ae59b462f238fe8",
@@ -13113,7 +13115,7 @@
         "sessionsConsumed": 1
       }
     ],
-    "nextAction": "Publish only exact30pathqualificationbranch underOwnerexception;dispatchONEopt-inhostedjob;smokeFIRST;all8StaffgroupsandfullnormalPRCIbeforemerge.",
+    "nextAction": "Exactfreshhostedsmokeauthorizationaftercorrectedsourcepublication;no rerunofconsumedjob;transferredStaffsessionremainsunuseduntilsmokePASS.",
     "secureBrowserEnvironment": {
       "status": "BLOCKED_COMPATIBLE_BROWSER_IMAGE_AND_DISK",
       "authority": {
@@ -13174,7 +13176,7 @@
         "deployment/testing/playwright-seccomp-1.62.1.json"
       ],
       "smokeSessionsAuthorized": 1,
-      "smokeSessionsConsumed": 0,
+      "smokeSessionsConsumed": 1,
       "conditionalStaffSessionTransferred": 1,
       "conditionalStaffSessionsConsumed": 0,
       "additionalStaffSessions": 0,
@@ -13187,10 +13189,10 @@
       "workflowChangesApprovedOnlyForOptInStaffMode": true,
       "parentUnusedStaffSessionSha256": "0f982d581c4d1eae4618e1162fffbbedc856d9c3e56ba5d9a11ab2824c814eb8",
       "sameSqlHostedPlacementApproved": true,
-      "stage": "OFFLINE_QUALIFIED_PENDING_BRANCH_DISPATCH",
-      "dispatchRunId": null,
+      "stage": "CORRECTED_SOURCE_OFFLINE_QUALIFIED_PENDING_FRESH_SMOKE",
+      "dispatchRunId": 46569057344,
       "offlineChecks": {
-        "runnerSecurityResourceAndPlacement": 29,
+        "runnerSecurityResourceAndPlacement": 31,
         "staffTransport": 11,
         "ciClassification": 8,
         "legacyV42WorkflowGuards": 14,
@@ -13200,7 +13202,21 @@
         "staffBrowserGroups": "NOT_RUN",
         "historicalReplay": "PENDING_HOSTED_BEFORE_MERGE"
       },
-      "candidateRuntimeSourceSha256": "0a1b64c0df5133afbe79bdb736b2b6011803856365cc67a6061178d8c92f819f"
+      "candidateRuntimeSourceSha256": "f4d160487d096a2aa7db666aabb8802c8d99a6d47454a5638aff9e4257295df8",
+      "runHistory": [
+        {
+          "runId": 46569057344,
+          "sourceSha": "cdb1780fd004921b5b6b97306076169dd1b0ea35",
+          "result": "FAIL_SANDBOX_LAUNCH_ZYGOTE",
+          "cleanup": "PASS",
+          "staffConsumed": false,
+          "receiptSha256": "f7cbaf5443436bcd81e7d06d021982042775c6b1563c03fd9cc9305757ac77cd"
+        }
+      ],
+      "smokeCompletion": {
+        "status": "REQUESTED_NOT_APPROVED",
+        "purpose": "One fresh hosted smoke using same-version fullChromium newheadless plus boundeddiagnostics;no additionalStaffsession"
+      }
     }
   }
 }

@@ -153,4 +153,21 @@ class StaffGuards(unittest.TestCase):
  def test_hosted_duplicate_run_guard_does_not_confuse_unrelated_ci(self):
   rows=[{'id':1,'head_sha':'b'*40,'event':'workflow_dispatch'},{'id':2,'head_sha':'a'*40,'event':'pull_request'},{'id':3,'head_sha':'a'*40,'event':'workflow_dispatch'}]
   self.assertFalse(m.hosted_duplicate_run(rows,'a'*40,'3'));self.assertTrue(m.hosted_duplicate_run(rows,'a'*40,'4'))
+ def test_consumed_hosted_smoke_requires_fresh_exact_completion(self):
+  import copy
+  e,u=self.hosted_good();h=u['hostedQualification'];h['smokeSessionsConsumed']=1
+  with self.assertRaises(RuntimeError):m.hosted_context(e,'a'*40,u)
+  h['smokeCompletion']={'status':'APPROVED','source':'OWNER_TEST_ONLY','parentRequestSha256':m.HOSTED_REQUEST,'sessionsAuthorized':1,'sessionsConsumed':0,'maximumSecondsIncludingCleanup':600,'additionalStaffSessions':0,'cloudSessions':0,'additionalSpending':0,'requestSha256':'c'*64}
+  self.assertEqual(m.hosted_context(e,'a'*40,u)['status'],'APPROVED')
+  for key,value in [('status','REQUESTED_NOT_APPROVED'),('sessionsConsumed',1),('sessionsAuthorized',2),('maximumSecondsIncludingCleanup',601),('additionalStaffSessions',1),('cloudSessions',1),('additionalSpending',1),('requestSha256','invalid')]:
+   bad=copy.deepcopy(u);bad['hostedQualification']['smokeCompletion'][key]=value
+   with self.subTest(key=key),self.assertRaises(RuntimeError):m.hosted_context(e,'a'*40,bad)
+ def test_hosted_smoke_diagnostic_never_outputs_raw_messages_or_tokens(self):
+  import subprocess
+  node=__import__('shutil').which('node') or '/home/hasitha-wijerathna/.local/toolchains/node-v24.22.0-linux-x64/bin/node'
+  fn=m.HOSTED_SMOKE_JS[m.HOSTED_SMOKE_JS.index('function safeDiagnostic('):m.HOSTED_SMOKE_JS.index('async function renderers')]
+  js=fn+"\nimport assert from 'node:assert/strict';const d=safeDiagnostic({message:'PRIVATE token=SECRET https://evil.invalid/cb?code=PRIVATE zygote_host_impl_linux.cc:221 No such file or directory signal=SIGTRAP'});assert.deepEqual(d,{file:'zygote_host_impl_linux.cc',line:221,errno:'ENOENT',signal:'SIGTRAP'});assert.equal(JSON.stringify(d).includes('PRIVATE'),false);"
+  subprocess.run([node,'--input-type=module','-e',js],text=True,check=True,capture_output=True)
+  self.assertIn("channel:'chromium'",m.HOSTED_SMOKE_JS);self.assertNotIn('chromium_headless_shell-',m.HOSTED_SMOKE_JS);self.assertIn('result.update(json.loads',__import__('inspect').getsource(m.hosted_smoke_inside))
+
 if __name__=='__main__':unittest.main()

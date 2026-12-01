@@ -235,12 +235,12 @@ try {
 	);
 	assert.ok(process.getuid() > 0);
 	assert.ok(["/home/pwuser", "/home/ubuntu"].includes(process.env.HOME));
-	const wrapper =
-		"/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell";
+	const wrapper = "/ms-playwright/chromium-1234/chrome-linux64/chrome";
+	assert.equal(chromium.executablePath(), wrapper);
 	operation = "SANDBOXED_BROWSER_LAUNCH";
 	browser = await chromium.launch({
 		headless: true,
-		executablePath: wrapper,
+		channel: "chromium",
 		chromiumSandbox: true,
 		args: ["--disable-dev-shm-usage", "--renderer-process-limit=2"],
 	});
