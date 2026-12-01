@@ -12709,7 +12709,7 @@
     "id": "CN-STAFF-OIDC-VERTICAL-001",
     "baseline": "898c3eb562c16276e8bac9cd1687b5a3fdee8c0d",
     "status": "READY",
-    "phase": "NATIVE_BROWSER_QUALIFIED_STAFF_NOT_RUN",
+    "phase": "NATIVE_STAFF_RUNTIME_FAILED_SESSION_CONSUMED",
     "orderedPaths": [
       "backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java",
       "backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java",
@@ -12875,7 +12875,33 @@
         }
       ],
       "hostedBrowserSmoke": "PASS_NATIVE_BROWSER_ONLY",
-      "hostedStaff": "NOT_RUN_UNUSED_TRANSFERRED_SESSION"
+      "hostedStaff": "FAIL_SESSION_CONSUMED",
+      "nativeStaffLastAttempt": {
+        "status": "FAIL",
+        "runId": 46601162525,
+        "jobId": 142482426519,
+        "sourceSha": "fb905c5c3e9a6cfab6ddd04f4e71abd41268dde0",
+        "url": "https://github.com/Hasitha3513/Theater-Project/actions/runs/46601162525",
+        "browserSmoke": "PASS_REUSED_46590179533_NO_NEW_SMOKE",
+        "offlinePreparation": "PASS",
+        "failureStage": "postgres-http-chromium",
+        "failureCategory": "TEST_FAILURE",
+        "exactAssertionCause": "UNKNOWN_PRIVATE_RESULT_NOT_UPLOADED",
+        "staffSessionConsumed": 1,
+        "executeStepStartedUtc": "2026-12-01T07:50:14Z",
+        "cleanupStepCompletedUtc": "2026-12-01T07:52:02Z",
+        "executeThroughCleanupUpperBoundSeconds": 108,
+        "maximumSecondsIncludingCleanup": 900,
+        "cleanup": "PASS",
+        "completedStaffGroups": "UNKNOWN",
+        "skippedTestsNotPass": true,
+        "artifactsAvailable": 0,
+        "additionalSessionsLaunchedAfterConsumption": 0,
+        "cloudOperations": 0,
+        "additionalSpending": 0,
+        "production": "NONE_NO_GO",
+        "receiptSha256": "450f804af2125fdf963851d102631d02379166082e19bb78fa1798512071b299"
+      }
     },
     "preservation": {
       "migrations": {
@@ -12946,11 +12972,11 @@
       "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444",
       "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "e678eed344e6d491e6c5e262deceeb614236694a524d0678d179956e91dd3977",
-      "scripts/test-staff-oidc-e2e.py": "b129a2113693c9765ce6d41b9592638ce366a376e68037a35dcc379e7618aa8a",
+      "scripts/verify-staff-oidc-e2e.py": "74e74405f5d45ebad174cf36725b1e962e28465bcd32a852fbae793a1abebb28",
+      "scripts/test-staff-oidc-e2e.py": "6a80f4c1de0559c3d5585c7f44ea8aeb92167d2c05af0ec04e4584c9d4d5fef3",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "70ef341d85c8ceb52efabfaad1e133fae65134e985797c534ca97492557ef116",
+      "knowledge/PROGRESS.md": "fb3d91640398658e9e0b6ac3229a0292a28a22d59481957ea63e7ad1aa30e427",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
@@ -13178,7 +13204,7 @@
       "smokeSessionsAuthorized": 1,
       "smokeSessionsConsumed": 1,
       "conditionalStaffSessionTransferred": 1,
-      "conditionalStaffSessionsConsumed": 0,
+      "conditionalStaffSessionsConsumed": 1,
       "additionalStaffSessions": 0,
       "cloudSessions": 0,
       "additionalSpending": 0,
@@ -13584,8 +13610,8 @@
         "qualifiedBrowserReceiptSha256": "90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c",
         "sourceFilesSha256": {
           ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
-          "scripts/verify-staff-oidc-e2e.py": "e678eed344e6d491e6c5e262deceeb614236694a524d0678d179956e91dd3977",
-          "scripts/test-staff-oidc-e2e.py": "b129a2113693c9765ce6d41b9592638ce366a376e68037a35dcc379e7618aa8a",
+          "scripts/verify-staff-oidc-e2e.py": "74e74405f5d45ebad174cf36725b1e962e28465bcd32a852fbae793a1abebb28",
+          "scripts/test-staff-oidc-e2e.py": "6a80f4c1de0559c3d5585c7f44ea8aeb92167d2c05af0ec04e4584c9d4d5fef3",
           "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
           "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
         },
@@ -13594,10 +13620,10 @@
         "productionAuthorization": "NONE",
         "admission": "READY",
         "offline": {
-          "harnessTests": 84,
+          "harnessTests": 86,
           "staffTransportTests": 12,
           "status": "PASS",
-          "runtime": "NOT_RUN"
+          "runtime": "FAIL_SESSION_CONSUMED"
         },
         "preparationStartedAtEpoch": 1796110529.0,
         "preparationDeadlineUtc": "2026-12-01T08:05:29Z",
@@ -13620,7 +13646,41 @@
             "cleanup": "PASS",
             "newSmokeExecuted": false
           }
-        ]
+        ],
+        "executedSourceFilesSha256": {
+          ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
+          "scripts/verify-staff-oidc-e2e.py": "e678eed344e6d491e6c5e262deceeb614236694a524d0678d179956e91dd3977",
+          "scripts/test-staff-oidc-e2e.py": "b129a2113693c9765ce6d41b9592638ce366a376e68037a35dcc379e7618aa8a",
+          "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
+          "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
+        },
+        "runtimeResult": {
+          "status": "FAIL",
+          "runId": 46601162525,
+          "jobId": 142482426519,
+          "sourceSha": "fb905c5c3e9a6cfab6ddd04f4e71abd41268dde0",
+          "url": "https://github.com/Hasitha3513/Theater-Project/actions/runs/46601162525",
+          "browserSmoke": "PASS_REUSED_46590179533_NO_NEW_SMOKE",
+          "offlinePreparation": "PASS",
+          "failureStage": "postgres-http-chromium",
+          "failureCategory": "TEST_FAILURE",
+          "exactAssertionCause": "UNKNOWN_PRIVATE_RESULT_NOT_UPLOADED",
+          "staffSessionConsumed": 1,
+          "executeStepStartedUtc": "2026-12-01T07:50:14Z",
+          "cleanupStepCompletedUtc": "2026-12-01T07:52:02Z",
+          "executeThroughCleanupUpperBoundSeconds": 108,
+          "maximumSecondsIncludingCleanup": 900,
+          "cleanup": "PASS",
+          "completedStaffGroups": "UNKNOWN",
+          "skippedTestsNotPass": true,
+          "artifactsAvailable": 0,
+          "additionalSessionsLaunchedAfterConsumption": 0,
+          "cloudOperations": 0,
+          "additionalSpending": 0,
+          "production": "NONE_NO_GO",
+          "receiptSha256": "450f804af2125fdf963851d102631d02379166082e19bb78fa1798512071b299"
+        },
+        "postFailureAttribution": "Implemented sanitized browser-group/protocol/JUnit-frame extraction with offline tests; new diagnostics NOT_RUNTIME_QUALIFIED; no further session authorized"
       }
     }
   }

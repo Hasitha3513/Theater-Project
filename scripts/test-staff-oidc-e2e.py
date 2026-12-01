@@ -367,7 +367,7 @@ class StaffGuards(unittest.TestCase):
   self.assertIn("assert.equal(item.availability,'PRESENT');assert.equal(item.resolution.status,'PASS');",m.HOSTED_SMOKE_JS)
  def native_staff_good(self):
   import copy
-  u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical'])
+  u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical']);u['hostedQualification']['conditionalStaffSessionsConsumed']=0
   return u
  def test_native_staff_approved_placement_preserves_original_reservation(self):
   u=self.native_staff_good();a=m.native_staff_admission(u);self.assertEqual(a['sessionRequestSha256'],m.HOSTED_REQUEST);self.assertEqual(a['additionalStaffSessions'],0)
@@ -445,4 +445,15 @@ class StaffGuards(unittest.TestCase):
   from types import SimpleNamespace
   for values,target in [({'GH_TOKEN':'PRIVATE'},'/pinned/node'),({'LD_PRELOAD':'PRIVATE'},'/pinned/node'),({'SAFE':'yes'},'/bin/sh')]:
    with patch.object(m.Path,'read_text',return_value='0::/system.slice/cinenest-native-123.service'),patch.object(m.os,'getuid',return_value=1001),patch.object(m.sys,'stdin',SimpleNamespace(buffer=io.BytesIO(json.dumps(values).encode()))),patch.object(m.shutil,'which',side_effect=lambda n:'/pinned/'+n),self.assertRaises(RuntimeError):m.unit_env_exec([target])
+ def test_staff_result_attribution_is_bounded_allowlisted_and_preserves_completed_groups(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp);(p/'browser-results.json').write_text(json.dumps({'status':'FAIL','groups':[{'id':m.GROUPS[0],'status':'PASS'}],'failedGroup':m.GROUPS[1],'operation':'FIRST_HTTPS_NAVIGATION','failureCode':'ERR_CERT_AUTHORITY_INVALID','actualStatus':401,'expectedStatus':200,'protocolStatuses':{'session:401':2,'PRIVATE_TOKEN':7},'secret':'PRIVATE_TOKEN','error':'RAW_PRIVATE'}))
+   with patch.object(m,'ROOT',p):result=m.staff_result_diagnostics(p)
+   self.assertEqual(result['groups'],[{'id':m.GROUPS[0],'status':'PASS'}]);self.assertEqual(result['actualStatus'],401);self.assertEqual(result['protocolStatuses'],{'session:401':2});self.assertNotIn('PRIVATE',json.dumps(result));self.assertNotIn('RAW',json.dumps(result))
+ def test_staff_result_missing_or_malformed_diagnostics_are_unknown_not_pass(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp)
+   with patch.object(m,'ROOT',p):self.assertEqual(m.staff_result_diagnostics(p)['browser'],'UNKNOWN')
+   (p/'browser-results.json').write_text('INVALID PRIVATE')
+   with patch.object(m,'ROOT',p):self.assertEqual(m.staff_result_diagnostics(p)['browser'],'UNKNOWN')
 if __name__=='__main__':unittest.main()

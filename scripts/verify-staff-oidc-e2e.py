@@ -100,6 +100,38 @@ def tls_readiness(evidence,deadline):
     utility.private_json(evidence/'tls-readiness.json',{'status':'FAIL','category':last,'plaintextFallback':False,'sqlExecuted':False})
     raise RuntimeError('PostgreSQL verified TLS readiness timeout; no plaintext fallback')
 
+def staff_result_diagnostics(path):
+    import re,xml.etree.ElementTree as ET
+    summary={'browser':'UNKNOWN','groups':[],'junit':'UNKNOWN','rawTextIncluded':False}
+    ref=path/'browser-results.json'
+    if ref.is_file() and not ref.is_symlink() and ref.stat().st_size<=65536:
+        try:
+            a=json.loads(ref.read_text());summary['browser']=a.get('status') if a.get('status') in ['PASS','FAIL'] else'UNKNOWN'
+            groups=a.get('groups',[])
+            if isinstance(groups,list) and len(groups)<=len(GROUPS):
+                for index,g in enumerate(groups):
+                    if not isinstance(g,dict) or g.get('id')!=GROUPS[index] or g.get('status')!='PASS':break
+                    summary['groups'].append({'id':g['id'],'status':'PASS'})
+            summary['failedGroup']=a.get('failedGroup') if a.get('failedGroup') in GROUPS+['cleanup'] else'UNKNOWN'
+            operations=['STAFF_FRONTEND_START','PRIVATE_TRUST_PREPARATION','SANDBOXED_BROWSER_LAUNCH','FIRST_BROWSER_CONTEXT','FIRST_HTTPS_NAVIGATION','UNAUTHENTICATED_SESSION_REQUEST']
+            summary['operation']=a.get('operation') if a.get('operation') in operations else'UNKNOWN'
+            codes=['ERR_CERT_AUTHORITY_INVALID','ERR_CERT_COMMON_NAME_INVALID','ERR_CONNECTION_REFUSED','ERR_NAME_NOT_RESOLVED','ERR_SSL_PROTOCOL_ERROR','SANDBOX_UNAVAILABLE','NAMESPACE_UNAVAILABLE','BROWSER_LAUNCH_FAILED','UNCLASSIFIED']
+            summary['failureCode']=a.get('failureCode') if a.get('failureCode') in codes else'UNKNOWN'
+            for key in ['actualStatus','expectedStatus']:
+                value=a.get(key);summary[key]=value if type(value)is int and 0<=value<=599 else None
+            summary['protocolStatuses']={k:v for k,v in a.get('protocolStatuses',{}).items() if re.fullmatch(r'(staff-start|staff-callback|session|logout|venue-read):[1-5][0-9]{2}',k) and type(v)is int and 0<=v<=1000}
+        except (ValueError,TypeError,AttributeError):summary['browser']='UNKNOWN'
+    report=ROOT/'backend/target/surefire-reports/TEST-com.cinenest.StaffOidcJourneyIT.xml'
+    if report.is_file() and not report.is_symlink() and report.stat().st_size<=8*1024**2:
+        try:
+            root=ET.parse(report).getroot();summary['junit']={k:int(root.get(k,'0')) for k in ['tests','failures','errors','skipped']}
+            frames=[]
+            for failure in list(root.iter('failure'))+list(root.iter('error')):
+                frames.extend({'method':hit[0],'line':int(hit[1])} for hit in re.findall(r'com\.cinenest\.StaffOidcJourneyIT\.([A-Za-z0-9_]+)\(StaffOidcJourneyIT\.java:([0-9]{1,5})\)',failure.text or '') if hit[0]=='staffBrowserUsesNativeProtocolAndRestrictedDatabase')
+            summary['fixtureFrames']=frames[:4]
+        except (ValueError,ET.ParseError):summary['junit']='UNKNOWN'
+    return summary
+
 def stage_failure_diagnostics(log,code):
     # Fixed categories only: no raw build lines, URLs, environment values or paths.
     text=log.read_text(errors='replace')[-262144:]
@@ -136,7 +168,9 @@ def stage(name,args,cwd,env,evidence,deadline):
         with os.fdopen(os.open(log,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as out:
             result=subprocess.run(command,env=env,input=json.dumps(env).encode(),cwd=cwd,stdout=out,stderr=subprocess.STDOUT,timeout=remaining+10)
         if result.returncode:
-            diagnostics=stage_failure_diagnostics(log,result.returncode);utility.private_json(evidence/(name+'-failure.json'),diagnostics);print(json.dumps({'failedStage':name,'diagnostics':diagnostics}),flush=True)
+            diagnostics=stage_failure_diagnostics(log,result.returncode)
+            if name=='postgres-http-chromium':diagnostics['staffResult']=staff_result_diagnostics(evidence)
+            utility.private_json(evidence/(name+'-failure.json'),diagnostics);print(json.dumps({'failedStage':name,'diagnostics':diagnostics}),flush=True)
             raise RuntimeError(name+' failed; private evidence retained')
     finally:
         subprocess.run((['sudo','-n','systemctl'] if hosted_mode() else ['systemctl','--user'])+['stop',unit],capture_output=True,timeout=15)
@@ -524,7 +558,7 @@ def hosted_cleanup():
             if tools.exists():raise RuntimeError('Native artifacts cleanup incomplete')
         except Exception as e:errors.append(type(e).__name__)
     s['cleanup']='FAIL' if errors else'PASS';s['cleanupErrors']=errors;hosted_save(s)
-    summary={'sourceSha':s['sha'],'runId':s['runId'],'smoke':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':'PASS' if s.get('staffResult')=='PASS'else'FAIL'if s.get('staffConsumed')else'NOT_RUN','cleanup':s['cleanup'],'privateLogsUploaded':False,'production':'NONE_NO_GO'}
+    summary={'staffDiagnostics':staff_result_diagnostics(Path(s['evidence'])) if s.get('evidence') else {'browser':'NOT_RUN'},'sourceSha':s['sha'],'runId':s['runId'],'smoke':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':'PASS' if s.get('staffResult')=='PASS'else'FAIL'if s.get('staffConsumed')else'NOT_RUN','cleanup':s['cleanup'],'privateLogsUploaded':False,'production':'NONE_NO_GO'}
     print(json.dumps(summary))
     target=os.environ.get('GITHUB_STEP_SUMMARY')
     if target:
