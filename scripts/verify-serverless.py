@@ -209,7 +209,7 @@ def sql_execute(packet_path):
     sql_preflight()
     ci=packet.get('kind')=='MANDATORY_CI_SQL_ONLY'
     if not ci:subprocess.run(['systemctl','--user','is-active','default.target'],capture_output=True,check=True,timeout=10)
-    cache=ROOT/'.cache/serverless-sql-qualification-20261201';cache.mkdir(mode=0o700,exist_ok=True)
+    cache=ROOT/'.cache/serverless-sql-qualification-20261201';cache.mkdir(mode=0o700,parents=True,exist_ok=True)
     consume_sql_once(cache,sha) # Preserved even if startup fails; never automatically reset.
     resource=('cinenest-serverless-sql-'+hashlib.sha256((os.environ['GITHUB_RUN_ID']+':'+os.environ['GITHUB_RUN_ATTEMPT']).encode()).hexdigest()[:24]) if ci else packet['resourceName']
     if not __import__('re').fullmatch(r'cinenest-serverless-sql-[a-f0-9]{24}',resource):raise ValueError('Invalid approved resource name')
@@ -240,6 +240,13 @@ def sql_execute(packet_path):
         if not same or time.monotonic()-started>900:raise ValueError('Independent inventory/duration qualification failed')
     return status
 
+def failure_diagnostic(error):
+    result={'boundary':'FAIL','errorType':type(error).__name__}
+    for key in ['errno','returncode']:
+        value=getattr(error,key,None)
+        if type(value) is int:result[key]=value
+    return result
+
 if __name__=='__main__':
     try:
         if len(sys.argv)==2 and sys.argv[1]=='--qualify-mandatory-ci-sql':
@@ -252,5 +259,6 @@ if __name__=='__main__':
         if len(sys.argv)==3 and sys.argv[1]=='--inside-sql':sql_inside(Path(sys.argv[2]));raise SystemExit(0)
         if len(sys.argv)==3 and sys.argv[1]=='--cleanup-sql':sql_cleanup(Path(sys.argv[2]));raise SystemExit(0)
         raise SystemExit(main())
-    except (OSError,ValueError,KeyError,subprocess.SubprocessError):
+    except (OSError,ValueError,KeyError,subprocess.SubprocessError) as error:
+        print(json.dumps(failure_diagnostic(error)),flush=True)
         raise SystemExit('FAIL serverless qualification boundary; no automatic retry or PASS claimed')

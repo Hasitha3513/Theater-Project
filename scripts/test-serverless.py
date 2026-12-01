@@ -110,4 +110,24 @@ class ContainerImageBinding(unittest.TestCase):
                     else:
                         with self.assertRaises(ValueError):runner.owned_info(e)
                     self.assertEqual(client.call_count,2)
+class FreshCheckoutEvidence(unittest.TestCase):
+    def test_absent_cache_parent_and_existing_cache_are_supported(self):
+        for existing in [False,True]:
+            with self.subTest(existing=existing),tempfile.TemporaryDirectory() as d:
+                root=Path(d);request=root/'request.json';request.write_text('{}')
+                if existing:(root/'.cache').mkdir(mode=0o750)
+                class ReservationReached(RuntimeError):pass
+                def consumed(cache,sha):
+                    self.assertTrue(cache.is_dir());self.assertEqual(cache.parent,root/'.cache')
+                    if existing:self.assertEqual((root/'.cache').stat().st_mode&0o777,0o750)
+                    raise ReservationReached()
+                with patch.object(runner,'ROOT',root),patch.object(runner,'verified_sql_packet',return_value={'kind':'MANDATORY_CI_SQL_ONLY'}),patch.object(runner,'sql_preflight'),patch.object(runner.subprocess,'run'),patch.object(runner,'consume_sql_once',side_effect=consumed):
+                    with self.assertRaises(ReservationReached):runner.sql_execute(request)
+class BoundaryDiagnostics(unittest.TestCase):
+    def test_errno_without_private_filename(self):
+        result=runner.failure_diagnostic(FileNotFoundError(2,'SECRET','PRIVATE_PATH'))
+        self.assertEqual(result,{'boundary':'FAIL','errorType':'FileNotFoundError','errno':2});self.assertNotIn('PRIVATE',json.dumps(result))
+    def test_subprocess_status_without_command_or_output(self):
+        result=runner.failure_diagnostic(runner.subprocess.CalledProcessError(7,['SECRET'],output='TOKEN'))
+        self.assertEqual(result,{'boundary':'FAIL','errorType':'CalledProcessError','returncode':7})
 if __name__=='__main__':unittest.main()
