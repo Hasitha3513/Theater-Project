@@ -170,4 +170,6 @@ class StaffGuards(unittest.TestCase):
   subprocess.run([node,'--input-type=module','-e',js],text=True,check=True,capture_output=True)
   self.assertIn("channel:'chromium'",m.HOSTED_SMOKE_JS);self.assertNotIn('chromium_headless_shell-',m.HOSTED_SMOKE_JS);self.assertIn('result.update(json.loads',__import__('inspect').getsource(m.hosted_smoke_inside))
 
+ def test_namespace_probe_preserves_nonroot_identity_and_is_not_sandbox_acceptance(self):
+  self.assertIn("'--map-current-user'",m.HOSTED_SMOKE_JS);self.assertNotIn('--map-root-user',m.HOSTED_SMOKE_JS);self.assertIn("stage='namespace-preflight'",m.HOSTED_SMOKE_JS);self.assertIn('Seccomp_filters',m.HOSTED_SMOKE_JS);self.assertIn('depth(x)>depth(parent)',m.HOSTED_SMOKE_JS);self.assertIn('timeout:3000',m.HOSTED_SMOKE_JS)
 if __name__=='__main__':unittest.main()

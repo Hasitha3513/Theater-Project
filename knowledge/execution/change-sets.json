@@ -12946,11 +12946,11 @@
       "frontend/tests/staff-oidc.test.mjs": "3d66c863530268cdde7b02acf2704ae359ec8a9b7e61e1b1ae4c4f93681e8fd1",
       "frontend/tests/staff-oidc-e2e.mjs": "1a06ac29e96e7bd2dfa7b94a000f5079a021420e9cfc618ab06147d770615ac2",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "33edb7ef03c2e8fa83fc28301d3b294f6619ede9ccf2d5df32525d9381cf4db6",
-      "scripts/test-staff-oidc-e2e.py": "1f66e7725c3c6bf4a161cab7fd83e121c2a0b5c8c2bfcc88fb33b68663d45cfc",
+      "scripts/verify-staff-oidc-e2e.py": "8253eefe4c738e299830cf8238c9f0a77e97113a2f8bbf493170668d3124f2a6",
+      "scripts/test-staff-oidc-e2e.py": "526823ffff63403cff6182e83cec8e291fe51c231079a297440a4b724039f8ea",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "90634e08d005bb0f81e4e64ab334218ae56adf9dd19bda2178d6d2258d2a9d32",
+      "knowledge/PROGRESS.md": "15e6f59db6f834a5bec49c96cb0812e309e87575082933943b910f77e098d8be",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "58c3eb5eae4e05f1b9f0c73cc9ce47b1c087a064548ceb899ae59b462f238fe8",
@@ -13192,7 +13192,7 @@
       "stage": "CORRECTED_SOURCE_OFFLINE_QUALIFIED_PENDING_FRESH_SMOKE",
       "dispatchRunId": 46569057344,
       "offlineChecks": {
-        "runnerSecurityResourceAndPlacement": 31,
+        "runnerSecurityResourceAndPlacement": 32,
         "staffTransport": 11,
         "ciClassification": 8,
         "legacyV42WorkflowGuards": 14,
@@ -13202,7 +13202,7 @@
         "staffBrowserGroups": "NOT_RUN",
         "historicalReplay": "PENDING_HOSTED_BEFORE_MERGE"
       },
-      "candidateRuntimeSourceSha256": "f4d160487d096a2aa7db666aabb8802c8d99a6d47454a5638aff9e4257295df8",
+      "candidateRuntimeSourceSha256": "1ebce2f06cf4f4af559b3392baf3bd707c77d81bbf5cd7f8ab92ebe746952386",
       "runHistory": [
         {
           "runId": 46569057344,
