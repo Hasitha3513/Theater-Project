@@ -12950,7 +12950,7 @@
       "scripts/test-staff-oidc-e2e.py": "bfac061a67bbf485cda898b38a3ca624b73a14ce5d662fccd86e2eec433d68c8",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "ed4015fb7fcdcf0b509cf9ede38f825a5d0840a40e6afef1abcf3b480a0a1e4f",
+      "knowledge/PROGRESS.md": "6891a0ccdc5c8f928fab4fa7df939d67f59167809fb037424911d32bf08c8a43",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "9fada751050397d15fc94838f77b864c3b9b4374065666af2f741d288d74b8e7",
@@ -13189,7 +13189,7 @@
       "workflowChangesApprovedOnlyForOptInStaffMode": true,
       "parentUnusedStaffSessionSha256": "0f982d581c4d1eae4618e1162fffbbedc856d9c3e56ba5d9a11ab2824c814eb8",
       "sameSqlHostedPlacementApproved": true,
-      "stage": "NATIVE_UBUNTU22_APPROVED_PREPARATION",
+      "stage": "NATIVE_UBUNTU22_CONSUMED_PREFLIGHT_ERROR",
       "dispatchRunId": 46577215979,
       "offlineChecks": {
         "runnerSecurityResourceAndPlacement": 46,
@@ -13323,7 +13323,7 @@
         "runner": "ubuntu-22.04",
         "placement": "NATIVE_NONROOT",
         "sessionsAuthorized": 1,
-        "sessionsConsumed": 0,
+        "sessionsConsumed": 1,
         "maximumSecondsIncludingCleanup": 600,
         "cleanupReserveSeconds": 120,
         "staffExecutionAllowed": false,
@@ -13345,7 +13345,40 @@
         "preparationIncludedIn600Seconds": true,
         "preRuntimeBranchPublicationRequested": true,
         "allMandatoryChecksBeforeMerge": true,
-        "recordedAtEpoch": 1796103744.0190635
+        "recordedAtEpoch": 1796103744.0190635,
+        "result": "ERROR_PREFLIGHT_BUDGET_GUARD",
+        "runId": 46585196190,
+        "cleanup": "PASS",
+        "browser": "NOT_RUN",
+        "staff": "NOT_RUN",
+        "secondsIncludingCleanup": 24.531,
+        "receiptSha256": "00ab7514d75ab0d2d1c2c59af1f4a228f60c3963075c8a54918b545904af5a77"
+      },
+      "nativeActualResources": {
+        "uid": 1001,
+        "cpus": 4,
+        "diskFreeBytes": 91833053184,
+        "memAvailableKiB": 14965304,
+        "swapUsedKiB": 0,
+        "cgroupVersion": 2,
+        "kernel": "6.8.0-1073-azure",
+        "apparmor": "Y",
+        "usernsLimit": "63862",
+        "apparmorUsernsRestriction": "0",
+        "securityPolicyChanged": false
+      },
+      "nativeErrorCause": "Remaining active seconds were not clamped to the existing450second child maximum; guard stopped before browser creation",
+      "nativeBudgetCorrection": {
+        "status": "OFFLINE_QUALIFIED_NOT_ADMITTED",
+        "change": "Clamp remaining child active seconds with min450; keep450second guard unchanged",
+        "originalRegression": "FAIL_REPRODUCED",
+        "correctedOfflineTests": 67,
+        "correctedOperationalSha256": {
+          "scripts/verify-staff-oidc-e2e.py": "892fd4d62aace7f80fb2345f42730dc07e88f32577c1dca9b73a3c18c2cf55f9",
+          "scripts/test-staff-oidc-e2e.py": "fc7e95a72d2573b555cbfa06927de07e3f9ab44334d65b736cf672d8629eed03"
+        },
+        "freshRuntimeAuthorization": "NOT_APPROVED",
+        "staffSessionStillUnused": true
       }
     }
   }
