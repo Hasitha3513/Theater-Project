@@ -37159,7 +37159,7 @@
     "id": "CN-STAFF-OIDC-VERTICAL-001",
     "baseline": "898c3eb562c16276e8bac9cd1687b5a3fdee8c0d",
     "status": "READY",
-    "phase": "NATIVE_STAFF_FRESH_COMPLETION_ADMITTED_NOT_RUN",
+    "phase": "NATIVE_STAFF_COMPLETION_FAILED_CONSUMED",
     "orderedPaths": [
       "backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java",
       "backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java",
@@ -37325,7 +37325,7 @@
         }
       ],
       "hostedBrowserSmoke": "PASS_NATIVE_BROWSER_ONLY",
-      "hostedStaff": "FAIL_SESSION_CONSUMED",
+      "hostedStaff": "FAIL_FRESH_SESSION_CONSUMED",
       "nativeStaffLastAttempt": {
         "status": "FAIL",
         "runId": 46601162525,
@@ -37422,11 +37422,11 @@
       "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444",
       "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "c8999d505680d8dd00de9bd90280b046a305638591cc6c66183291f059e6867a",
-      "scripts/test-staff-oidc-e2e.py": "8f74e9f173d7806f610b6d4edf87c9c56bdabe3ef1b0d3b0dd26db11ca32dc64",
+      "scripts/verify-staff-oidc-e2e.py": "e6fa87bac19459a98e4579a7d39bd848802f8ee7fb0292317265ca87d1b8984c",
+      "scripts/test-staff-oidc-e2e.py": "825292f69128123ba241da40319eda14df324045c83b0bd8e00aad8986f69cf6",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "f4076f8e5929aac979bf2a3f0e439528bcae4a50ee1a899283a293abeae611e7",
+      "knowledge/PROGRESS.md": "b071c592aa2fea4e3e39420e28e6bccc289c683b654976ac6e91d3606bd72c1c",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
@@ -38060,8 +38060,8 @@
         "qualifiedBrowserReceiptSha256": "90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c",
         "sourceFilesSha256": {
           ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
-          "scripts/verify-staff-oidc-e2e.py": "c8999d505680d8dd00de9bd90280b046a305638591cc6c66183291f059e6867a",
-          "scripts/test-staff-oidc-e2e.py": "8f74e9f173d7806f610b6d4edf87c9c56bdabe3ef1b0d3b0dd26db11ca32dc64",
+          "scripts/verify-staff-oidc-e2e.py": "e6fa87bac19459a98e4579a7d39bd848802f8ee7fb0292317265ca87d1b8984c",
+          "scripts/test-staff-oidc-e2e.py": "825292f69128123ba241da40319eda14df324045c83b0bd8e00aad8986f69cf6",
           "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
           "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
         },
@@ -38152,7 +38152,7 @@
         "acceptedAtUtc": "2026-12-01T10:54:08.010276+00:00",
         "acceptedAtEpoch": 1796122448.010276,
         "sessionsAuthorized": 1,
-        "sessionsConsumed": 0,
+        "sessionsConsumed": 1,
         "maximumSecondsIncludingCleanup": 900,
         "activeSeconds": 660,
         "cleanupReserveSeconds": 240,
@@ -38186,9 +38186,69 @@
         "offline": {
           "status": "PASS",
           "retainedTests": 89,
-          "freshControls": 4,
-          "total": 93,
-          "runtime": "NOT_RUN"
+          "total": 96,
+          "runtime": "FAIL_CONSUMED"
+        },
+        "executedSourceFilesSha256": {
+          ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
+          "scripts/verify-staff-oidc-e2e.py": "c8999d505680d8dd00de9bd90280b046a305638591cc6c66183291f059e6867a",
+          "scripts/test-staff-oidc-e2e.py": "8f74e9f173d7806f610b6d4edf87c9c56bdabe3ef1b0d3b0dd26db11ca32dc64",
+          "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
+          "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
+        },
+        "runtimeResult": {
+          "status": "FAIL",
+          "runId": 46632492460,
+          "jobId": 142590372782,
+          "sourceSha": "4f459a6a2c7f54d0adac853e7ee66eae629b3215",
+          "requestSha256": "63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393",
+          "url": "https://github.com/Hasitha3513/Theater-Project/actions/runs/46632492460",
+          "offlinePreparation": "PASS",
+          "browserSmoke": "PASS_REUSED_46590179533_NO_NEW_SMOKE",
+          "staff": "FAIL",
+          "diagnostics": {
+            "failedStage": "postgres-http-chromium",
+            "browser": "UNKNOWN",
+            "groups": [],
+            "junit": {
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "fixtureFrames": [
+              {
+                "method": "staffBrowserUsesNativeProtocolAndRestrictedDatabase",
+                "line": 113
+              }
+            ],
+            "browserProcessCodes": [],
+            "browserFrames": [],
+            "actualAssertionValue": "NOT_CAPTURED",
+            "checksAtLine113": [
+              "child.waitFor240seconds must be true",
+              "child.exitValue must be zero"
+            ]
+          },
+          "cleanup": "PASS",
+          "executeStepStartedUtc": "2026-12-01T11:05:36Z",
+          "cleanupStepCompletedUtc": "2026-12-01T11:07:24Z",
+          "reportedExecuteThroughCleanupSeconds": 108,
+          "maximumSecondsIncludingCleanup": 900,
+          "sanitizedFailurePublishedInHostedLog": true,
+          "additionalSessionsAfterFailure": 0,
+          "cloudOperations": 0,
+          "additionalSpending": 0,
+          "productionAuthorization": "NONE",
+          "receiptSha256": "176f8200ed80b6d6715f758f33dc90d57fda0f8598b1d739a6bd0a0a7fbc562a"
+        },
+        "postFailureCorrection": {
+          "status": "IMPLEMENTED_OFFLINE_NOT_RUNTIME_QUALIFIED",
+          "demonstratedConfigurationMismatch": "PrivateTmp=yes with host/tmp evidence/tools but no explicit task-owned BindPaths/BindReadOnlyPaths in Staff command; qualified smoke used RUNNER_TEMP instead",
+          "observedFailureSoleRootCause": "UNKNOWN",
+          "correction": "Keep PrivateTmp; bind only owned evidence writable and owned browser tools readonly; capture unit exit status and numeric/bool JUnit assertion values",
+          "reference": "https://www.freedesktop.org/software/systemd/man/249/systemd.exec.html",
+          "automaticRetry": false
         }
       }
     }

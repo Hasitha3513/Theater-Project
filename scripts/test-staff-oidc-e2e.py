@@ -507,4 +507,21 @@ class StaffGuards(unittest.TestCase):
    p=Path(tmp);(p/'staff-browser.log').write_text('Error [ERR_MODULE_NOT_FOUND] PRIVATE_SECRET /private/path\n at file:///private/repo/frontend/tests/staff-oidc-e2e.mjs:24:16\n')
    with patch.object(m,'ROOT',p):value=m.staff_result_diagnostics(p)
    self.assertEqual(value['browser'],'UNKNOWN');self.assertEqual(value['browserProcessCodes'],['ERR_MODULE_NOT_FOUND']);self.assertEqual(value['browserFrames'],[{'line':24,'column':16}]);self.assertNotIn('PRIVATE',json.dumps(value));self.assertNotIn('/private',json.dumps(value))
+ def test_private_tmp_retained_with_only_owned_evidence_and_readonly_tools_bound(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp);tools=p/'tools';(p/'session-started.json').write_text(json.dumps({'epoch':1000}))
+   with patch.dict(os.environ,{'GITHUB_RUN_ID':'123'}),patch.object(m,'native_staff_artifacts',return_value=(tools,tools/'chrome')),patch.object(m.shutil,'which',return_value='/pinned/node'),patch.object(m.time,'time',return_value=1000):args,_=m.native_staff_browser_args(p,{'runId':'123'},{},p/'browser-home')
+   self.assertIn('--property=PrivateTmp=yes',args);self.assertIn('--property=BindPaths='+str(p),args);self.assertIn('--property=BindReadOnlyPaths='+str(tools),args);self.assertNotIn('--property=BindPaths=/tmp',args);self.assertNotIn('--property=PrivateTmp=no',args);self.assertIn('--property=ProtectSystem=strict',args)
+ def test_numeric_junit_assertion_is_retained_without_private_message(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp);report=p/'backend/target/surefire-reports/TEST-com.cinenest.StaffOidcJourneyIT.xml';report.parent.mkdir(parents=True);report.write_text('<testsuite tests="1" failures="1" errors="0" skipped="0"><testcase><failure message="PRIVATE_SECRET expected: 0 but was: 226">com.cinenest.StaffOidcJourneyIT.staffBrowserUsesNativeProtocolAndRestrictedDatabase(StaffOidcJourneyIT.java:113)</failure></testcase></testsuite>')
+   with patch.object(m,'ROOT',p):result=m.staff_result_diagnostics(p)
+   self.assertEqual(result['junitAssertions'],[{'expected':0,'actual':226}]);self.assertNotIn('PRIVATE',json.dumps(result));self.assertEqual(result['fixtureFrames'][0]['line'],113)
+ def test_browser_unit_nonzero_status_is_retained_before_cleanup(self):
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp)
+   with patch.object(m,'hosted_state',return_value={'runId':'123','sha':'a'*40}),patch.object(m,'native_staff_browser_args',return_value=(['owned-command'],30)),patch.object(m.subprocess,'run',return_value=SimpleNamespace(returncode=226)),patch.object(m,'native_staff_browser_cleanup')as cleanup:
+    self.assertEqual(m.native_staff_browser_child(p,{},p/'browser-home'),226);cleanup.assert_called_once_with(p)
+   with patch.object(m,'ROOT',p):self.assertEqual(m.staff_result_diagnostics(p)['browserUnit'],{'status':'EXITED','exitCode':226})
 if __name__=='__main__':unittest.main()

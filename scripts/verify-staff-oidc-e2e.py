@@ -125,11 +125,20 @@ def staff_result_diagnostics(path):
     if report.is_file() and not report.is_symlink() and report.stat().st_size<=8*1024**2:
         try:
             root=ET.parse(report).getroot();summary['junit']={k:int(root.get(k,'0')) for k in ['tests','failures','errors','skipped']}
-            frames=[]
+            frames=[];assertions=[]
             for failure in list(root.iter('failure'))+list(root.iter('error')):
+                message=failure.get('message','');hit=re.search(r'expected:\s*(true|false|-?[0-9]{1,9}).*?(?:but was|was):\s*(true|false|-?[0-9]{1,9})',message,re.S)
+                if hit:
+                    def value(raw):return raw=='true' if raw in ('true','false') else int(raw)
+                    assertions.append({'expected':value(hit[1]),'actual':value(hit[2])})
                 frames.extend({'method':hit[0],'line':int(hit[1])} for hit in re.findall(r'com\.cinenest\.StaffOidcJourneyIT\.([A-Za-z0-9_]+)\(StaffOidcJourneyIT\.java:([0-9]{1,5})\)',failure.text or '') if hit[0]=='staffBrowserUsesNativeProtocolAndRestrictedDatabase')
-            summary['fixtureFrames']=frames[:4]
+            summary['fixtureFrames']=frames[:4];summary['junitAssertions']=assertions[:4]
         except (ValueError,ET.ParseError):summary['junit']='UNKNOWN'
+    unit_result=path/'native-browser-unit-result.json'
+    if unit_result.is_file() and not unit_result.is_symlink() and unit_result.stat().st_size<=4096:
+        try:
+            a=json.loads(unit_result.read_text());code=a.get('exitCode');summary['browserUnit']={'status':a.get('status') if a.get('status') in ['EXITED','TIMED_OUT'] else'UNKNOWN','exitCode':code if type(code)is int and -128<=code<=255 else None}
+        except (ValueError,TypeError):summary['browserUnit']={'status':'UNKNOWN'}
     browser_log=path/'staff-browser.log'
     if browser_log.is_file() and not browser_log.is_symlink() and browser_log.stat().st_size<=2*1024**2:
         text=browser_log.read_text(errors='replace')[-65536:]
@@ -913,6 +922,9 @@ def native_staff_browser_args(path,s,env,home):
     args=[x.replace('--setenv=PATH=/usr/bin:/bin','--setenv=PATH='+os.environ['PATH']) for x in args]
     args[-3:]=[shutil.which('node'),str(ROOT/'frontend/tests/staff-oidc-e2e.mjs')]
     args.insert(args.index(shutil.which('node')),'--property=ReadOnlyPaths='+str(p)+' '+str(ROOT/'frontend'))
+    # PrivateTmp stays enabled; expose only the already approved owned inputs.
+    args.insert(args.index(shutil.which('node')),'--property=BindPaths='+str(path))
+    args.insert(args.index(shutil.which('node')),'--property=BindReadOnlyPaths='+str(p))
     allowed=['CINENEST_CUSTOMER_CONTROL_KEY','CINENEST_CUSTOMER_CA','CINENEST_CUSTOMER_TLS_CERT','CINENEST_CUSTOMER_TLS_KEY','CINENEST_STAFF_BROWSER_CONFIG','CINENEST_STAFF_OIDC_RUN','PLAYWRIGHT_MODULE_PATH','NODE_EXTRA_CA_CERTS','CINENEST_STAFF_BROWSER_PLACEMENT']
     env.update(PLAYWRIGHT_BROWSERS_PATH=str(p/'browsers'),CINENEST_STAFF_NATIVE_BINARY=str(b),CINENEST_STAFF_NATIVE_UNIT='cinenest-native-'+s['runId'],CINENEST_STAFF_NATIVE_HOME=str(home))
     allowed+=['PLAYWRIGHT_BROWSERS_PATH','CINENEST_STAFF_NATIVE_BINARY','CINENEST_STAFF_NATIVE_UNIT','CINENEST_STAFF_NATIVE_HOME']
@@ -924,7 +936,13 @@ def native_staff_browser_child(path,env,home):
     ref=path/'native-browser-unit.json'
     utility.private_json(ref,{'unit':'cinenest-native-'+s['runId'],'runId':s['runId'],'sha':s['sha']})
     payload={k:v for k,v in env.items() if k in ['CINENEST_CUSTOMER_CONTROL_KEY','CINENEST_CUSTOMER_CA','CINENEST_CUSTOMER_TLS_CERT','CINENEST_CUSTOMER_TLS_KEY','CINENEST_STAFF_BROWSER_CONFIG','CINENEST_STAFF_OIDC_RUN','PLAYWRIGHT_MODULE_PATH','NODE_EXTRA_CA_CERTS','CINENEST_STAFF_BROWSER_PLACEMENT','PLAYWRIGHT_BROWSERS_PATH','CINENEST_STAFF_NATIVE_BINARY','CINENEST_STAFF_NATIVE_UNIT','CINENEST_STAFF_NATIVE_HOME']}
-    try:return subprocess.run(args,env=env,input=json.dumps(payload).encode(),timeout=active+20).returncode
+    try:
+        result=subprocess.run(args,env=env,input=json.dumps(payload).encode(),timeout=active+20)
+        utility.private_json(path/'native-browser-unit-result.json',{'status':'EXITED','exitCode':result.returncode,'runId':s['runId'],'sourceSha':s['sha']})
+        return result.returncode
+    except subprocess.TimeoutExpired:
+        utility.private_json(path/'native-browser-unit-result.json',{'status':'TIMED_OUT','exitCode':None,'runId':s['runId'],'sourceSha':s['sha']})
+        raise RuntimeError('Native Staff browser deadline expired; no retry')
     finally:native_staff_browser_cleanup(path)
 
 def native_staff_browser_cleanup(path):
