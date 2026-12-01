@@ -367,7 +367,7 @@ class StaffGuards(unittest.TestCase):
   self.assertIn("assert.equal(item.availability,'PRESENT');assert.equal(item.resolution.status,'PASS');",m.HOSTED_SMOKE_JS)
  def native_staff_good(self):
   import copy
-  u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical']);u['hostedQualification']['conditionalStaffSessionsConsumed']=0
+  u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical']);u['hostedQualification']['conditionalStaffSessionsConsumed']=0;u['hostedQualification'].pop('nativeStaffCompletion',None)
   return u
  def test_native_staff_approved_placement_preserves_original_reservation(self):
   u=self.native_staff_good();a=m.native_staff_admission(u);self.assertEqual(a['sessionRequestSha256'],m.HOSTED_REQUEST);self.assertEqual(a['additionalStaffSessions'],0)
@@ -482,4 +482,29 @@ class StaffGuards(unittest.TestCase):
    value=json.loads(output.getvalue());self.assertEqual(value['staff'],'FAIL');self.assertEqual(value['runId'],'12345');self.assertEqual(value['sourceSha'],'a'*40);self.assertEqual(value['staffDiagnostics']['failureCode'],'ERR_CERT_AUTHORITY_INVALID');self.assertEqual(value['staffDiagnostics']['actualStatus'],401);self.assertEqual(value['staffDiagnostics']['expectedStatus'],200);self.assertEqual(value['cleanup'],'FAIL'if cleanup_failure else'PASS');self.assertIn('ERR_CERT_AUTHORITY_INVALID',report.read_text());self.assertNotIn('PRIVATE_SECRET',output.getvalue()+report.read_text());return value
  def test_unsuccessful_staff_result_is_published_to_stdout_and_step_summary(self):self.hosted_failure_report_fixture(False)
  def test_result_is_published_even_if_cleanup_raises_without_hiding_cleanup_failure(self):self.hosted_failure_report_fixture(True)
+ def fresh_staff_good(self):
+  import copy
+  u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical']);u['hostedQualification']['nativeStaffCompletion']['sessionsConsumed']=0;return u
+ def test_fresh_authority_is_distinct_and_preserves_consumed_parent(self):
+  u=self.fresh_staff_good();f=m.native_staff_completion(u);self.assertEqual(f['requestSha256'],m.FRESH_STAFF_REQUEST);self.assertNotEqual(m.consumption_path(f['requestSha256']),m.consumption_path(m.HOSTED_REQUEST));self.assertEqual(u['hostedQualification']['conditionalStaffSessionsConsumed'],1)
+ def test_fresh_authority_rejects_missing_consumed_changed_parent_and_limits(self):
+  import copy
+  u=self.fresh_staff_good()
+  for key,value in [('status','REQUESTED_NOT_APPROVED'),('source',''),('requestSha256','0'*64),('parentRequestSha256','0'*64),('sessionsAuthorized',2),('sessionsConsumed',1),('maximumSecondsIncludingCleanup',901),('activeSeconds',661),('cleanupReserveSeconds',239),('preparationMaximumSeconds',1801),('firstLaunchWithinSeconds',86401),('acceptedAtEpoch',0),('previousRunId',0),('previousReceiptSha256','0'*64),('cloudSessions',1),('additionalSpending',1),('productionAuthorization','GO')]:
+   bad=copy.deepcopy(u);bad['hostedQualification']['nativeStaffCompletion'][key]=value
+   with self.subTest(key=key),self.assertRaises(RuntimeError):m.native_staff_completion(bad)
+  for path in ['counter','cleanup','receipt']:
+   bad=copy.deepcopy(u)
+   if path=='counter':bad['hostedQualification']['conditionalStaffSessionsConsumed']=0
+   else:bad['hostedQualification']['nativeStaffPlacement']['runtimeResult']['cleanup'if path=='cleanup'else'receiptSha256']='WRONG'
+   with self.subTest(path=path),self.assertRaises(RuntimeError):m.native_staff_completion(bad)
+ def test_fresh_session_authority_returns_new_marker_never_old_one(self):
+  u=self.fresh_staff_good()
+  with patch.object(m,'native_staff_mode',return_value=True),patch.object(m,'hosted_context'),patch.object(m,'hosted_state',return_value={'smoke':'PASS','staffConsumed':False}):self.assertEqual(m.hosted_session_authority(u),{'requestSha256':m.FRESH_STAFF_REQUEST,'maximumSeconds':900})
+  with patch.object(m,'native_staff_mode',return_value=True),patch.object(m,'hosted_context'),patch.object(m,'hosted_state',return_value={'smoke':'PASS','staffConsumed':True}),self.assertRaises(RuntimeError):m.hosted_session_authority(u)
+ def test_browser_startup_failure_codes_and_source_frames_publish_without_raw_text(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp);(p/'staff-browser.log').write_text('Error [ERR_MODULE_NOT_FOUND] PRIVATE_SECRET /private/path\n at file:///private/repo/frontend/tests/staff-oidc-e2e.mjs:24:16\n')
+   with patch.object(m,'ROOT',p):value=m.staff_result_diagnostics(p)
+   self.assertEqual(value['browser'],'UNKNOWN');self.assertEqual(value['browserProcessCodes'],['ERR_MODULE_NOT_FOUND']);self.assertEqual(value['browserFrames'],[{'line':24,'column':16}]);self.assertNotIn('PRIVATE',json.dumps(value));self.assertNotIn('/private',json.dumps(value))
 if __name__=='__main__':unittest.main()

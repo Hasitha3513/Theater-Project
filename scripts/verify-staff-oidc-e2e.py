@@ -130,6 +130,12 @@ def staff_result_diagnostics(path):
                 frames.extend({'method':hit[0],'line':int(hit[1])} for hit in re.findall(r'com\.cinenest\.StaffOidcJourneyIT\.([A-Za-z0-9_]+)\(StaffOidcJourneyIT\.java:([0-9]{1,5})\)',failure.text or '') if hit[0]=='staffBrowserUsesNativeProtocolAndRestrictedDatabase')
             summary['fixtureFrames']=frames[:4]
         except (ValueError,ET.ParseError):summary['junit']='UNKNOWN'
+    browser_log=path/'staff-browser.log'
+    if browser_log.is_file() and not browser_log.is_symlink() and browser_log.stat().st_size<=2*1024**2:
+        text=browser_log.read_text(errors='replace')[-65536:]
+        codes=['ERR_MODULE_NOT_FOUND','MODULE_NOT_FOUND','ENOENT','EACCES','ENOEXEC','EPERM','ECONNREFUSED','ERR_CERT_AUTHORITY_INVALID','ERR_CERT_COMMON_NAME_INVALID','AssertionError','TypeError','SyntaxError']
+        summary['browserProcessCodes']=[code for code in codes if re.search(r'\b'+code+r'\b',text)]
+        summary['browserFrames']=[{'line':int(line),'column':int(col)} for line,col in re.findall(r'/tests/staff-oidc-e2e\.mjs:([0-9]{1,5}):([0-9]{1,5})',text)][:4]
     return summary
 
 def stage_failure_diagnostics(log,code):
@@ -256,10 +262,10 @@ def hosted_context(env=None,head=None,unit=None):
         or h.get('smokeSessionsAuthorized')!=1 or h.get('conditionalStaffSessionTransferred')!=1
         or h.get('additionalStaffSessions')!=0 or h.get('cloudSessions')!=0 or h.get('additionalSpending')!=0
         or h.get('productionAuthorization')!='NONE' or h.get('sameSqlHostedPlacementApproved') is not True):raise RuntimeError('Hosted exact placement authority missing')
-    if h.get('conditionalStaffSessionsConsumed',0)!=0:raise RuntimeError('Transferred Staff session already consumed')
     if e.get('CINENEST_STAFF_NATIVE')=='true':
         native_staff_admission(u)
         return h
+    if h.get('conditionalStaffSessionsConsumed',0)!=0:raise RuntimeError('Transferred Staff session already consumed')
     if h.get('smokeSessionsConsumed',0)==1:
         c=h.get('smokeCompletion',{})
         if (c.get('status')!='APPROVED' or not c.get('source') or c.get('parentRequestSha256')!=HOSTED_REQUEST
@@ -289,7 +295,8 @@ def hosted_session_authority(unit):
     if not hosted_staff_allowed(unit):raise RuntimeError('Browser-only completion cannot consume reserved Staff session')
     hosted_context(unit=unit);s=hosted_state()
     if s.get('smoke')!='PASS' or s.get('staffConsumed') is not False:raise RuntimeError('Passing smoke and unused transferred Staff session required')
-    return {'requestSha256':HOSTED_REQUEST,'maximumSeconds':900}
+    completion=native_staff_completion(unit) if native_staff_mode() and unit.get('hostedQualification',{}).get('nativeStaffCompletion') else None
+    return {'requestSha256':completion['requestSha256'] if completion else HOSTED_REQUEST,'maximumSeconds':900}
 
 def hosted_resource_gate(minimum_disk=4.5):
     data={line.split(':')[0]:int(line.split()[1]) for line in Path('/proc/meminfo').read_text().splitlines() if len(line.split())>=2}
@@ -459,7 +466,12 @@ def hosted_source():
         if repo.get('private') is not False:raise RuntimeError('Free public repository required')
     with urllib.request.urlopen(request,timeout=20) as response:prior=json.load(response)
     if hosted_duplicate_run(prior.get('workflow_runs',[]),os.environ['GITHUB_SHA'],os.environ['GITHUB_RUN_ID']):raise RuntimeError('Prior dispatch for this exact source exists; no automatic retry')
-    hosted_save({'requestSha256':HOSTED_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':source_admission()['hostedQualification']['nativeStaffPlacement'].get('preparationStartedAtEpoch',time.time()) if native_staff_mode() else time.time(),'smoke':'NOT_RUN','smokeConsumed':False,'staffConsumed':False,'initialImages':{n:hosted_image_present(n) for n in ([utility.IMAGE] if native_staff_mode() else [HOSTED_IMAGE,utility.IMAGE])}})
+    created=time.time();sessionRequest=HOSTED_REQUEST
+    if native_staff_mode() and source_admission()['hostedQualification'].get('nativeStaffCompletion'):
+        fresh=native_staff_completion(source_admission());sessionRequest=fresh['requestSha256']
+        if not 0<=created-fresh['acceptedAtEpoch']<=86400:raise RuntimeError('Fresh prospective launch window expired or not started')
+    elif native_staff_mode():created=source_admission()['hostedQualification']['nativeStaffPlacement'].get('preparationStartedAtEpoch',created)
+    hosted_save({'sessionRequestSha256':sessionRequest,'requestSha256':HOSTED_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':created,'smoke':'NOT_RUN','smokeConsumed':False,'staffConsumed':False,'initialImages':{n:hosted_image_present(n) for n in ([utility.IMAGE] if native_staff_mode() else [HOSTED_IMAGE,utility.IMAGE])}})
     print('PASS exact hosted source/run admission; sandbox/capacity NOT_RUN')
 
 def hosted_smoke_inside():
@@ -558,7 +570,7 @@ def hosted_cleanup():
             if tools.exists():raise RuntimeError('Native artifacts cleanup incomplete')
         except Exception as e:errors.append(type(e).__name__)
     s['cleanup']='FAIL' if errors else'PASS';s['cleanupErrors']=errors;hosted_save(s)
-    summary={'staffDiagnostics':staff_result_diagnostics(Path(s['evidence'])) if s.get('evidence') else {'browser':'NOT_RUN'},'sourceSha':s['sha'],'runId':s['runId'],'smoke':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':'PASS' if s.get('staffResult')=='PASS'else'FAIL'if s.get('staffConsumed')else'NOT_RUN','cleanup':s['cleanup'],'privateLogsUploaded':False,'production':'NONE_NO_GO'}
+    summary={'staffDiagnostics':staff_result_diagnostics(Path(s['evidence'])) if s.get('evidence') else {'browser':'NOT_RUN'},'sourceSha':s['sha'],'runId':s['runId'],'sessionRequestSha256':s.get('sessionRequestSha256',HOSTED_REQUEST),'smoke':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':'PASS' if s.get('staffResult')=='PASS'else'FAIL'if s.get('staffConsumed')else'NOT_RUN','cleanup':s['cleanup'],'privateLogsUploaded':False,'production':'NONE_NO_GO'}
     print(json.dumps(summary))
     target=os.environ.get('GITHUB_STEP_SUMMARY')
     if target:
@@ -823,6 +835,20 @@ def native_supervise():
 
 # Exact Owner-approved transfer of the existing, unused Staff reservation; not a new session.
 NATIVE_STAFF_REQUEST='b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c'
+FRESH_STAFF_REQUEST='63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393'
+def native_staff_completion(unit):
+    h=unit.get('hostedQualification',{});f=h.get('nativeStaffCompletion',{});prior=h.get('nativeStaffPlacement',{}).get('runtimeResult',{})
+    if (h.get('conditionalStaffSessionsConsumed')!=1 or f.get('status')!='APPROVED' or not f.get('source')
+        or f.get('requestSha256')!=FRESH_STAFF_REQUEST or f.get('parentRequestSha256')!=NATIVE_STAFF_REQUEST
+        or f.get('sessionsAuthorized')!=1 or f.get('sessionsConsumed')!=0 or f.get('maximumSecondsIncludingCleanup')!=900
+        or f.get('activeSeconds')!=660 or f.get('cleanupReserveSeconds')!=240 or f.get('preparationMaximumSeconds')!=1800
+        or f.get('firstLaunchWithinSeconds')!=86400 or type(f.get('acceptedAtEpoch')) not in (float,int) or f['acceptedAtEpoch']<=0
+        or f.get('previousRunId')!=46601162525 or f.get('previousReceiptSha256')!='450f804af2125fdf963851d102631d02379166082e19bb78fa1798512071b299'
+        or prior.get('receiptSha256')!=f.get('previousReceiptSha256') or prior.get('status')!='FAIL' or prior.get('cleanup')!='PASS'
+        or f.get('cloudSessions')!=0 or f.get('additionalSpending')!=0 or f.get('productionAuthorization')!='NONE'):
+        raise RuntimeError('Exact unused fresh Staff completion and consumed parent failure required')
+    return f
+
 def native_staff_mode():return os.environ.get('CINENEST_STAFF_NATIVE')=='true'
 
 def native_staff_admission(unit):
@@ -831,10 +857,12 @@ def native_staff_admission(unit):
         or a.get('runner')!='ubuntu-22.04' or a.get('placement')!='NATIVE_NONROOT' or a.get('sessionRequestSha256')!=HOSTED_REQUEST
         or a.get('maximumSecondsIncludingCleanup')!=900 or a.get('activeSeconds')!=660 or a.get('cleanupReserveSeconds')!=240
         or a.get('preparationMaximumSeconds')!=1800 or a.get('additionalStaffSessions')!=0 or a.get('additionalSpending')!=0
-        or a.get('cloudSessions')!=0 or a.get('productionAuthorization')!='NONE' or h.get('conditionalStaffSessionsConsumed')!=0
+        or a.get('cloudSessions')!=0 or a.get('productionAuthorization')!='NONE' or h.get('conditionalStaffSessionsConsumed') not in (0,1)
         or a.get('qualifiedBrowserRunId')!=46590179533 or q.get('status')!='PASS' or q.get('runId')!=46590179533
         or q.get('receiptSha256')!='90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c'):
         raise RuntimeError('Exact qualified native Staff placement and unused original session required')
+    if h.get('nativeStaffCompletion') is not None:native_staff_completion(unit)
+    elif h.get('conditionalStaffSessionsConsumed')!=0:raise RuntimeError('Original Staff session consumed; exact fresh authority required')
     pins=a.get('sourceFilesSha256',{})
     if set(pins)!={'.github/workflows/foundation.yml','scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','frontend/tests/staff-oidc-e2e.mjs','frontend/tests/staff-oidc.test.mjs'} or any(digest(ROOT/n)!=v for n,v in pins.items()):raise RuntimeError('Native Staff source drift')
     return a

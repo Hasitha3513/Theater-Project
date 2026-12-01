@@ -37159,7 +37159,7 @@
     "id": "CN-STAFF-OIDC-VERTICAL-001",
     "baseline": "898c3eb562c16276e8bac9cd1687b5a3fdee8c0d",
     "status": "READY",
-    "phase": "NATIVE_STAFF_RUNTIME_FAILED_SESSION_CONSUMED",
+    "phase": "NATIVE_STAFF_FRESH_COMPLETION_ADMITTED_NOT_RUN",
     "orderedPaths": [
       "backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java",
       "backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java",
@@ -37422,11 +37422,11 @@
       "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444",
       "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "74e74405f5d45ebad174cf36725b1e962e28465bcd32a852fbae793a1abebb28",
-      "scripts/test-staff-oidc-e2e.py": "7aaab89801ced80282d513bafe67ab87e10e56e312e63c11bdd5df103581b7bc",
+      "scripts/verify-staff-oidc-e2e.py": "c8999d505680d8dd00de9bd90280b046a305638591cc6c66183291f059e6867a",
+      "scripts/test-staff-oidc-e2e.py": "8f74e9f173d7806f610b6d4edf87c9c56bdabe3ef1b0d3b0dd26db11ca32dc64",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "853680d45ccf3d1fc87253b88d032b432101b35f0a9aaffb8eb4bca100684bb3",
+      "knowledge/PROGRESS.md": "f4076f8e5929aac979bf2a3f0e439528bcae4a50ee1a899283a293abeae611e7",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
@@ -38060,8 +38060,8 @@
         "qualifiedBrowserReceiptSha256": "90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c",
         "sourceFilesSha256": {
           ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
-          "scripts/verify-staff-oidc-e2e.py": "74e74405f5d45ebad174cf36725b1e962e28465bcd32a852fbae793a1abebb28",
-          "scripts/test-staff-oidc-e2e.py": "7aaab89801ced80282d513bafe67ab87e10e56e312e63c11bdd5df103581b7bc",
+          "scripts/verify-staff-oidc-e2e.py": "c8999d505680d8dd00de9bd90280b046a305638591cc6c66183291f059e6867a",
+          "scripts/test-staff-oidc-e2e.py": "8f74e9f173d7806f610b6d4edf87c9c56bdabe3ef1b0d3b0dd26db11ca32dc64",
           "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
           "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
         },
@@ -38143,6 +38143,52 @@
           "oldAssertion": "UNKNOWN_NO_ARTIFACTS",
           "newRuntime": "NOT_RUN_NOT_AUTHORIZED",
           "realHostedPublication": "NOT_VERIFIED_REQUIRES_FRESH_SESSION"
+        }
+      },
+      "nativeStaffCompletion": {
+        "status": "APPROVED",
+        "source": "Explicit Owner fresh Staff OIDC completion approval in conversation, 2026-12-01",
+        "requestSha256": "63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393",
+        "acceptedAtUtc": "2026-12-01T10:54:08.010276+00:00",
+        "acceptedAtEpoch": 1796122448.010276,
+        "sessionsAuthorized": 1,
+        "sessionsConsumed": 0,
+        "maximumSecondsIncludingCleanup": 900,
+        "activeSeconds": 660,
+        "cleanupReserveSeconds": 240,
+        "preparationMaximumSeconds": 1800,
+        "firstLaunchWithinSeconds": 86400,
+        "parentRequestSha256": "b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c",
+        "previousReceiptSha256": "450f804af2125fdf963851d102631d02379166082e19bb78fa1798512071b299",
+        "previousRunId": 46601162525,
+        "sourcePaths": [
+          "scripts/verify-staff-oidc-e2e.py",
+          "scripts/test-staff-oidc-e2e.py",
+          "knowledge/PROGRESS.md",
+          "knowledge/execution/change-sets.json",
+          "knowledge/execution/status.json",
+          "knowledge/execution/validate_execution.py",
+          "knowledge/manifest.json"
+        ],
+        "baselineSha256": {
+          "scripts/verify-staff-oidc-e2e.py": "74e74405f5d45ebad174cf36725b1e962e28465bcd32a852fbae793a1abebb28",
+          "scripts/test-staff-oidc-e2e.py": "7aaab89801ced80282d513bafe67ab87e10e56e312e63c11bdd5df103581b7bc",
+          "knowledge/PROGRESS.md": "853680d45ccf3d1fc87253b88d032b432101b35f0a9aaffb8eb4bca100684bb3",
+          "knowledge/execution/change-sets.json": "6ae7a9ffb44dd336222bb67ca6342684d272c3685d7430901f3e7b32151180ce",
+          "knowledge/execution/status.json": "a2b996327e87f12fe819343196b0dfe896616f8aa50f2db3e19e4cce8bc4a001",
+          "knowledge/execution/validate_execution.py": "50a55f2cad75b233fcee5dd18a38562e9e22c780871754e203193cd128257f74",
+          "knowledge/manifest.json": "0c4e36f66c571b02a9c9444e2444308db77b7710cb186683adbce4129ace3fb1"
+        },
+        "cloudSessions": 0,
+        "additionalSpending": 0,
+        "productionAuthorization": "NONE",
+        "admission": "READY",
+        "offline": {
+          "status": "PASS",
+          "retainedTests": 89,
+          "freshControls": 4,
+          "total": 93,
+          "runtime": "NOT_RUN"
         }
       }
     }
