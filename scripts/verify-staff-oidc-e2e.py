@@ -731,7 +731,7 @@ def native_smoke():
         home=hosted_nss(path,tls/'ca.crt');js=native_smoke_script()
         (path/'smoke.mjs').write_text(js)
         utility.private_json(path/'smoke-config.json',{'uid':os.getuid(),'runId':s['runId'],'binary':str(binary),'home':str(home),'playwrightModule':str(module),'validCert':str(tls/'smoke.crt'),'validKey':str(tls/'server.key'),'untrustedCert':str(tls/'untrusted.crt'),'untrustedKey':str(tls/'untrusted.key'),'result':str(path/'browser-smoke.json')})
-        active=int(deadline-time.monotonic())
+        active=min(450,int(deadline-time.monotonic()))
         if shutil.disk_usage(ROOT).free<1024**3:raise RuntimeError('Native minimum disk reserve unavailable')
         if active<30:raise RuntimeError('Insufficient native active time; no browser launched')
         args=native_unit_args(path,active);proc=subprocess.run(args,capture_output=True,text=True,timeout=active+20);result['unitExitCode']=proc.returncode;result['unitDiagnostics']={'permissionDenied':any(x in proc.stderr for x in ['Permission denied','Operation not permitted']),'unsupportedProperty':'Unknown assignment' in proc.stderr or 'Unknown key' in proc.stderr,'rawTextIncluded':False}

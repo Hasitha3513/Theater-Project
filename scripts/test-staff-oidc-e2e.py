@@ -349,4 +349,13 @@ class StaffGuards(unittest.TestCase):
   with patch.dict(os.environ,{'GITHUB_RUN_ID':'123'}),patch.object(m.Path,'read_text',read),patch.object(m.os,'getuid',return_value=1001):
    self.assertTrue(m.native_supervisor_admission()['membershipVerified']);values['pids.max']='512'
    with self.assertRaises(RuntimeError):m.native_supervisor_admission()
+ def test_native_fast_preparation_clamps_child_budget_and_reaches_unit_guard(self):
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory() as folder:
+   path=Path(folder);tls=path/'tls';tls.mkdir();state={'createdAtEpoch':1000.,'startedEpoch':1000.,'consumed':False,'runId':'123'}
+   def command(args,**kwargs):
+    self.assertIn('--property=RuntimeMaxSec=450',args);(path/'browser-smoke.json').write_text(json.dumps({'status':'FAIL','stage':'sandbox-launch'}));return SimpleNamespace(returncode=1,stderr='',stdout='')
+   with patch.dict(os.environ,{'GITHUB_RUN_ID':'123'}),patch.object(m,'native_state',return_value=state),patch.object(m,'native_context',return_value={'browserArchive':m.NATIVE_ARCHIVE}),patch.object(m,'native_supervisor_admission',return_value={}),patch.object(m,'native_owned_path',return_value=path),patch.object(m,'native_save'),patch.object(m,'native_resource_gate',return_value={}),patch.object(m.utility,'run',side_effect=lambda args,**kw:'v24.22.0'if args==['node','--version']else''),patch.object(m,'hosted_packages',return_value=path/'tools/node_modules/playwright'),patch.object(m,'native_archive',return_value=path/'browsers/chromium-1234/chrome-linux64/chrome'),patch.object(m,'certificates',return_value=tls),patch.object(m,'hosted_nss',return_value=path/'browser-home'),patch.object(m.shutil,'which',return_value='/pinned/node'),patch.object(m.time,'time',return_value=1000.),patch.object(m.time,'monotonic',return_value=100.),patch.object(m.subprocess,'run',side_effect=command)as call:
+    with self.assertRaisesRegex(RuntimeError,'Native sandbox/CA smoke failed'):m.native_smoke()
+    self.assertEqual(call.call_count,1);self.assertTrue(state['consumed']);self.assertEqual(state['startedEpoch'],1000.)
 if __name__=='__main__':unittest.main()
