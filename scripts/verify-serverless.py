@@ -91,6 +91,7 @@ def sql_inside(evidence):
     if group.name!=owner['name']+'.service' or cpu[0]=='max' or not 0<int(cpu[0])<=2*int(cpu[1]) or (group/'memory.max').read_text().strip()!=str(3*1024**3) or (group/'memory.swap.max').read_text().strip()!='0' or int((group/'pids.max').read_text())>512:raise ValueError('Exact bounded user unit required')
     env={k:os.environ[k] for k in ['PATH','HOME','JAVA_HOME','LANG'] if k in os.environ}
     env.update(DOCKER_HOST='unix:///var/run/docker.sock',POSTGRES_PASSWORD=secrets.token_hex(24),CINENEST_CUSTOMER_TLS_PASSWORD=secrets.token_hex(24))
+    stage='PRIVATE_PKI'
     try:
         # Reuse the already qualified strict CA helper without launching its browser/runtime entrypoint.
         helper=runpy.run_path(str(ROOT/'scripts/verify-staff-oidc-e2e.py'),run_name='serverless_qualified_pki')
@@ -99,12 +100,16 @@ def sql_inside(evidence):
         if result.returncode==0:raise ValueError('Invalid hostname accepted')
         entry="mkdir -p /tmp/cinenest-tls && cp /run/input-tls/ca.crt /run/input-tls/server.crt /run/input-tls/server.key /tmp/cinenest-tls/ && chown -R postgres:postgres /tmp/cinenest-tls && chmod 600 /tmp/cinenest-tls/server.key && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/cinenest-tls/server.crt -c ssl_key_file=/tmp/cinenest-tls/server.key -c ssl_ca_file=/tmp/cinenest-tls/ca.crt"
         args=['docker','run','--pull=never','--detach','--rm','--name',owner['name'],'--label',SQL_LABEL+'='+owner['nonce'],'--cpus=1','--memory=1g','--memory-swap=1g','--pids-limit=128','--shm-size=16m','--tmpfs','/var/lib/postgresql:rw,size=496m','--tmpfs','/tmp:rw,size=32m','--mount','type=bind,source='+str(tls)+',target=/run/input-tls,readonly','--publish','127.0.0.1::5432','--env','POSTGRES_DB=cinenest_serverless_qualification','--env','POSTGRES_USER=fixture_owner','--env','POSTGRES_PASSWORD','--entrypoint','sh',SQL_IMAGE,'-ec',entry]
+        stage='DATABASE_CONTAINER_LAUNCH'
         subprocess.run(args,env=env,capture_output=True,timeout=30,check=True)
+        stage='CONTAINER_IDENTITY_AND_LIMITS'
         row=owned_info(evidence);host=row['HostConfig'];ports=row['NetworkSettings']['Ports']['5432/tcp']
         if row['Image']!=pinned_image_id() or host['Privileged'] or host.get('CapAdd') or host['Memory']!=1024**3 or host['MemorySwap']!=1024**3 or host['NanoCpus']!=10**9 or host['PidsLimit']!=128 or len(ports)!=1 or ports[0]['HostIp']!='127.0.0.1':raise ValueError('Database isolation or limits drift')
+        stage='DATABASE_PROCESS_IDENTITY'
         uid=docker(['exec',owner['name'],'sh','-c',"awk '/^Uid:/{print $2}' /proc/1/status"])
         if not uid.isdigit() or int(uid)==0:raise ValueError('Database process must be non-root')
         private_write(evidence/'container.json',{'id':row['Id'],'name':owner['name'],'image':row['Image'],'port':ports[0]['HostPort']})
+        stage='DATABASE_TLS_READINESS'
         port=int(ports[0]['HostPort']);trust=ssl.create_default_context(cafile=str(tls/'ca.crt'));trust.minimum_version=ssl.TLSVersion.TLSv1_2
         for _ in range(80):
             try:
@@ -115,6 +120,7 @@ def sql_inside(evidence):
                 break
             except OSError:time.sleep(.25)
         else:raise ValueError('Strict database TLS unavailable')
+        stage='DATABASE_TLS_NEGATIVE_CONTROLS'
         for context,hostname in [(trust,'invalid.example'),(ssl.create_default_context(),'localhost')]:
             try:
                 with socket.create_connection(('127.0.0.1',port),timeout=2) as plain:
@@ -125,11 +131,14 @@ def sql_inside(evidence):
             raise ValueError('Invalid certificate or hostname accepted')
         private_write(evidence/'tls-result.json',{'strictCA':True,'hostname':'localhost','protocol':protocol,'invalidHostnameRejected':True,'invalidCertificateRejected':True,'browser':'NOT_RUN'})
         env.update(CINENEST_SERVERLESS_SQL_SESSION='APPROVED_DISPOSABLE_ONLY',CINENEST_SERVERLESS_FIXTURE_URL='jdbc:postgresql://127.0.0.1:'+str(port)+'/cinenest_serverless_qualification?sslmode=verify-full&sslrootcert='+str(tls/'ca.crt'),CINENEST_SERVERLESS_FIXTURE_PASSWORD=env['POSTGRES_PASSWORD'],MAVEN_OPTS='-Xmx256m -XX:ActiveProcessorCount=1')
+        stage='OFFLINE_TEST_AGENT'
         agent=Path.home()/'.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar'
         if not agent.is_file():raise ValueError('Qualified cached Mockito agent missing')
+        stage='OFFLINE_MAVEN_TESTS'
         report_started=time.time()
         with (evidence/'maven.log').open('wb') as log:
             result=subprocess.run(['./mvnw','-B','-o','-DargLine=-Xmx1536m -XX:ActiveProcessorCount=2 -javaagent:'+str(agent),'-Dtest=ServerlessDeferredWorkIT','test'],cwd=ROOT/'backend',env=env,stdout=log,stderr=subprocess.STDOUT,timeout=max(1,min(480,600-int(time.monotonic()-started))))
+        stage='JUNIT_RESULT'
         import xml.etree.ElementTree as ET
         report=ROOT/'backend/target/surefire-reports/TEST-com.cinenest.booking.internal.ServerlessDeferredWorkIT.xml'
         actual={'status':'MISSING_OR_INVALID_REPORT'}
@@ -147,6 +156,9 @@ def sql_inside(evidence):
         success=result.returncode==0 and actual=={'tests':verified_sql_packet(packet_raw)['testsExpected'],'failures':0,'errors':0,'skipped':0}
         private_write(evidence/'result.json',{'status':'PASS' if success else 'FAIL','exitCode':result.returncode,'junit':actual,'failedAssertions':failures,'runtime':'DISPOSABLE_POSTGRESQL_ONLY','provider':'NOT_RUN','production':'NO_GO'})
         if not success:raise ValueError('Disposable SQL qualification failed; sanitized result retained')
+    except (OSError,ValueError,KeyError,subprocess.SubprocessError) as error:
+        print(json.dumps({'sqlStage':stage,**failure_diagnostic(error)}),flush=True)
+        raise
     finally:sql_cleanup(evidence)
 
 def verified_sql_packet(raw):
@@ -240,8 +252,11 @@ def sql_execute(packet_path):
         if not same or time.monotonic()-started>900:raise ValueError('Independent inventory/duration qualification failed')
     return status
 
+SAFE_BOUNDARY_REASONS = {'Ambiguous owned resource': 'CHECK_001', 'Ambiguous pinned image': 'CHECK_002', 'Approved standard hosted CI placement required': 'CHECK_003', 'Container identity drift': 'CHECK_004', 'Database isolation or limits drift': 'CHECK_005', 'Database process must be non-root': 'CHECK_006', 'Disposable SQL qualification failed; sanitized result retained': 'CHECK_007', 'Exact Owner SQL/runtime approval missing': 'CHECK_008', 'Exact bounded user unit required': 'CHECK_009', 'Exact mandatory CI SQL approval missing': 'CHECK_010', 'Incomplete qualified helper manifest': 'CHECK_011', 'Incomplete runtime source manifest': 'CHECK_012', 'Independent inventory/duration qualification failed': 'CHECK_013', 'Insufficient reserved memory': 'CHECK_014', 'Invalid approved resource name': 'CHECK_015', 'Invalid certificate or hostname accepted': 'CHECK_016', 'Invalid exact request': 'CHECK_017', 'Invalid hostname accepted': 'CHECK_018', 'Invalid owned resource name': 'CHECK_019', 'One-use runtime reservation missing': 'CHECK_020', 'Owned container removal unverified': 'CHECK_021', 'Owned user unit removal unverified': 'CHECK_022', 'Pinned cached database image missing': 'CHECK_023', 'Pinned manifest/platform identity unavailable': 'CHECK_024', 'Preflight refused': 'CHECK_025', 'Qualified cached Mockito agent missing': 'CHECK_026', 'Qualified helper drift': 'CHECK_027', 'Refusing linked TLS cleanup': 'CHECK_028', 'Refusing linked cleanup': 'CHECK_029', 'Refusing unrelated cleanup': 'CHECK_030', 'Resource ownership drift': 'CHECK_031', 'Runtime scope drift': 'CHECK_032', 'Runtime source drift': 'CHECK_033', 'SQL-only one GiB disk floor not met; browser floor remains unchanged': 'CHECK_034', 'Secret cleanup unverified': 'CHECK_035', 'Stale report': 'CHECK_036', 'Strict database TLS unavailable': 'CHECK_037', 'TLS protocol unavailable': 'CHECK_038', 'Unadmitted runtime source': 'CHECK_039', 'Unexpected TLS cleanup content': 'CHECK_040'}
 def failure_diagnostic(error):
     result={'boundary':'FAIL','errorType':type(error).__name__}
+    if type(error) is ValueError and len(error.args)==1 and type(error.args[0]) is str and error.args[0] in SAFE_BOUNDARY_REASONS:
+        result['checkCode']=SAFE_BOUNDARY_REASONS[error.args[0]]
     for key in ['errno','returncode']:
         value=getattr(error,key,None)
         if type(value) is int:result[key]=value

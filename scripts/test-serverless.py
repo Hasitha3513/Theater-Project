@@ -130,4 +130,13 @@ class BoundaryDiagnostics(unittest.TestCase):
     def test_subprocess_status_without_command_or_output(self):
         result=runner.failure_diagnostic(runner.subprocess.CalledProcessError(7,['SECRET'],output='TOKEN'))
         self.assertEqual(result,{'boundary':'FAIL','errorType':'CalledProcessError','returncode':7})
+class FixedFailureCodes(unittest.TestCase):
+    def test_known_check_maps_to_fixed_code_without_raw_message(self):
+        reason='Database process must be non-root';result=runner.failure_diagnostic(ValueError(reason))
+        self.assertEqual(result['checkCode'],runner.SAFE_BOUNDARY_REASONS[reason]);self.assertNotIn(reason,json.dumps(result))
+    def test_unknown_value_is_not_logged(self):
+        self.assertEqual(runner.failure_diagnostic(ValueError('SECRET_SENTINEL')),{'boundary':'FAIL','errorType':'ValueError'})
+    def test_subprocess_stderr_and_stage_value_are_not_inferred(self):
+        result=runner.failure_diagnostic(runner.subprocess.CalledProcessError(3,['PRIVATE_COMMAND'],stderr='TOKEN'))
+        self.assertEqual(result,{'boundary':'FAIL','errorType':'CalledProcessError','returncode':3})
 if __name__=='__main__':unittest.main()
