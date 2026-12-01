@@ -41,6 +41,15 @@ def docker(args,timeout=20):
     import os
     env={'PATH':os.environ['PATH'],'DOCKER_HOST':'unix:///var/run/docker.sock'}
     return subprocess.run(['docker',*args],env=env,text=True,capture_output=True,timeout=timeout,check=True).stdout.strip()
+def pinned_image_id():
+    # Registry manifest digests and Engine configuration IDs are distinct identifiers.
+    rows=json.loads(docker(['image','inspect',SQL_IMAGE]))
+    if not isinstance(rows,list) or len(rows)!=1:raise ValueError('Ambiguous pinned image')
+    row=rows[0];digest=SQL_IMAGE.split('@')[1]
+    references={repo+'@'+digest for repo in ['postgres','docker.io/library/postgres','index.docker.io/library/postgres']}
+    if not references.intersection(row.get('RepoDigests',[])) or row.get('Os')!='linux' or row.get('Architecture')!='amd64' or not __import__('re').fullmatch(r'sha256:[a-f0-9]{64}',row.get('Id','')):raise ValueError('Pinned manifest/platform identity unavailable')
+    return row['Id']
+
 def owned_info(evidence,timeout=20):
     owner=json.loads((evidence/'ownership.json').read_text())
     if not __import__('re').fullmatch(r'cinenest-serverless-sql-[a-f0-9]{24}',owner['name']) or owner['name']!=evidence.name or owner['name']!='cinenest-serverless-sql-'+owner['nonce']:raise ValueError('Invalid owned resource name')
@@ -49,7 +58,7 @@ def owned_info(evidence,timeout=20):
     rows=json.loads(docker(['container','inspect',owner['name']],timeout=timeout))
     if len(rows)!=1:raise ValueError('Ambiguous owned resource')
     row=rows[0]
-    if row['Image']!=SQL_IMAGE.split('@')[1] or row['Name']!='/'+owner['name'] or row['Config'].get('Labels',{}).get(SQL_LABEL)!=owner['nonce']:raise ValueError('Resource ownership drift')
+    if row['Image']!=pinned_image_id() or row['Config'].get('Image')!=SQL_IMAGE or row['Name']!='/'+owner['name'] or row['Config'].get('Labels',{}).get(SQL_LABEL)!=owner['nonce']:raise ValueError('Resource ownership drift')
     receipt=evidence/'container.json'
     if receipt.exists() and json.loads(receipt.read_text())['id']!=row['Id']:raise ValueError('Container identity drift')
     return row
@@ -92,7 +101,7 @@ def sql_inside(evidence):
         args=['docker','run','--pull=never','--detach','--rm','--name',owner['name'],'--label',SQL_LABEL+'='+owner['nonce'],'--cpus=1','--memory=1g','--memory-swap=1g','--pids-limit=128','--shm-size=16m','--tmpfs','/var/lib/postgresql:rw,size=496m','--tmpfs','/tmp:rw,size=32m','--mount','type=bind,source='+str(tls)+',target=/run/input-tls,readonly','--publish','127.0.0.1::5432','--env','POSTGRES_DB=cinenest_serverless_qualification','--env','POSTGRES_USER=fixture_owner','--env','POSTGRES_PASSWORD','--entrypoint','sh',SQL_IMAGE,'-ec',entry]
         subprocess.run(args,env=env,capture_output=True,timeout=30,check=True)
         row=owned_info(evidence);host=row['HostConfig'];ports=row['NetworkSettings']['Ports']['5432/tcp']
-        if row['Image']!=SQL_IMAGE.split('@')[1] or host['Privileged'] or host.get('CapAdd') or host['Memory']!=1024**3 or host['MemorySwap']!=1024**3 or host['NanoCpus']!=10**9 or host['PidsLimit']!=128 or len(ports)!=1 or ports[0]['HostIp']!='127.0.0.1':raise ValueError('Database isolation or limits drift')
+        if row['Image']!=pinned_image_id() or host['Privileged'] or host.get('CapAdd') or host['Memory']!=1024**3 or host['MemorySwap']!=1024**3 or host['NanoCpus']!=10**9 or host['PidsLimit']!=128 or len(ports)!=1 or ports[0]['HostIp']!='127.0.0.1':raise ValueError('Database isolation or limits drift')
         uid=docker(['exec',owner['name'],'sh','-c',"awk '/^Uid:/{print $2}' /proc/1/status"])
         if not uid.isdigit() or int(uid)==0:raise ValueError('Database process must be non-root')
         private_write(evidence/'container.json',{'id':row['Id'],'name':owner['name'],'image':row['Image'],'port':ports[0]['HostPort']})
@@ -183,7 +192,7 @@ def sql_preflight():
         print(json.dumps({'preflight':stage,'availableBytes':available,'minimumBytes':5*1024**3}),flush=True)
         if available<5*1024**3:raise ValueError('Insufficient reserved memory')
         stage='PINNED_IMAGE_IDENTITY'
-        matched=docker(['image','inspect',SQL_IMAGE,'--format','{{.Id}}'])==SQL_IMAGE.split('@')[1]
+        matched=bool(pinned_image_id())
         print(json.dumps({'preflight':stage,'expectedIdentityMatched':matched}),flush=True)
         if not matched:raise ValueError('Pinned cached database image missing')
     except (OSError,ValueError,StopIteration,subprocess.SubprocessError) as error:

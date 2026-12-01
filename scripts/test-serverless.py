@@ -52,7 +52,7 @@ class PreflightDiagnostics(unittest.TestCase):
     def preflight(self,free=2*1024**3,memory='MemAvailable: 6291456 kB',image=None):
         import io,contextlib
         output=io.StringIO()
-        with patch('shutil.disk_usage',return_value=type('Disk',(),{'free':free})()),patch.object(Path,'read_text',return_value=memory),patch.object(runner,'docker',return_value=image or runner.SQL_IMAGE.split('@')[1]) as client,contextlib.redirect_stdout(output):
+        with patch('shutil.disk_usage',return_value=type('Disk',(),{'free':free})()),patch.object(Path,'read_text',return_value=memory),patch.object(runner,'pinned_image_id',return_value='sha256:'+'1'*64,side_effect=ValueError('mismatch') if image else None) as client,contextlib.redirect_stdout(output):
             try:runner.sql_preflight();failed=False
             except ValueError:failed=True
         return failed,[json.loads(line) for line in output.getvalue().splitlines()],client
@@ -63,7 +63,7 @@ class PreflightDiagnostics(unittest.TestCase):
     def test_low_memory_stops_before_image(self):
         failed,rows,client=self.preflight(memory='MemAvailable: 1 kB');self.assertTrue(failed);self.assertEqual(rows[-1]['preflightFailure'],'MEMORY_CAPACITY');client.assert_not_called()
     def test_image_mismatch_is_not_guessed(self):
-        failed,rows,_=self.preflight(image='sha256:other');self.assertTrue(failed);self.assertFalse(rows[-2]['expectedIdentityMatched']);self.assertEqual(rows[-1]['preflightFailure'],'PINNED_IMAGE_IDENTITY')
+        failed,rows,_=self.preflight(image='sha256:other');self.assertTrue(failed);self.assertEqual(rows[-1]['errorType'],'ValueError');self.assertEqual(rows[-1]['preflightFailure'],'PINNED_IMAGE_IDENTITY')
     def test_incomplete_memory_is_not_pass(self):
         failed,rows,_=self.preflight(memory='unknown');self.assertTrue(failed);self.assertEqual(rows[-1]['errorType'],'StopIteration')
     def test_raw_error_never_logged(self):
@@ -72,4 +72,42 @@ class PreflightDiagnostics(unittest.TestCase):
         with patch('shutil.disk_usage',side_effect=OSError('SECRET_SENTINEL')),contextlib.redirect_stdout(output):
             with self.assertRaises(ValueError):runner.sql_preflight()
         self.assertNotIn('SECRET_SENTINEL',output.getvalue());self.assertIn('DISK_CAPACITY',output.getvalue())
+class ImageIdentity(unittest.TestCase):
+    def row(self):return {'Id':'sha256:'+'1'*64,'Os':'linux','Architecture':'amd64','RepoDigests':['postgres@'+runner.SQL_IMAGE.split('@')[1]]}
+    def inspect(self,row):
+        with patch.object(runner,'docker',return_value=json.dumps([row])):return runner.pinned_image_id()
+    def test_config_id_may_differ_from_manifest(self):self.assertEqual(self.inspect(self.row()),'sha256:'+'1'*64)
+    def test_index_style_id_also_supported(self):
+        row=self.row();row['Id']=runner.SQL_IMAGE.split('@')[1];self.assertEqual(self.inspect(row),row['Id'])
+    def test_wrong_manifest_denied(self):
+        row=self.row();row['RepoDigests']=['postgres@sha256:'+'2'*64]
+        with self.assertRaises(ValueError):self.inspect(row)
+    def test_wrong_repository_denied(self):
+        row=self.row();row['RepoDigests']=['unrelated@'+runner.SQL_IMAGE.split('@')[1]]
+        with self.assertRaises(ValueError):self.inspect(row)
+    def test_wrong_platform_denied(self):
+        for key,value in [('Os','windows'),('Architecture','arm64'),('Id','not-a-digest')]:
+            row=self.row();row[key]=value
+            with self.assertRaises(ValueError):self.inspect(row)
+    def test_unpinned_metadata_denied(self):
+        row=self.row();row.pop('RepoDigests')
+        with self.assertRaises(ValueError):self.inspect(row)
+class ContainerImageBinding(unittest.TestCase):
+    def test_container_must_match_pinned_config_reference_label_and_receipt(self):
+        with tempfile.TemporaryDirectory() as d:
+            e=Path(d)/('cinenest-serverless-sql-'+'a'*24);e.mkdir();(e/'ownership.json').write_text(json.dumps({'name':e.name,'nonce':'a'*24}))
+            row={'Id':'owned-id','Image':'sha256:'+'1'*64,'Name':'/'+e.name,'Config':{'Image':runner.SQL_IMAGE,'Labels':{runner.SQL_LABEL:'a'*24}}}
+            for field,value in [('Image','sha256:'+'2'*64),('reference','postgres:18.6'),('label','b'*24),('receipt','different-id'),('valid',None)]:
+                import copy
+                r=copy.deepcopy(row);receipt=e/'container.json'
+                if receipt.exists():receipt.unlink()
+                if field=='Image':r['Image']=value
+                if field=='reference':r['Config']['Image']=value
+                if field=='label':r['Config']['Labels'][runner.SQL_LABEL]=value
+                if field=='receipt':receipt.write_text(json.dumps({'id':value}))
+                with self.subTest(field=field),patch.object(runner,'pinned_image_id',return_value=row['Image']),patch.object(runner,'docker',side_effect=['owned-id',json.dumps([r])]) as client:
+                    if field=='valid':self.assertEqual(runner.owned_info(e),row)
+                    else:
+                        with self.assertRaises(ValueError):runner.owned_info(e)
+                    self.assertEqual(client.call_count,2)
 if __name__=='__main__':unittest.main()
