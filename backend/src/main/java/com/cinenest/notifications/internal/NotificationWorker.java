@@ -4,6 +4,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 /** No network transport. Dispatch occurs after the source transaction; durable operation/fence survives restart. */
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("!${cinenest.deferred.enabled:false}")
 @ConditionalOnProperty(name="cinenest.notifications.worker-enabled",havingValue="true")
 class NotificationWorker {
  private final NotificationCapture capture;private final NotificationService service;private final NotificationRepository repo;

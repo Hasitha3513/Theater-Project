@@ -14,6 +14,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 class InventoryService implements com.cinenest.booking.QuotationHolds {
+
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private BookingDeferredWork wakeups;
     private final InventoryRepository repository;
     private final InventoryConstraints rooms;
     private final ScopedAuthorization identity;
@@ -164,6 +166,7 @@ class InventoryService implements com.cinenest.booking.QuotationHolds {
             }
             if(customerProof!=null){var current=identity.customerProof(actor,true).orElseThrow(InventoryService::denied);if(current.epoch()!=customerProof.epoch()||current.accountRevision()!=customerProof.accountRevision())throw denied();}
             repository.create(hold,policy);
+            if(wakeups!=null)wakeups.schedule(venue,expiry);
             if(customerProof!=null)repository.customerProvenance(hold.id(),customerProof);
             if (proof != null) {
                 repository.provenance(hold.id(), proof);

@@ -1,0 +1,26 @@
+{
+  "status": "OFFLINE_TEMPLATE_NOT_DEPLOYABLE",
+  "location": "us-east1",
+  "queue": "__APPROVED_QUEUE_NAME__",
+  "rateLimits": {
+    "maxConcurrentDispatches": 2,
+    "maxDispatchesPerSecond": 2
+  },
+  "retryConfig": {
+    "maxAttempts": 5,
+    "maxRetryDuration": "900s",
+    "minBackoff": "5s",
+    "maxBackoff": "60s",
+    "maxDoublings": 3
+  },
+  "target": {
+    "uri": "__APPROVED_FIXED_HTTPS_HANDLER__",
+    "oidcToken": {
+      "serviceAccountEmail": "__APPROVED_TASK_INVOKER__",
+      "audience": "__APPROVED_EXACT_AUDIENCE__"
+    }
+  },
+  "payload": "opaque intent UUID only; no user/credential/payment/certificate payload",
+  "deadLetter": "Module-owned durable terminal/quarantine record; CloudTasks nativeDLQ not assumed",
+  "productionAuthorization": "NONE"
+}

@@ -35,6 +35,7 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
 @ConditionalOnProperty(name = "cinenest.identity.enabled", havingValue = "true")
 @EnableJdbcHttpSession(tableName = "cinenest_identity.http_session")
 class IdentitySecurity {
+    @Value("${cinenest.deferred.enabled:false}") private boolean deferredWork;
     @Bean
     static org.springframework.beans.factory.config.BeanPostProcessor credentialEpochInfrastructure(
             org.springframework.beans.factory.ObjectProvider<org.springframework.transaction.PlatformTransactionManager> managers,
@@ -47,7 +48,8 @@ class IdentitySecurity {
     SessionRepositoryCustomizer<JdbcIndexedSessionRepository> sessionPolicy(
             @Value("${cinenest.identity.session-timeout-seconds:0}") int seconds) {
         if (seconds <= 0) throw new IllegalStateException("An explicit positive identity session expiry is required");
-        return repository -> repository.setDefaultMaxInactiveInterval(Duration.ofSeconds(seconds));
+        return repository -> {repository.setDefaultMaxInactiveInterval(Duration.ofSeconds(seconds));
+            if(deferredWork)repository.setCleanupCron("-");};
     }
 
     @Bean
