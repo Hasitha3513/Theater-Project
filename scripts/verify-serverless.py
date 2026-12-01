@@ -77,7 +77,20 @@ def sql_cleanup(evidence):
         if {p.name for p in tls.iterdir()}-{'ca.key','ca.crt','ca.srl','server.key','server.csr','extensions','server.crt','server.p12'}:raise ValueError('Unexpected TLS cleanup content')
         shutil.rmtree(tls)
     if tls.exists():raise ValueError('Secret cleanup unverified')
-    private_write(evidence/'cleanup.json',{'ownedContainer':'ABSENT','privateTls':'REMOVED','cachedImage':'PRESERVED','status':'PASS'})
+    cleanup={'ownedContainer':'ABSENT','privateTls':'REMOVED','cachedImage':'PRESERVED','status':'PASS'}
+    private_write(evidence/'cleanup.json',cleanup)
+    print(json.dumps({'sqlCleanup':cleanup}),flush=True)
+
+def maven_failure_codes(text):
+    # Emit fixed categories only, never artifact URLs, log lines or exception messages.
+    checks={'OFFLINE_ARTIFACT_MISSING':['has not been downloaded from it before','Cannot access central','in offline mode'],
+            'PLUGIN_RESOLUTION':['PluginResolutionException','No plugin found for prefix'],
+            'DEPENDENCY_RESOLUTION':['DependencyResolutionException','Could not resolve dependencies'],
+            'NO_MATCHING_TESTS':['No tests matching pattern'],
+            'TEST_ASSERTION_FAILURE':['There are test failures'],
+            'MAVEN_WRAPPER_DOWNLOAD':['Failed to fetch'],
+            'FORK_FAILURE':['SurefireBooterForkException','Error occurred in starting fork']}
+    return sorted(code for code,markers in checks.items() if any(marker in text for marker in markers)) or ['UNKNOWN']
 
 def sql_inside(evidence):
     import os,secrets,time,socket,ssl,struct,runpy
@@ -154,7 +167,9 @@ def sql_inside(evidence):
                     raw=failure.get('message','')+' '+(failure.text or '')
                     failures.append({'test':case.get('name','UNKNOWN')[:120],'type':failure.get('type','UNKNOWN')[:120],'sourceLines':re.findall(r'ServerlessDeferredWorkIT.java:[0-9]+',raw)[:4],'sqlStates':re.findall(r'(?:SQLState|SQLSTATE)[:= ]+([0-9A-Z]{5})',raw)[:4],'numericExpectedActual':re.findall(r'(?:expected|but was|actual)[: ]+<?(-?[0-9]+)>?',raw)[:4]})
         success=result.returncode==0 and actual=={'tests':verified_sql_packet(packet_raw)['testsExpected'],'failures':0,'errors':0,'skipped':0}
-        private_write(evidence/'result.json',{'status':'PASS' if success else 'FAIL','exitCode':result.returncode,'junit':actual,'failedAssertions':failures,'runtime':'DISPOSABLE_POSTGRESQL_ONLY','provider':'NOT_RUN','production':'NO_GO'})
+        summary={'status':'PASS' if success else 'FAIL','exitCode':result.returncode,'junit':actual,'failedAssertions':failures,'mavenFailureCodes':[] if success else maven_failure_codes((evidence/'maven.log').read_text(errors='replace')),'runtime':'DISPOSABLE_POSTGRESQL_ONLY','provider':'NOT_RUN','production':'NO_GO'}
+        private_write(evidence/'result.json',summary)
+        print(json.dumps({'sqlQualification':summary}),flush=True)
         if not success:raise ValueError('Disposable SQL qualification failed; sanitized result retained')
     except (OSError,ValueError,KeyError,subprocess.SubprocessError) as error:
         print(json.dumps({'sqlStage':stage,**failure_diagnostic(error)}),flush=True)
@@ -248,7 +263,7 @@ def sql_execute(packet_path):
         after=docker(['container','ls','--all','--quiet','--no-trunc'],timeout=5).splitlines();same=set(before)==set(after)
         private_write(evidence/'inventory-after.json',after)
         private_write(evidence/'completion.json',{'exitCode':status,'inventoryConsistent':same,'secondsIncludingCleanup':round(time.monotonic()-started,3),'maximumSeconds':900,'cleanup':'PASS','cost':'NO_NEW_SPENDING','evidencePath':str(evidence)})
-        print('Disposable SQL completion evidence:',evidence)
+        print(json.dumps({'sqlCompletion':{'exitCode':status,'inventoryConsistent':same,'secondsIncludingCleanup':round(time.monotonic()-started,3),'maximumSeconds':900,'unitAbsent':unit_state.stdout.strip()=='not-found'}}),flush=True)
         if not same or time.monotonic()-started>900:raise ValueError('Independent inventory/duration qualification failed')
     return status
 

@@ -139,4 +139,12 @@ class FixedFailureCodes(unittest.TestCase):
     def test_subprocess_stderr_and_stage_value_are_not_inferred(self):
         result=runner.failure_diagnostic(runner.subprocess.CalledProcessError(3,['PRIVATE_COMMAND'],stderr='TOKEN'))
         self.assertEqual(result,{'boundary':'FAIL','errorType':'CalledProcessError','returncode':3})
+class MavenFailureCategories(unittest.TestCase):
+    def test_offline_plugin_failure_keeps_private_uri_out(self):
+        text='PluginResolutionException Cannot access central PRIVATE_URI in offline mode; has not been downloaded from it before TOKEN'
+        self.assertEqual(runner.maven_failure_codes(text),['OFFLINE_ARTIFACT_MISSING','PLUGIN_RESOLUTION'])
+    def test_unknown_is_not_a_guessed_permission_failure(self):self.assertEqual(runner.maven_failure_codes('PRIVATE_SECRET'),['UNKNOWN'])
+    def test_test_and_fork_failures_stay_distinct(self):
+        self.assertEqual(runner.maven_failure_codes('There are test failures'),['TEST_ASSERTION_FAILURE'])
+        self.assertEqual(runner.maven_failure_codes('SurefireBooterForkException'),['FORK_FAILURE'])
 if __name__=='__main__':unittest.main()
