@@ -147,4 +147,12 @@ class MavenFailureCategories(unittest.TestCase):
     def test_test_and_fork_failures_stay_distinct(self):
         self.assertEqual(runner.maven_failure_codes('There are test failures'),['TEST_ASSERTION_FAILURE'])
         self.assertEqual(runner.maven_failure_codes('SurefireBooterForkException'),['FORK_FAILURE'])
+class HostedOfflineDependencyPreparation(unittest.TestCase):
+    def test_real_surefire_provider_warmup_precedes_offline_sql(self):
+        workflow=(ROOT/'.github/workflows/ci.yml').read_text()
+        warm='./backend/mvnw -f backend/pom.xml -B -Dtest=PublicationTimeTest test'
+        self.assertIn(warm,workflow)
+        self.assertLess(workflow.index(warm),workflow.index('python3 -B scripts/verify-serverless.py --qualify-mandatory-ci-sql'))
+        self.assertNotIn('-DskipTests test-compile',workflow)
+        self.assertIn("'./mvnw','-B','-o'",(ROOT/'scripts/verify-serverless.py').read_text())
 if __name__=='__main__':unittest.main()

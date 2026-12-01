@@ -73,7 +73,7 @@ jobs:
           WRANGLER_LOG_PATH="$RUNNER_TEMP/cinenest-wrangler.log" ./node_modules/.bin/wrangler deploy --dry-run --outdir "$RUNNER_TEMP/cinenest-serverless-dry-run"
       - name: Prepare the exact PostgreSQL-only qualification inputs
         run: |
-          ./backend/mvnw -f backend/pom.xml -B -DskipTests test-compile
+          ./backend/mvnw -f backend/pom.xml -B -Dtest=PublicationTimeTest test
           docker pull postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
       - name: Exact-admitted bounded PostgreSQL repair qualification
         run: python3 -B scripts/verify-serverless.py --qualify-mandatory-ci-sql
