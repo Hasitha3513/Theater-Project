@@ -37159,7 +37159,7 @@
     "id": "CN-STAFF-OIDC-VERTICAL-001",
     "baseline": "898c3eb562c16276e8bac9cd1687b5a3fdee8c0d",
     "status": "READY",
-    "phase": "HOSTED_SMOKE_FAILED_CORRECTION_PENDING_RUNTIME",
+    "phase": "NATIVE_BROWSER_QUALIFIED_STAFF_NOT_RUN",
     "orderedPaths": [
       "backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java",
       "backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java",
@@ -37324,7 +37324,7 @@
           "failure": "STAFF_PROTOCOL_STAGE_FAILED;original diagnostic omitted substage/error-code;root cause NOT_VERIFIED"
         }
       ],
-      "hostedBrowserSmoke": "FAIL_SANDBOX_LAUNCH_ZYGOTE",
+      "hostedBrowserSmoke": "PASS_NATIVE_BROWSER_ONLY",
       "hostedStaff": "NOT_RUN_UNUSED_TRANSFERRED_SESSION"
     },
     "preservation": {
@@ -37400,7 +37400,7 @@
       "scripts/test-staff-oidc-e2e.py": "039d6773268620a34a423ae1b54b8d3e11a84dfa0b5e236b75747e3005c81729",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "319a8a2e5bb2e388abdff21a4765ce9e7c8fa99ee32209b0a31b1b769da1a290",
+      "knowledge/PROGRESS.md": "3ac28c58ecdb50adb0a4024b447a14a0fcadfd7d41b228fed8a9c64e16f2e310",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "9fada751050397d15fc94838f77b864c3b9b4374065666af2f741d288d74b8e7",
@@ -37639,7 +37639,7 @@
       "workflowChangesApprovedOnlyForOptInStaffMode": true,
       "parentUnusedStaffSessionSha256": "0f982d581c4d1eae4618e1162fffbbedc856d9c3e56ba5d9a11ab2824c814eb8",
       "sameSqlHostedPlacementApproved": true,
-      "stage": "NSS_LOCATION_CORRECTED_NATIVE_APPROVED_PREPARATION",
+      "stage": "NATIVE_BROWSER_QUALIFIED_STAFF_NOT_RUN",
       "dispatchRunId": 46577215979,
       "offlineChecks": {
         "runnerSecurityResourceAndPlacement": 46,
@@ -37773,7 +37773,7 @@
         "runner": "ubuntu-22.04",
         "placement": "NATIVE_NONROOT",
         "sessionsAuthorized": 1,
-        "sessionsConsumed": 0,
+        "sessionsConsumed": 1,
         "maximumSecondsIncludingCleanup": 600,
         "cleanupReserveSeconds": 120,
         "staffExecutionAllowed": false,
@@ -37797,7 +37797,14 @@
         "allMandatoryChecksBeforeMerge": true,
         "recordedAtEpoch": 1796106114.114415,
         "parentRequestSha256": "feb857f801162519db74f1f1a56d19ba834b2e1a81ea9bd8f22b10ec020e102c",
-        "priorConsumedReceiptSha256": "046bc3702bb6b33e4ba8b969bb5a43765270cea22a42fee68834288d513ac661"
+        "priorConsumedReceiptSha256": "046bc3702bb6b33e4ba8b969bb5a43765270cea22a42fee68834288d513ac661",
+        "result": "PASS_BROWSER_ONLY",
+        "runId": 46590179533,
+        "cleanup": "PASS",
+        "browser": "PASS",
+        "staff": "NOT_RUN",
+        "secondsIncludingCleanup": 29.377,
+        "receiptSha256": "90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c"
       },
       "nativeActualResources": {
         "uid": 1001,
@@ -37907,7 +37914,7 @@
         }
       ],
       "nativeLibraryPreflight": {
-        "status": "FAIL",
+        "status": "PASS_QUALIFIED_NATIVE",
         "rootCause": "VERIFIED_PROBE_OMITS_MATCHING_UBUNTU22_PACKAGE_NSS_SUBDIRECTORY",
         "fixedProbeRoot": "/usr/lib/x86_64-linux-gnu",
         "unknownAtFixedPath": [
@@ -37918,11 +37925,11 @@
         "resolvedSonames": 88,
         "bundledDependencies": "5/5 PASS",
         "browserEntryPointExecuted": false,
-        "namespace": "NOT_RUN",
-        "browserCAHostname": "NOT_RUN",
+        "namespace": "PASS",
+        "browserCAHostname": "PASS",
         "cleanup": "PASS",
         "newRuntimeAuthorized": false,
-        "runtimeAlternativePaths": "NOT_VERIFIED_AFTER_CLEANUP",
+        "runtimeAlternativePaths": "VERIFIED_MULTIARCH_NSS",
         "packageMetadataSha256": "d622327121eb5f5c939837b84709e52bf040f9b3849ce7c9d29c785bc3c0b199"
       },
       "nativeNssPathCorrection": {
@@ -37938,7 +37945,64 @@
           "scripts/test-staff-oidc-e2e.py": "039d6773268620a34a423ae1b54b8d3e11a84dfa0b5e236b75747e3005c81729"
         },
         "newRuntimeAuthorized": false,
-        "freshRuntimeAuthorization": "38633f4a0ce38d1878bae872a52ca34c464439f5789cff07b051f68343bfb917"
+        "freshRuntimeAuthorization": "38633f4a0ce38d1878bae872a52ca34c464439f5789cff07b051f68343bfb917",
+        "runtime": "PASS"
+      },
+      "nativeBrowserQualification": {
+        "status": "PASS",
+        "scope": "BROWSER_ONLY_NOT_STAFF",
+        "runId": 46590179533,
+        "sourceSha": "2f4b5d46ef1965249d11d5d844bf09f6b91e0c3b",
+        "receiptSha256": "90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c",
+        "os": "Ubuntu22.04.5",
+        "runnerImage": "ubuntu22/20261122.372.1",
+        "kernel": "6.8.0-1073-azure",
+        "node": "v24.22.0",
+        "playwright": "1.62.1",
+        "chromium": "151.0.7922.34",
+        "browserArchiveSha256": "ae8736ac28bc69278551500f219fc749575648263c43ec5990749eff43b9fcf8",
+        "binarySha256": "0b20b130e7edd9dd51873be867761295fe0cfad490c2b9a64f95bd3cfc08fa71",
+        "uid": 1001,
+        "groups": [
+          {
+            "id": "non-root-sandboxed-launch",
+            "status": "PASS"
+          },
+          {
+            "id": "trusted-ca-navigation",
+            "status": "PASS"
+          },
+          {
+            "id": "renderer-pid-and-seccomp-sandbox",
+            "status": "PASS"
+          },
+          {
+            "id": "invalid-hostname-rejected",
+            "status": "PASS"
+          },
+          {
+            "id": "untrusted-chain-rejected",
+            "status": "PASS"
+          },
+          {
+            "id": "browser-process-cleanup",
+            "status": "PASS"
+          }
+        ],
+        "nssPackages": "libnspr4 2:4.35-0ubuntu0.22.04.1\nlibnss3 2:3.98-0ubuntu0.22.04.5\nlibnss3-tools 2:3.98-0ubuntu0.22.04.5",
+        "cleanup": "PASS",
+        "secondsIncludingCleanup": 29.377,
+        "environmentPreservation": "Pinned source/artifacts and measured contract retained; ephemeral runner/resources removed as required",
+        "staff": "NOT_RUN",
+        "fullHistoricalReplay": "PENDING_BEFORE_MERGE"
+      },
+      "staffNativePreparation": {
+        "status": "PREPARED_NOT_ADMITTED_NOT_EXECUTABLE",
+        "existingReservationConsumed": false,
+        "additionalStaffSessions": 0,
+        "existingSqlByteVerification": "PASS",
+        "adapterAndNativePlacementAdmissionRequired": true,
+        "preparationRecordSha256": "393d1e18a21041c02302a8f55ced32945ed97872f2f6a0c18625dd925c84e09f"
       }
     }
   }
