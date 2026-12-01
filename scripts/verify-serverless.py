@@ -171,16 +171,33 @@ def consume_sql_once(cache,sha):
         f.write(json.dumps({'requestSha256':sha,'consumed':1,'status':'CONSUMED_BEFORE_LAUNCH'})+'\n');f.flush();os.fsync(f.fileno())
     return marker
 
+def sql_preflight():
+    import shutil
+    stage='DISK_CAPACITY'
+    try:
+        free=shutil.disk_usage(ROOT).free
+        print(json.dumps({'preflight':stage,'availableBytes':free,'minimumBytes':1024**3}),flush=True)
+        if free<1024**3:raise ValueError('SQL-only one GiB disk floor not met; browser floor remains unchanged')
+        stage='MEMORY_CAPACITY'
+        available=int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemAvailable:')))*1024
+        print(json.dumps({'preflight':stage,'availableBytes':available,'minimumBytes':5*1024**3}),flush=True)
+        if available<5*1024**3:raise ValueError('Insufficient reserved memory')
+        stage='PINNED_IMAGE_IDENTITY'
+        matched=docker(['image','inspect',SQL_IMAGE,'--format','{{.Id}}'])==SQL_IMAGE.split('@')[1]
+        print(json.dumps({'preflight':stage,'expectedIdentityMatched':matched}),flush=True)
+        if not matched:raise ValueError('Pinned cached database image missing')
+    except (OSError,ValueError,StopIteration,subprocess.SubprocessError) as error:
+        # Fixed stage/type only; never expose subprocess output or raw exception text.
+        print(json.dumps({'preflightFailure':stage,'errorType':type(error).__name__}),flush=True)
+        raise ValueError('Preflight refused') from None
+
 def sql_execute(packet_path):
     import os,secrets,time,shutil
     packet_path=Path(packet_path)
     if packet_path.is_symlink() or packet_path.stat().st_size>1024*1024:raise ValueError('Invalid exact request')
     raw=packet_path.read_bytes();packet=verified_sql_packet(raw);sha=hashlib.sha256(raw).hexdigest()
     subprocess.run([sys.executable,'-B','knowledge/execution/validate_execution.py','--serverless-admission-only'],cwd=ROOT,check=True,timeout=30)
-    if shutil.disk_usage(ROOT).free<1024**3:raise ValueError('SQL-only one GiB disk floor not met; browser floor remains unchanged')
-    available=int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemAvailable:')))*1024
-    if available<5*1024**3:raise ValueError('Insufficient reserved memory')
-    if docker(['image','inspect',SQL_IMAGE,'--format','{{.Id}}'])!=SQL_IMAGE.split('@')[1]:raise ValueError('Pinned cached database image missing')
+    sql_preflight()
     ci=packet.get('kind')=='MANDATORY_CI_SQL_ONLY'
     if not ci:subprocess.run(['systemctl','--user','is-active','default.target'],capture_output=True,check=True,timeout=10)
     cache=ROOT/'.cache/serverless-sql-qualification-20261201';cache.mkdir(mode=0o700,exist_ok=True)

@@ -48,4 +48,28 @@ class RuntimeBoundaries(unittest.TestCase):
             root=Path(d);(root/'target').mkdir();(root/'link').symlink_to(root/'target',target_is_directory=True)
             with self.assertRaises(ValueError):runner.sql_cleanup(root/'link')
             client.assert_not_called()
+class PreflightDiagnostics(unittest.TestCase):
+    def preflight(self,free=2*1024**3,memory='MemAvailable: 6291456 kB',image=None):
+        import io,contextlib
+        output=io.StringIO()
+        with patch('shutil.disk_usage',return_value=type('Disk',(),{'free':free})()),patch.object(Path,'read_text',return_value=memory),patch.object(runner,'docker',return_value=image or runner.SQL_IMAGE.split('@')[1]) as client,contextlib.redirect_stdout(output):
+            try:runner.sql_preflight();failed=False
+            except ValueError:failed=True
+        return failed,[json.loads(line) for line in output.getvalue().splitlines()],client
+    def test_unchanged_positive_preflight(self):
+        failed,rows,client=self.preflight();self.assertFalse(failed);self.assertEqual(len(rows),3);client.assert_called_once()
+    def test_low_disk_stops_before_image(self):
+        failed,rows,client=self.preflight(free=1);self.assertTrue(failed);self.assertEqual(rows[-1]['preflightFailure'],'DISK_CAPACITY');client.assert_not_called()
+    def test_low_memory_stops_before_image(self):
+        failed,rows,client=self.preflight(memory='MemAvailable: 1 kB');self.assertTrue(failed);self.assertEqual(rows[-1]['preflightFailure'],'MEMORY_CAPACITY');client.assert_not_called()
+    def test_image_mismatch_is_not_guessed(self):
+        failed,rows,_=self.preflight(image='sha256:other');self.assertTrue(failed);self.assertFalse(rows[-2]['expectedIdentityMatched']);self.assertEqual(rows[-1]['preflightFailure'],'PINNED_IMAGE_IDENTITY')
+    def test_incomplete_memory_is_not_pass(self):
+        failed,rows,_=self.preflight(memory='unknown');self.assertTrue(failed);self.assertEqual(rows[-1]['errorType'],'StopIteration')
+    def test_raw_error_never_logged(self):
+        import io,contextlib
+        output=io.StringIO()
+        with patch('shutil.disk_usage',side_effect=OSError('SECRET_SENTINEL')),contextlib.redirect_stdout(output):
+            with self.assertRaises(ValueError):runner.sql_preflight()
+        self.assertNotIn('SECRET_SENTINEL',output.getvalue());self.assertIn('DISK_CAPACITY',output.getvalue())
 if __name__=='__main__':unittest.main()
