@@ -12946,14 +12946,14 @@
       "frontend/tests/staff-oidc.test.mjs": "3d66c863530268cdde7b02acf2704ae359ec8a9b7e61e1b1ae4c4f93681e8fd1",
       "frontend/tests/staff-oidc-e2e.mjs": "1a06ac29e96e7bd2dfa7b94a000f5079a021420e9cfc618ab06147d770615ac2",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "8253eefe4c738e299830cf8238c9f0a77e97113a2f8bbf493170668d3124f2a6",
-      "scripts/test-staff-oidc-e2e.py": "526823ffff63403cff6182e83cec8e291fe51c231079a297440a4b724039f8ea",
+      "scripts/verify-staff-oidc-e2e.py": "f212543fd614cb7a21c1804081f8143b061fc69a1698c3aea1bffbf227ba5a13",
+      "scripts/test-staff-oidc-e2e.py": "d3ec154825289f494de6d36ea0e633435cc4a8abaf881857de704ec4598966e6",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "15e6f59db6f834a5bec49c96cb0812e309e87575082933943b910f77e098d8be",
+      "knowledge/PROGRESS.md": "3b58e3143d5ceb7ca0ac12a88c76e2b4ed79b4399d8e6061b6a57b413fe3a009",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
-      ".github/workflows/foundation.yml": "58c3eb5eae4e05f1b9f0c73cc9ce47b1c087a064548ceb899ae59b462f238fe8",
+      ".github/workflows/foundation.yml": "da89b58c13b6a66847dbf5087782992023eb8ace5b95202b4f99df32654679b8",
       "deployment/testing/playwright-seccomp-1.62.1.json": "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849"
     },
     "completionSession": {
@@ -13189,10 +13189,10 @@
       "workflowChangesApprovedOnlyForOptInStaffMode": true,
       "parentUnusedStaffSessionSha256": "0f982d581c4d1eae4618e1162fffbbedc856d9c3e56ba5d9a11ab2824c814eb8",
       "sameSqlHostedPlacementApproved": true,
-      "stage": "CORRECTED_SOURCE_OFFLINE_QUALIFIED_PENDING_FRESH_SMOKE",
+      "stage": "APPROVED_BROWSER_ONLY_PREPARATION",
       "dispatchRunId": 46569057344,
       "offlineChecks": {
-        "runnerSecurityResourceAndPlacement": 32,
+        "runnerSecurityResourceAndPlacement": 35,
         "staffTransport": 11,
         "ciClassification": 8,
         "legacyV42WorkflowGuards": 14,
@@ -13202,7 +13202,7 @@
         "staffBrowserGroups": "NOT_RUN",
         "historicalReplay": "PENDING_HOSTED_BEFORE_MERGE"
       },
-      "candidateRuntimeSourceSha256": "1ebce2f06cf4f4af559b3392baf3bd707c77d81bbf5cd7f8ab92ebe746952386",
+      "candidateRuntimeSourceSha256": "c11e450dc776d3d5629d92bf4fbe1613c2b816c4ef5f927d691c220a3c39b0c9",
       "runHistory": [
         {
           "runId": 46569057344,
@@ -13214,8 +13214,34 @@
         }
       ],
       "smokeCompletion": {
-        "status": "REQUESTED_NOT_APPROVED",
-        "purpose": "One fresh hosted smoke using same-version fullChromium newheadless plus boundeddiagnostics;no additionalStaffsession"
+        "status": "APPROVED",
+        "source": "Owner execution directive 2026-12-01: APPROVE exact pending 10-minute hosted browser-only smoke; Staff execution prohibited",
+        "parentRequestSha256": "37ee4f951c787e709396c16cf2eb12ee1d836cfe791c4606cfdf6271d812872f",
+        "requestSha256": "1d96b942bf911783b7f160a581ff6f81e89402d77c1def39641efc54f6bf60be",
+        "sessionsAuthorized": 1,
+        "sessionsConsumed": 0,
+        "maximumSecondsIncludingCleanup": 600,
+        "cleanupReserveSeconds": 120,
+        "staffExecutionAllowed": false,
+        "additionalStaffSessions": 0,
+        "cloudSessions": 0,
+        "additionalSpending": 0,
+        "productionAuthorization": "NONE",
+        "recordedAtEpoch": 1796099674.6898549
+      },
+      "offlineLibraryDiagnostics": {
+        "scope": "Cached revision1234 host ELF; pinned official image filesystem not available offline",
+        "browserEntryPointExecuted": false,
+        "nssInitialization": "UNKNOWN_NOT_EXECUTED",
+        "sandboxInitialization": "UNKNOWN_NOT_EXECUTED",
+        "cause": "UNKNOWN",
+        "freshSmokeStatus": "REQUESTED_NOT_APPROVED",
+        "hostDirectNeededCount": 32,
+        "hostResolvedSonames": 79,
+        "hostNssDependencyLists": "7/7 PASS",
+        "hostBundledDependencyLists": "5/5 PASS",
+        "officialImageResolution": "UNKNOWN_NOT_RUN",
+        "evidenceSha256": "f1ed986452dc6dbd74b1434bb4023181350c174ce4d02155228f428e514e16be"
       }
     }
   }

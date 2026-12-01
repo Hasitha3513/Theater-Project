@@ -172,4 +172,22 @@ class StaffGuards(unittest.TestCase):
 
  def test_namespace_probe_preserves_nonroot_identity_and_is_not_sandbox_acceptance(self):
   self.assertIn("'--map-current-user'",m.HOSTED_SMOKE_JS);self.assertNotIn('--map-root-user',m.HOSTED_SMOKE_JS);self.assertIn("stage='namespace-preflight'",m.HOSTED_SMOKE_JS);self.assertIn('Seccomp_filters',m.HOSTED_SMOKE_JS);self.assertIn('depth(x)>depth(parent)',m.HOSTED_SMOKE_JS);self.assertIn('timeout:3000',m.HOSTED_SMOKE_JS)
+ def test_library_summary_rejects_missing_and_never_emits_raw_paths(self):
+  import subprocess
+  fn=m.HOSTED_SMOKE_JS[m.HOSTED_SMOKE_JS.index('function safeDiagnostic('):m.HOSTED_SMOKE_JS.index('async function renderers')]
+  js=fn+"\nimport assert from 'node:assert/strict';let x=resolutionSummary({status:0,stdout:'libnss3.so => /PRIVATE/TOKEN/libnss3.so\\nlibbad.so => not found',stderr:''});assert.equal(x.status,'FAIL');assert.deepEqual(x.missing,['libbad.so']);assert.equal(JSON.stringify(x).includes('PRIVATE'),false);assert.equal(resolutionSummary({status:null,error:new Error('PRIVATE')}).status,'UNKNOWN');assert.equal(resolutionSummary({status:0,stdout:''}).status,'UNKNOWN');assert.equal(resolutionSummary({status:0,stdout:'libc.so.6 => /lib/libc.so.6'}).status,'PASS');"
+  node=__import__('shutil').which('node') or '/home/hasitha-wijerathna/.local/toolchains/node-v24.22.0-linux-x64/bin/node'
+  subprocess.run([node,'--input-type=module','-e',js],check=True,capture_output=True,text=True)
+ def test_library_probe_is_loader_list_only_without_browser_entry(self):
+  s=m.HOSTED_SMOKE_JS[m.HOSTED_SMOKE_JS.index('async function elfInterpreter('):m.HOSTED_SMOKE_JS.index('async function renderers')]
+  for text in ["['--list',file]",'nssDlopenInitialization','UNKNOWN_NOT_EXECUTED','libsoftokn3.so','libfreeblpriv3.so','libnssckbi.so','chrome_sandbox','timeout:5000','maxBuffer:262144'] :self.assertIn(text,s)
+  for text in ['LD_PRELOAD','LD_LIBRARY_PATH','--no-sandbox','chromium.launch','--version']:self.assertNotIn(text,s)
+  self.assertLess(m.HOSTED_SMOKE_JS.index("stage='library-resolution'"),m.HOSTED_SMOKE_JS.index('chromium.launch'))
+ def test_browser_only_completion_cannot_start_staff_or_application(self):
+  u={'hostedQualification':{'smokeCompletion':{'staffExecutionAllowed':False}}}
+  self.assertFalse(m.hosted_staff_allowed(u))
+  with self.assertRaises(RuntimeError):m.hosted_session_authority(u)
+  w=(R/'.github/workflows/foundation.yml').read_text().split('\n  staff-oidc:\n')[1]
+  self.assertEqual(w.count("if: steps.browser_smoke.outputs.staff_allowed == 'true'"),4)
+  self.assertIn('id: browser_smoke',w)
 if __name__=='__main__':unittest.main()

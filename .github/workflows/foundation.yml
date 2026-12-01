@@ -179,8 +179,10 @@ jobs:
         with:
           node-version-file: frontend/.node-version
       - name: Browser-only sandbox and CA smoke before Java/PostgreSQL/application
+        id: browser_smoke
         run: python3 scripts/verify-staff-oidc-e2e.py --hosted-smoke
       - name: Fetch exact Temurin archive (setup-java v5 cannot parse four-part patch strings)
+        if: steps.browser_smoke.outputs.staff_allowed == 'true'
         run: |
           archive="$RUNNER_TEMP/cinenest-jdk.tar.gz"
           partial="$(mktemp "$RUNNER_TEMP/cinenest-jdk.XXXXXXXX")"
@@ -206,14 +208,17 @@ jobs:
           fi
           echo 'dbb698396d478e7fa2b1e50f4103324b2a99b90569ee27c33f2261f9215cf41e  '"$partial" | sha256sum --check --strict
           mv -- "$partial" "$archive"
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - if: steps.browser_smoke.outputs.staff_allowed == 'true'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: jdkfile
           java-version: '25' # Cache label only: archive URL/checksum pins 25.0.4.1+1 exactly
           jdkFile: ${{ runner.temp }}/cinenest-jdk.tar.gz
       - name: Exact-source bounded offline preparation
+        if: steps.browser_smoke.outputs.staff_allowed == 'true'
         run: python3 scripts/verify-staff-oidc-e2e.py --hosted-prepare
       - name: Conditional existing staff OIDC qualification
+        if: steps.browser_smoke.outputs.staff_allowed == 'true'
         run: python3 scripts/verify-staff-oidc-e2e.py --hosted-execute
       - name: Task-owned cleanup and redacted result summary
         if: always()

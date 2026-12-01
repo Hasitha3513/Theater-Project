@@ -21354,12 +21354,12 @@ STAFF_BASE = '898c3eb562c16276e8bac9cd1687b5a3fdee8c0d'
 STAFF_REQUEST = '3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e'
 STAFF_PATHS = ['backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java', 'backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java', 'backend/src/test/java/com/cinenest/identity/internal/StaffOidcContractTest.java', 'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java', 'backend/src/test/java/com/cinenest/IdentityIntegrationTest.java', 'backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java', 'backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java', 'frontend/lib/staff-oidc-backend.ts', 'frontend/lib/backend.ts', 'frontend/app/oauth2/authorization/cinenest/route.ts', 'frontend/app/login/oauth2/code/cinenest/route.ts', 'frontend/app/admin/login/page.tsx', 'frontend/app/admin/page.tsx', 'frontend/components/session-panel.tsx', 'frontend/tests/staff-oidc.test.mjs', 'frontend/tests/staff-oidc-e2e.mjs', 'frontend/tests/transport.test.mjs', 'scripts/verify-staff-oidc-e2e.py', 'scripts/test-staff-oidc-e2e.py', 'deployment/cloud-run/production.template.yaml', 'knowledge/ARCHITECTURE.md', 'knowledge/PROGRESS.md', 'knowledge/execution/change-sets.json', 'knowledge/execution/status.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json', 'knowledge/product/FEATURE_CATALOG.md', 'knowledge/guides/USER_GUIDE.md']
 STAFF_PREFIX_SHA = 'b8502df46f1728b1128f9d52495c7be1a520e32832dcf8c7bf6e8310cf235fcc'
-STAFF_STATE_SHA = '640221016a930c358f1de063ad94760ecf20ddd28c97c501d189bb9ee9b59438'
-STAFF_SUFFIX_SHA = 'f21d12f949d92fa26e81bb18ad8d7aeeeae14e5f625e31323e171f943b22ad5c'
+STAFF_STATE_SHA = 'ed2c8a0dae07662c8ab4f8398c6d515cf69fbf2af45997dc28d6d6a6ec19fc01'
+STAFF_SUFFIX_SHA = 'ce9fbf48d23a5f526dae35930c461a5b8a5570758a30ae0a8d7475c5a5b76301'
 STAFF_HOSTED_REQUEST = '37ee4f951c787e709396c16cf2eb12ee1d836cfe791c4606cfdf6271d812872f'
 STAFF_HOSTED_EXTRA = ['.github/workflows/foundation.yml','deployment/testing/playwright-seccomp-1.62.1.json']
 STAFF_HOSTED_SUPPLEMENT_PATHS = ['.github/workflows/foundation.yml','deployment/testing/playwright-seccomp-1.62.1.json','scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','frontend/tests/staff-oidc-e2e.mjs','frontend/tests/staff-oidc.test.mjs','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
-STAFF_HOSTED_WORKFLOW_SHA = '58c3eb5eae4e05f1b9f0c73cc9ce47b1c087a064548ceb899ae59b462f238fe8'
+STAFF_HOSTED_WORKFLOW_SHA = 'da89b58c13b6a66847dbf5087782992023eb8ace5b95202b4f99df32654679b8'
 def STAFF_extra_paths(state):
     hosted=state.get('hostedQualification')
     if hosted is None:return []
