@@ -38632,7 +38632,18 @@
       "kb": "PASS",
       "disposableSql": "PREVIOUS_13_PASS; CORRECTED_REPAIR_14_NOT_RUN",
       "hostedSql": "PENDING_14_CASE_CORRECTED_QUERY",
-      "openNextDryRun": "PASS_9378.46_KiB_UNCOMPRESSED_NO_UPLOAD"
+      "openNextDryRun": "PASS_9378.46_KiB_UNCOMPRESSED_NO_UPLOAD",
+      "ciAttempts": [
+        {
+          "head": "88ffbe3c641d7b2954e68ff2f9012ed4ae14a3b5",
+          "runId": 46694918579,
+          "jobId": 142812145964,
+          "result": "FAIL_SOURCE_PREFLIGHT",
+          "sql": "NOT_RUN",
+          "runtimeMarkerConsumed": false,
+          "cause": "Untracked generated OpenNext output reached source admission; corrected only the new read-only validator layer"
+        }
+      ]
     },
     "sourceSha256": {
       "backend/src/main/java/com/cinenest/foundation/DeferredWakeups.java": "c0880375bf4fadedcf44b65f6a8af80440dc9329b9ca999b5215b52a3d7beba5",
@@ -38686,7 +38697,7 @@
       ".github/workflows/ci.yml": "00f101bff9c182c116dfc662882ae38beb2e12b21db23c69b3025ea1d776adaf",
       "knowledge/ARCHITECTURE.md": "f9129e8d1ee097ecc7a82583721cf5bb83b60866fe1f280eeeca064394e2643a",
       "knowledge/PROJECT.md": "eeb33e225e79c5648ea74c0bd2c508d98abb0a18923de511207f6dc4653cd074",
-      "knowledge/PROGRESS.md": "87d37695cdebd7f1d47cfa06a6ba4c189090acb71e38e219a940e703915ab5fa",
+      "knowledge/PROGRESS.md": "b334b01a6c348d0544a33e86cd3c9df5d326fe96af895659000100e088195e39",
       "knowledge/product/FEATURE_CATALOG.md": "d2d79a558a74f000b96f2d12feeb0ab3038f23b9edecb6550225aa00e7f0a0f7",
       "knowledge/guides/USER_GUIDE.md": "4fe329302b8b7956e182ef96f90e6af64096034f813e75c1d477b06eda651c01",
       "backend/src/test/java/com/cinenest/BankIntegrationTest.java": "8091f508587c185e197c6301176dfd88774ba52e886eac726f7bfd5448258d09",
