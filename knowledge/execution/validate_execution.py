@@ -21354,12 +21354,12 @@ STAFF_BASE = '898c3eb562c16276e8bac9cd1687b5a3fdee8c0d'
 STAFF_REQUEST = '3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e'
 STAFF_PATHS = ['backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java', 'backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java', 'backend/src/test/java/com/cinenest/identity/internal/StaffOidcContractTest.java', 'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java', 'backend/src/test/java/com/cinenest/IdentityIntegrationTest.java', 'backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java', 'backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java', 'frontend/lib/staff-oidc-backend.ts', 'frontend/lib/backend.ts', 'frontend/app/oauth2/authorization/cinenest/route.ts', 'frontend/app/login/oauth2/code/cinenest/route.ts', 'frontend/app/admin/login/page.tsx', 'frontend/app/admin/page.tsx', 'frontend/components/session-panel.tsx', 'frontend/tests/staff-oidc.test.mjs', 'frontend/tests/staff-oidc-e2e.mjs', 'frontend/tests/transport.test.mjs', 'scripts/verify-staff-oidc-e2e.py', 'scripts/test-staff-oidc-e2e.py', 'deployment/cloud-run/production.template.yaml', 'knowledge/ARCHITECTURE.md', 'knowledge/PROGRESS.md', 'knowledge/execution/change-sets.json', 'knowledge/execution/status.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json', 'knowledge/product/FEATURE_CATALOG.md', 'knowledge/guides/USER_GUIDE.md']
 STAFF_PREFIX_SHA = 'b8502df46f1728b1128f9d52495c7be1a520e32832dcf8c7bf6e8310cf235fcc'
-STAFF_STATE_SHA = '482fbd597a3cdd902aa5a20a5c2e795a3478e8663fa17ca61ec74b2651d1b14e'
-STAFF_SUFFIX_SHA = 'ce9fbf48d23a5f526dae35930c461a5b8a5570758a30ae0a8d7475c5a5b76301'
+STAFF_STATE_SHA = '6399da83f8eb2f1961afe397230138aff343e03dc1c37707489da7d3acfcc913'
+STAFF_SUFFIX_SHA = '1cdef494222f59afe5edd7f3d488e3395db2aef573f9ee13c1c9fda9581ccc26'
 STAFF_HOSTED_REQUEST = '37ee4f951c787e709396c16cf2eb12ee1d836cfe791c4606cfdf6271d812872f'
 STAFF_HOSTED_EXTRA = ['.github/workflows/foundation.yml','deployment/testing/playwright-seccomp-1.62.1.json']
 STAFF_HOSTED_SUPPLEMENT_PATHS = ['.github/workflows/foundation.yml','deployment/testing/playwright-seccomp-1.62.1.json','scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','frontend/tests/staff-oidc-e2e.mjs','frontend/tests/staff-oidc.test.mjs','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
-STAFF_HOSTED_WORKFLOW_SHA = 'da89b58c13b6a66847dbf5087782992023eb8ace5b95202b4f99df32654679b8'
+STAFF_HOSTED_WORKFLOW_SHA = '9fada751050397d15fc94838f77b864c3b9b4374065666af2f741d288d74b8e7'
 def STAFF_extra_paths(state):
     hosted=state.get('hostedQualification')
     if hosted is None:return []
@@ -21371,6 +21371,9 @@ def STAFF_extra_paths(state):
         or hosted.get('preRuntimeBranchPublicationApproved') is not True or hosted.get('allMandatoryChecksBeforeMerge') is not True
         or hosted.get('normalWorkflowStepsPreserved') is not True or hosted.get('workflowChangesApprovedOnlyForOptInStaffMode') is not True
         or hosted.get('sameSqlHostedPlacementApproved') is not True):raise ValueError('Hosted qualification authority drift')
+    native=hosted.get('nativeUbuntu22')
+    if native is not None and (native.get('status')!='APPROVED' or not native.get('source') or not re.fullmatch('[a-f0-9]{64}',native.get('requestSha256','')) or native.get('runner')!='ubuntu-22.04' or native.get('placement')!='NATIVE_NONROOT' or native.get('sessionsAuthorized')!=1 or native.get('sessionsConsumed') not in (0,1) or native.get('maximumSecondsIncludingCleanup')!=600 or native.get('cleanupReserveSeconds')!=120 or native.get('staffExecutionAllowed') is not False or native.get('additionalStaffSessions')!=0 or native.get('cloudSessions')!=0 or native.get('additionalSpending')!=0 or native.get('productionAuthorization')!='NONE'):
+        raise ValueError('Native Ubuntu22 exact approval missing or expanded')
     return STAFF_HOSTED_EXTRA
 def STAFF_errors(publication=False):
     try:
@@ -21411,6 +21414,7 @@ def STAFF_errors(publication=False):
             if hashlib.sha256((R/STAFF_HOSTED_EXTRA[0]).read_bytes()).hexdigest()!=STAFF_HOSTED_WORKFLOW_SHA:return ['Hosted workflow proposal changed']
             workflow=(R/STAFF_HOSTED_EXTRA[0]).read_text();normal=workflow.split('\n  staff-oidc:\n',1)[0]
             block="      staff_oidc:\n        description: Opt-in bounded staff browser smoke and exact-source qualification\n        type: boolean\n        default: false\n"
+            normal=normal.replace('      native_staff_smoke:\n        description: Opt-in separately authorized native Ubuntu22 browser-only smoke\n        type: boolean\n        default: false\n','').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.staff_oidc || inputs.native_staff_smoke)) }}\n","    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n")
             normal=normal.replace(block,'').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n",'',1)
             if normal.rstrip()!=v41_git('show',STAFF_BASE+':.github/workflows/foundation.yml',text=True).rstrip():return ['Normal/V42 workflow altered']
         manifest=json.loads(v41_git('show',STAFF_BASE+':knowledge/manifest.json',text=True))

@@ -112,7 +112,7 @@ class StaffGuards(unittest.TestCase):
  def test_normal_ci_and_v42_steps_are_preserved(self):
   import subprocess
   s=(R/'.github/workflows/foundation.yml').read_text();normal=s.split('\n  staff-oidc:\n')[0];block="      staff_oidc:\n        description: Opt-in bounded staff browser smoke and exact-source qualification\n        type: boolean\n        default: false\n"
-  normal=normal.replace(block,'').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n",'',1);old=subprocess.check_output(['git','show',m.source_admission()['baseline']+':.github/workflows/foundation.yml'],cwd=R,text=True);self.assertEqual(normal.rstrip(),old.rstrip())
+  normal=normal.replace('      native_staff_smoke:\n        description: Opt-in separately authorized native Ubuntu22 browser-only smoke\n        type: boolean\n        default: false\n','').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.staff_oidc || inputs.native_staff_smoke)) }}\n","    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n");normal=normal.replace(block,'').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n",'',1);old=subprocess.check_output(['git','show',m.source_admission()['baseline']+':.github/workflows/foundation.yml'],cwd=R,text=True);self.assertEqual(normal.rstrip(),old.rstrip())
   job=s.split('\n  staff-oidc:\n')[1];self.assertLess(job.index('--hosted-smoke'),job.index('--hosted-execute'));self.assertIn('if: always()',job);self.assertNotIn('continue-on-error:',job);self.assertNotIn(': write',job);self.assertIn('timeout-minutes: 55',job)
 
  def test_hosted_resource_pressure_fails_before_runtime(self):
@@ -229,4 +229,124 @@ class StaffGuards(unittest.TestCase):
  def test_attribution_primary_prefers_fatal_without_mixing_warning_errno(self):
   d=self.diagnostic('[pid=11][err] [12:12:1201:WARNING:credentials.cc:25] Permission denied\n[pid=11][err] [13:13:1201:FATAL:zygote_host_impl_linux.cc:221] Check failed')
   self.assertEqual((d['file'],d['line'],d['errno']),('zygote_host_impl_linux.cc',221,'UNKNOWN'));self.assertEqual(d['attribution']['events'][1]['severity'],'FATAL')
+ def native_good(self):
+  e,u=self.hosted_good();e.update(CINENEST_NATIVE_SMOKE='true',CINENEST_STAFF_CONFLICTING_MODE='false',CINENEST_NATIVE_CONFLICTING_MODE='false')
+  h=u['hostedQualification'];h.update(smokeSessionsConsumed=1,smokeCompletion={'sessionsConsumed':1},conditionalStaffSessionsConsumed=0)
+  h['nativeUbuntu22']={'status':'APPROVED','source':'OWNER_TEST_ONLY','requestSha256':'d'*64,'browserArchive':m.NATIVE_ARCHIVE,'runner':'ubuntu-22.04','placement':'NATIVE_NONROOT','sessionsAuthorized':1,'sessionsConsumed':0,'maximumSecondsIncludingCleanup':600,'cleanupReserveSeconds':120,'staffExecutionAllowed':False,'additionalStaffSessions':0,'cloudSessions':0,'additionalSpending':0,'productionAuthorization':'NONE','sourceFilesSha256':{n:m.digest(R/n)for n in ['scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','.github/workflows/foundation.yml']}}
+  return e,u
+ def test_native_exact_identity_and_placement(self):
+  import copy
+  e,u=self.native_good();self.assertEqual(m.native_context(e,u,'a'*40)['runner'],'ubuntu-22.04')
+  for key,value in [('RUNNER_ENVIRONMENT','self-hosted'),('CINENEST_NATIVE_SMOKE','false'),('GITHUB_ACTOR','other'),('GITHUB_RUN_ATTEMPT','2'),('CINENEST_STAFF_CONFLICTING_MODE','true'),('CINENEST_NATIVE_CONFLICTING_MODE','true'),('GITHUB_SHA','b'*40)]:
+   bad=dict(e);bad[key]=value
+   with self.subTest(key=key),self.assertRaises(RuntimeError):m.native_context(bad,u,'a'*40)
+ def test_native_pending_consumed_or_expanded_authority_refused(self):
+  import copy
+  e,u=self.native_good()
+  for key,value in [('status','REQUESTED_NOT_APPROVED'),('sessionsConsumed',1),('sessionsAuthorized',2),('runner','ubuntu-24.04'),('placement','DOCKER'),('maximumSecondsIncludingCleanup',601),('cleanupReserveSeconds',119),('staffExecutionAllowed',True),('additionalStaffSessions',1),('cloudSessions',1),('additionalSpending',1),('productionAuthorization','GO')]:
+   bad=copy.deepcopy(u);bad['hostedQualification']['nativeUbuntu22'][key]=value
+   with self.subTest(key=key),self.assertRaises(RuntimeError):m.native_context(e,bad,'a'*40)
+ def test_native_keeps_both_consumed_smokes_and_unused_staff(self):
+  import copy
+  e,u=self.native_good()
+  for field in ['smokeSessionsConsumed','conditionalStaffSessionsConsumed']:
+   bad=copy.deepcopy(u);bad['hostedQualification'][field]=0 if field=='smokeSessionsConsumed' else 1
+   with self.assertRaises(RuntimeError):m.native_context(e,bad,'a'*40)
+  u['hostedQualification']['smokeCompletion']['sessionsConsumed']=0
+  with self.assertRaises(RuntimeError):m.native_context(e,u,'a'*40)
+ def test_native_hash_and_archive_substitution_refused(self):
+  e,u=self.native_good();n=u['hostedQualification']['nativeUbuntu22'];n['sourceFilesSha256']['scripts/verify-staff-oidc-e2e.py']='0'*64
+  with self.assertRaises(RuntimeError):m.native_context(e,u,'a'*40)
+  e,u=self.native_good();u['hostedQualification']['nativeUbuntu22']['browserArchive']={}
+  with self.assertRaises(RuntimeError):m.native_context(e,u,'a'*40)
+ def test_native_unit_limits_no_capabilities_no_public_network(self):
+  with patch.dict(os.environ,{'GITHUB_RUN_ID':'123'}),patch.object(m.os,'getuid',return_value=1001),patch.object(m.os,'getgid',return_value=1001),patch.object(m.shutil,'which',return_value='/pinned/node'):
+   args=m.native_unit_args(Path('/owned'),450);text=' '.join(args)
+   for value in ['--uid=1001','--property=CPUQuota=100%','--property=MemoryMax=2G','--property=MemorySwapMax=0','--property=TasksMax=256','--property=NoNewPrivileges=yes','--property=CapabilityBoundingSet=','--property=ProtectSystem=strict','--property=IPAddressDeny=any','--property=IPAddressAllow=localhost','--property=KillMode=control-group']:self.assertIn(value,args)
+   for value in ['--no-sandbox','SYS_ADMIN','--privileged','apparmor=unconfined','--setenv=GH_TOKEN']:self.assertNotIn(value,text)
+   for seconds in [0,451]:
+    with self.assertRaises(RuntimeError):m.native_unit_args(Path('/owned'),seconds)
+ def test_native_renderer_and_tls_proofs_remain_mandatory(self):
+  js=m.native_smoke_script()
+  for value in ['chromiumSandbox:true','ignoreHTTPSErrors:false','ERR_CERT_COMMON_NAME_INVALID','ERR_CERT_AUTHORITY_INVALID','Seccomp_filters','NSpid','2147483648','pids.max','memory.swap.max','cpu.max','/proc/self/cgroup']:self.assertIn(value,js)
+  self.assertNotIn('--no-sandbox',js);self.assertNotIn("['/home/pwuser','/home/ubuntu']",js)
+ def test_native_javascript_is_valid_without_launch(self):
+  import subprocess
+  node=__import__('shutil').which('node') or '/home/hasitha-wijerathna/.local/toolchains/node-v24.22.0-linux-x64/bin/node'
+  subprocess.run([node,'--input-type=module','--check'],input=m.native_smoke_script(),text=True,capture_output=True,check=True)
+ def test_native_refuses_staff_or_unknown_execution_mode(self):
+  with patch.object(m,'native_context'):
+   for mode in ['--native-staff','--native-execute','--execute']:
+    with self.assertRaises(RuntimeError):m.native_main(mode)
+ def test_native_capacity_gates_before_browser(self):
+  from types import SimpleNamespace
+  mem='MemAvailable: 12582912 kB\nSwapTotal: 4194304 kB\nSwapFree: 4194304 kB\n'
+  def read(p,*args,**kwargs):return mem if str(p)=='/proc/meminfo' else 'ID=ubuntu\nVERSION_ID="22.04"\n'
+  with patch.object(m.Path,'read_text',read),patch.object(m.Path,'exists',return_value=True),patch.object(m.os,'getuid',return_value=1001),patch.object(m.os,'cpu_count',return_value=4),patch.object(m.shutil,'disk_usage',return_value=SimpleNamespace(free=8*1024**3)):
+   self.assertEqual(m.native_resource_gate()['cgroupVersion'],2)
+   with patch.object(m.shutil,'disk_usage',return_value=SimpleNamespace(free=4*1024**3)),self.assertRaises(RuntimeError):m.native_resource_gate()
+   with patch.object(m.os,'getuid',return_value=0),self.assertRaises(RuntimeError):m.native_resource_gate()
+   with patch.object(m.Path,'exists',return_value=False),self.assertRaises(RuntimeError):m.native_resource_gate()
+ def test_native_reservation_cannot_repeat(self):
+  with patch.object(m,'native_context'),patch.object(m.Path,'exists',return_value=True),self.assertRaises(RuntimeError):m.native_source()
+ def test_native_archive_rejects_traversal_before_extracting(self):
+  import io,zipfile,hashlib,time
+  b=io.BytesIO()
+  with zipfile.ZipFile(b,'w')as z:z.writestr('chrome-linux64/../escape','PRIVATE')
+  value=b.getvalue();response=io.BytesIO(value);response.geturl=lambda:'https://storage.googleapis.com/owned.zip'
+  with tempfile.TemporaryDirectory() as folder,patch('urllib.request.urlopen',return_value=response):
+   with self.assertRaises(RuntimeError):m.native_archive(Path(folder),'https://cdn.playwright.dev/owned.zip',hashlib.sha256(value).hexdigest(),time.monotonic()+5)
+   self.assertFalse((Path(folder)/'browsers/escape').exists())
+ def test_native_cleanup_refuses_unowned_path(self):
+  s={'path':'/tmp/unrelated','runId':'123'}
+  with patch.dict(os.environ,{'RUNNER_TEMP':'/owned'}),self.assertRaises(RuntimeError):m.native_owned_path(s)
+ def test_native_supervisor_limits_and_no_token_forwarding(self):
+  from types import SimpleNamespace
+  with patch.dict(os.environ,{'GITHUB_RUN_ID':'123','GH_TOKEN':'PRIVATE','CINENEST_NATIVE_SMOKE':'true'},clear=True),patch.object(m,'native_context'),patch.object(m,'native_state',return_value={'createdAtEpoch':__import__('time').time()}),patch.object(m.os,'getuid',return_value=1001),patch.object(m.os,'getgid',return_value=1001),patch.object(m.subprocess,'run',return_value=SimpleNamespace(returncode=0)) as call:
+   m.native_supervise();args=call.call_args.args[0];self.assertIn('--property=CPUQuota=50%',args);self.assertIn('--property=MemoryMax=1G',args);self.assertIn('--property=TasksMax=128',args);self.assertNotIn('PRIVATE',' '.join(args));self.assertNotIn('GH_TOKEN',' '.join(args))
+ def native_cleanup_fixture(self,active):
+  import io,contextlib,time
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory() as folder:
+   base=Path(folder);path=base/'cinenest-native-123-owned';path.mkdir();(path/'ownership.json').write_text(json.dumps({'runId':'123','uid':os.getuid()}));(path/'private-key').write_text('PRIVATE_MATERIAL');unrelated=base/'unrelated';unrelated.write_text('KEEP')
+   state=base/'state.json';s={'path':str(path),'runId':'123','sha':'a'*40,'consumed':True,'startedEpoch':time.time(),'result':{'status':'FAIL','stage':'sandbox-launch'}};state.write_text(json.dumps(s));state.chmod(0o600)
+   def command(args,**kwargs):return SimpleNamespace(returncode=0,stdout=('LoadState=loaded\nActiveState=active\nSubState=running\n'if active else'LoadState=not-found\nActiveState=inactive\nSubState=dead\n')if'show'in args else'',stderr='')
+   output=io.StringIO()
+   with patch.dict(os.environ,{'RUNNER_TEMP':str(base)}),patch.object(m,'NATIVE_STATE',state),patch.object(m,'native_state',return_value=s),patch.object(m.subprocess,'run',side_effect=command)as calls,contextlib.redirect_stdout(output):
+    if active:
+     with self.assertRaises(RuntimeError):m.native_cleanup()
+    else:m.native_cleanup()
+   self.assertEqual(path.exists(),active);self.assertEqual(unrelated.read_text(),'KEEP');self.assertNotIn('PRIVATE_MATERIAL',output.getvalue());self.assertEqual(len(calls.call_args_list),4)
+   for call in calls.call_args_list:self.assertTrue(any(x in call.args[0]for x in ['cinenest-native-123.service','cinenest-native-123-supervise.service']))
+ def test_native_cleanup_proves_unit_absence_and_removes_only_owned_files(self):self.native_cleanup_fixture(False)
+ def test_native_cleanup_fails_closed_for_active_unit(self):self.native_cleanup_fixture(True)
+ def test_native_atomic_state_update_keeps_identity_and_private_mode(self):
+  with tempfile.TemporaryDirectory() as folder:
+   state=Path(folder)/'state.json';s={'runId':'123','sha':'a'*40,'path':'/owned','requestSha256':'b'*64,'consumed':False};state.write_text(json.dumps(s));state.chmod(0o600)
+   with patch.object(m,'NATIVE_STATE',state):
+    s['consumed']=True;m.native_save(s);self.assertTrue(json.loads(state.read_text())['consumed']);self.assertEqual(state.stat().st_mode&0o777,0o600)
+    bad=dict(s);bad['runId']='456'
+    with self.assertRaises(RuntimeError):m.native_save(bad)
+   self.assertEqual(json.loads(state.read_text())['runId'],'123');self.assertEqual(len(list(Path(folder).iterdir())),1)
+ def test_native_expired_preparation_cannot_start_supervisor(self):
+  import time
+  with patch.object(m,'native_context'),patch.object(m,'native_state',return_value={'createdAtEpoch':time.time()-181}),patch.object(m.subprocess,'run',side_effect=AssertionError('No process allowed')),self.assertRaises(RuntimeError):m.native_supervise()
+ def test_native_smoke_deadline_does_not_reset_source_reservation_clock(self):
+  import inspect
+  s=inspect.getsource(m.native_smoke);self.assertIn("s.get('startedEpoch',s['createdAtEpoch'])",s);self.assertIn("480-(time.time()-s['createdAtEpoch'])",s);self.assertNotIn("s['startedEpoch']=time.time()",s)
+ def test_native_fresh_checkout_creates_private_state_once(self):
+  import io,contextlib
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory() as folder:
+   base=Path(folder);state=base/'new-cache/state.json';n={'requestSha256':'b'*64};responses=[io.BytesIO(b'{"private":false}'),io.BytesIO(b'{"workflow_runs":[]}')]
+   with patch.dict(os.environ,{'GITHUB_RUN_ID':'123','GITHUB_SHA':'a'*40,'RUNNER_TEMP':str(base),'GH_TOKEN':'TEST_ONLY'},clear=True),patch.object(m,'native_context',return_value=n),patch.object(m,'NATIVE_STATE',state),patch('urllib.request.urlopen',side_effect=responses)as requests,patch.object(m.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout='LoadState=not-found\nActiveState=inactive\nSubState=dead\n',stderr='')),contextlib.redirect_stdout(io.StringIO()):
+    m.native_source();saved=json.loads(state.read_text());self.assertFalse(saved['consumed']);self.assertEqual(state.stat().st_mode&0o777,0o600);self.assertEqual(len(saved['beforeUnits']),2);self.assertTrue(Path(saved['path']).is_dir())
+    with self.assertRaises(RuntimeError):m.native_source()
+    self.assertEqual(requests.call_count,2)
+ def test_native_actual_supervisor_limits_must_match_before_preparation(self):
+  values={'cpu.max':'50000 100000','memory.max':'1073741824','memory.swap.max':'0','pids.max':'128'}
+  def read(p,*args,**kwargs):return '0::/system.slice/cinenest-native-123-supervise.service' if str(p)=='/proc/self/cgroup' else values[p.name]
+  with patch.dict(os.environ,{'GITHUB_RUN_ID':'123'}),patch.object(m.Path,'read_text',read),patch.object(m.os,'getuid',return_value=1001):
+   self.assertTrue(m.native_supervisor_admission()['membershipVerified']);values['pids.max']='512'
+   with self.assertRaises(RuntimeError):m.native_supervisor_admission()
 if __name__=='__main__':unittest.main()

@@ -12946,14 +12946,14 @@
       "frontend/tests/staff-oidc.test.mjs": "3d66c863530268cdde7b02acf2704ae359ec8a9b7e61e1b1ae4c4f93681e8fd1",
       "frontend/tests/staff-oidc-e2e.mjs": "1a06ac29e96e7bd2dfa7b94a000f5079a021420e9cfc618ab06147d770615ac2",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "bb667d818b1550fe43e4e661bbbb66360dfdb8a3ac42805279411b91ea3e2e0a",
-      "scripts/test-staff-oidc-e2e.py": "7936b8c3b72d55d5ff931ca706de9e978c088027178363b2ba59149f0f4cd0ae",
+      "scripts/verify-staff-oidc-e2e.py": "99f6880f070ce818bb34d5f3155bac5c05e712dbd60af566b9af8b311651e4e0",
+      "scripts/test-staff-oidc-e2e.py": "bfac061a67bbf485cda898b38a3ca624b73a14ce5d662fccd86e2eec433d68c8",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "41607b36069f09ed57311ae32bb013719a7e30d3c26f8dc3bc0cbdb0fa9e8676",
+      "knowledge/PROGRESS.md": "ed4015fb7fcdcf0b509cf9ede38f825a5d0840a40e6afef1abcf3b480a0a1e4f",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
-      ".github/workflows/foundation.yml": "da89b58c13b6a66847dbf5087782992023eb8ace5b95202b4f99df32654679b8",
+      ".github/workflows/foundation.yml": "9fada751050397d15fc94838f77b864c3b9b4374065666af2f741d288d74b8e7",
       "deployment/testing/playwright-seccomp-1.62.1.json": "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849"
     },
     "completionSession": {
@@ -13189,7 +13189,7 @@
       "workflowChangesApprovedOnlyForOptInStaffMode": true,
       "parentUnusedStaffSessionSha256": "0f982d581c4d1eae4618e1162fffbbedc856d9c3e56ba5d9a11ab2824c814eb8",
       "sameSqlHostedPlacementApproved": true,
-      "stage": "OFFLINE_CHILD_ATTRIBUTION_QUALIFIED_NO_FRESH_RUNTIME_AUTHORITY",
+      "stage": "NATIVE_UBUNTU22_APPROVED_PREPARATION",
       "dispatchRunId": 46577215979,
       "offlineChecks": {
         "runnerSecurityResourceAndPlacement": 46,
@@ -13315,6 +13315,37 @@
         "externalDecisions": "PENDING_UNCHANGED",
         "restoreRehearsal": "NOT_RUN_NO_APPROVED_TARGET_OR_SESSION",
         "cloudExecution": "NOT_RUN_NO_NEW_AUTHORITY"
+      },
+      "nativeUbuntu22": {
+        "status": "APPROVED",
+        "source": "Owner reply call_33958371b6ff48c5b03430d371dcfbd4: Approve exact native supplement",
+        "requestSha256": "9359d184298c7d1110d024ffbc204edaf909d86a636efb90eef395640e373785",
+        "runner": "ubuntu-22.04",
+        "placement": "NATIVE_NONROOT",
+        "sessionsAuthorized": 1,
+        "sessionsConsumed": 0,
+        "maximumSecondsIncludingCleanup": 600,
+        "cleanupReserveSeconds": 120,
+        "staffExecutionAllowed": false,
+        "additionalStaffSessions": 0,
+        "cloudSessions": 0,
+        "additionalSpending": 0,
+        "productionAuthorization": "NONE",
+        "browserArchive": {
+          "url": "https://cdn.playwright.dev/builds/cft/151.0.7922.34/linux64/chrome-linux64.zip",
+          "sha256": "ae8736ac28bc69278551500f219fc749575648263c43ec5990749eff43b9fcf8",
+          "bytes": 193282658
+        },
+        "sourceFilesSha256": {
+          ".github/workflows/foundation.yml": "9fada751050397d15fc94838f77b864c3b9b4374065666af2f741d288d74b8e7",
+          "scripts/verify-staff-oidc-e2e.py": "99f6880f070ce818bb34d5f3155bac5c05e712dbd60af566b9af8b311651e4e0",
+          "scripts/test-staff-oidc-e2e.py": "bfac061a67bbf485cda898b38a3ca624b73a14ce5d662fccd86e2eec433d68c8"
+        },
+        "preparationMaximumSeconds": 180,
+        "preparationIncludedIn600Seconds": true,
+        "preRuntimeBranchPublicationRequested": true,
+        "allMandatoryChecksBeforeMerge": true,
+        "recordedAtEpoch": 1796103744.0190635
       }
     }
   }

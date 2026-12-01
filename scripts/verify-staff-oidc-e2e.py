@@ -260,9 +260,9 @@ def hosted_pull(reference,deadline):
     if reference==HOSTED_IMAGE and info['Id']!='sha256:fee853fafa59550d162cef52bca02d907694b44ebf6ef9fb075bcc0c65d8dedb':raise RuntimeError('Hosted reference image config differs')
     return info['Id']
 
-def hosted_packages():
+def hosted_packages(root=None):
     import urllib.request,base64,io,tarfile
-    root=ROOT/'.cache/staff-hosted-tools/node_modules';root.mkdir(parents=True,exist_ok=True)
+    root=ROOT/'.cache/staff-hosted-tools/node_modules' if root is None else root;root.mkdir(parents=True,exist_ok=True)
     for name,(url,sri) in HOSTED_PACKAGES.items():
         with urllib.request.urlopen(url,timeout=30) as response:
             b=response.read(16*1024**2+1)
@@ -534,8 +534,237 @@ utility.certificates=certificates
 utility.__file__=str(Path(__file__).resolve());utility.MAX_SECONDS=1800;utility.ACTIVE_SECONDS=1560;utility.AUTHORIZATION_SHA=REQUEST;utility.PG_TESTS='StaffOidcJourneyIT';utility.BROWSER_GROUPS=GROUPS
 utility.source_admission=source_admission;utility.source_pin=source_pin;utility.sql_admission=sql_admission;utility.consumption_path=consumption_path;utility.consume_session=consume_session;utility.stage=stage;utility.prepare=prepare;utility.cleanup=cleanup;utility.supervise=supervise;utility.runtime_environment=runtime_environment
 
+# Proposed only: no native runner execution authority until exact Owner admission.
+NATIVE_STATE=ROOT/'.cache/staff-native-state.json'
+NATIVE_ARCHIVE={'url': 'https://cdn.playwright.dev/builds/cft/151.0.7922.34/linux64/chrome-linux64.zip', 'sha256': 'ae8736ac28bc69278551500f219fc749575648263c43ec5990749eff43b9fcf8', 'bytes': 193282658}
+NATIVE_BINARY_SHA='0b20b130e7edd9dd51873be867761295fe0cfad490c2b9a64f95bd3cfc08fa71'
+
+def native_context(env=None,unit=None,head=None):
+    e=os.environ if env is None else env;u=source_admission() if unit is None else unit
+    import re
+    expected=e.get('CINENEST_STAFF_EXPECTED_SHA','')
+    if (e.get('GITHUB_ACTIONS')!='true' or e.get('RUNNER_ENVIRONMENT')!='github-hosted' or e.get('GITHUB_REPOSITORY')!='Hasitha3513/Theater-Project'
+        or e.get('GITHUB_EVENT_NAME')!='workflow_dispatch' or e.get('GITHUB_RUN_ATTEMPT')!='1' or e.get('GITHUB_ACTOR')!='Hasitha3513'
+        or e.get('GITHUB_TRIGGERING_ACTOR','Hasitha3513')!='Hasitha3513' or e.get('GITHUB_REF')!='refs/heads/codex/complete-staff-oidc'
+        or e.get('CINENEST_NATIVE_SMOKE')!='true' or e.get('CINENEST_STAFF_CONFLICTING_MODE','false')!='false'
+        or e.get('CINENEST_NATIVE_CONFLICTING_MODE','false')!='false' or not re.fullmatch('[a-f0-9]{40}',expected)
+        or expected!=e.get('GITHUB_SHA') or not re.fullmatch('[0-9]+',e.get('GITHUB_RUN_ID',''))):raise RuntimeError('Exact native runner identity/source required')
+    if (utility.run(['git','rev-parse','HEAD']) if head is None else head)!=expected:raise RuntimeError('Native checkout differs')
+    h=u.get('hostedQualification',{});n=h.get('nativeUbuntu22',{})
+    if (n.get('status')!='APPROVED' or not n.get('source') or not re.fullmatch('[a-f0-9]{64}',n.get('requestSha256',''))
+        or n.get('browserArchive')!=NATIVE_ARCHIVE or n.get('runner')!='ubuntu-22.04' or n.get('placement')!='NATIVE_NONROOT' or n.get('sessionsAuthorized')!=1 or n.get('sessionsConsumed')!=0
+        or n.get('maximumSecondsIncludingCleanup')!=600 or n.get('cleanupReserveSeconds')!=120 or n.get('staffExecutionAllowed') is not False
+        or n.get('additionalStaffSessions')!=0 or n.get('cloudSessions')!=0 or n.get('additionalSpending')!=0 or n.get('productionAuthorization')!='NONE'
+        or h.get('smokeSessionsConsumed')!=1 or h.get('smokeCompletion',{}).get('sessionsConsumed')!=1
+        or h.get('conditionalStaffSessionsConsumed')!=0):raise RuntimeError('Fresh exact native-only authority required; consumed history preserved')
+    pins=n.get('sourceFilesSha256',{})
+    if set(pins)!={'scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','.github/workflows/foundation.yml'}:raise RuntimeError('Native exact source inventory required')
+    if any(digest(ROOT/p)!=v for p,v in pins.items()):raise RuntimeError('Native source fingerprint differs')
+    return n
+
+def native_resource_gate():
+    import platform
+    data={x.split(':')[0]:int(x.split()[1]) for x in Path('/proc/meminfo').read_text().splitlines() if len(x.split())>=2};free=shutil.disk_usage(ROOT).free
+    release=Path('/etc/os-release').read_text();swap=data.get('SwapTotal',0)-data.get('SwapFree',0)
+    if ('ID=ubuntu' not in release or 'VERSION_ID="22.04"' not in release or platform.machine()!='x86_64' or os.getuid()==0
+        or (os.cpu_count() or 0)<3 or free<int(4.5*1024**3) or data.get('MemAvailable',0)<8*1024**2 or swap>64*1024
+        or not Path('/sys/fs/cgroup/cgroup.controllers').exists()):raise RuntimeError('Native Ubuntu22 capacity/security precondition failed')
+    def read(path):
+        try:return Path(path).read_text().strip()
+        except OSError:return 'UNKNOWN'
+    return {'uid':os.getuid(),'cpus':os.cpu_count(),'diskFreeBytes':free,'memAvailableKiB':data['MemAvailable'],'swapUsedKiB':swap,'cgroupVersion':2,
+            'kernel':platform.release(),'apparmor':read('/sys/module/apparmor/parameters/enabled'),'usernsLimit':read('/proc/sys/user/max_user_namespaces'),
+            'apparmorUsernsRestriction':read('/proc/sys/kernel/apparmor_restrict_unprivileged_userns'),'securityPolicyChanged':False}
+
+def native_state():
+    native_context()
+    if NATIVE_STATE.is_symlink() or not NATIVE_STATE.is_file() or NATIVE_STATE.stat().st_uid!=os.getuid() or NATIVE_STATE.stat().st_mode&0o077:raise RuntimeError('Private native state missing')
+    s=json.loads(NATIVE_STATE.read_text())
+    if s.get('runId')!=os.environ['GITHUB_RUN_ID'] or s.get('sha')!=os.environ['GITHUB_SHA']:raise RuntimeError('Native state identity differs')
+    return s
+
+def native_save(value):
+    import secrets
+    if NATIVE_STATE.is_symlink() or not NATIVE_STATE.is_file() or NATIVE_STATE.stat().st_uid!=os.getuid() or NATIVE_STATE.stat().st_mode&0o077:raise RuntimeError('Native private state update refused')
+    old=json.loads(NATIVE_STATE.read_text())
+    if any(old.get(k)!=value.get(k) for k in ['runId','sha','path','requestSha256']):raise RuntimeError('Native state identity update refused')
+    temp=NATIVE_STATE.with_name(NATIVE_STATE.name+'.new-'+secrets.token_hex(8))
+    utility.private_json(temp,value)
+    try:os.replace(temp,NATIVE_STATE)
+    finally:temp.unlink(missing_ok=True)
+
+def native_unit_args(path,active):
+    if active<1 or active>450:raise RuntimeError('Native active duration exceeds authority')
+    name='cinenest-native-'+os.environ['GITHUB_RUN_ID'];node=shutil.which('node')
+    if not node or os.getuid()==0:raise RuntimeError('Pinned non-root native node required')
+    args=['sudo','-n','systemd-run','--wait','--pipe','--collect','--unit='+name,'--uid='+str(os.getuid()),'--gid='+str(os.getgid()),
+          '--working-directory='+str(path),'--property=CPUQuota=100%','--property=MemoryMax=2G','--property=MemorySwapMax=0','--property=TasksMax=256',
+          '--property=RuntimeMaxSec='+str(active),'--property=TimeoutStopSec=15','--property=KillMode=control-group','--property=NoNewPrivileges=yes',
+          '--property=CapabilityBoundingSet=','--property=AmbientCapabilities=','--property=ProtectSystem=strict','--property=ProtectHome=read-only',
+          '--property=ProtectKernelTunables=yes','--property=ProtectKernelModules=yes','--property=ProtectControlGroups=yes','--property=PrivateDevices=yes',
+          '--property=PrivateTmp=yes','--property=RestrictSUIDSGID=yes','--property=ReadWritePaths='+str(path),
+          '--property=ReadOnlyPaths='+str(path/'browsers')+' '+str(path/'tools')+' '+str(path/'smoke.mjs'),
+          '--property=IPAddressDeny=any','--property=IPAddressAllow=localhost',
+          '--setenv=HOME='+str(path/'browser-home'),'--setenv=PLAYWRIGHT_BROWSERS_PATH='+str(path/'browsers'),
+          '--setenv=PATH=/usr/bin:/bin','--setenv=LANG=C.UTF-8',node,str(path/'smoke.mjs'),str(path/'smoke-config.json')]
+    return args
+
+def native_archive(path,url,sha,deadline):
+    import urllib.request,zipfile,stat
+    target=path/'browser.zip';size=0;h=hashlib.sha256()
+    with urllib.request.urlopen(url,timeout=min(40,max(1,int(deadline-time.monotonic())))) as response,target.open('wb') as out:
+        if not response.geturl().startswith('https://') or __import__('urllib.parse',fromlist=['urlsplit']).urlsplit(response.geturl()).hostname not in ('cdn.playwright.dev','storage.googleapis.com'):raise RuntimeError('Native browser transport downgraded')
+        while True:
+            b=response.read(1024**2)
+            if not b:break
+            size+=len(b)
+            if size>300*1024**2 or time.monotonic()>=deadline:raise RuntimeError('Native archive exceeded size/time limit')
+            h.update(b);out.write(b)
+    if h.hexdigest()!=sha:raise RuntimeError('Native browser archive hash differs')
+    folder=path/'browsers/chromium-1234';folder.mkdir(parents=True)
+    with zipfile.ZipFile(target) as z:
+        total=0
+        for entry in z.infolist():
+            p=Path(entry.filename);mode=entry.external_attr>>16;total+=entry.file_size
+            if p.is_absolute() or '..' in p.parts or not p.parts or p.parts[0]!='chrome-linux64' or stat.S_ISLNK(mode) or total>700*1024**2:raise RuntimeError('Unsafe native browser archive entry')
+            dest=folder/p
+            if entry.is_dir():dest.mkdir(parents=True,exist_ok=True)
+            else:
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                with z.open(entry) as src,dest.open('wb') as out:shutil.copyfileobj(src,out)
+                dest.chmod(0o555 if mode&0o111 else 0o444)
+    target.unlink();binary=folder/'chrome-linux64/chrome'
+    if digest(binary)!=NATIVE_BINARY_SHA:raise RuntimeError('Native browser executable differs')
+    (folder/'INSTALLATION_COMPLETE').touch();return binary
+
+def native_source():
+    import urllib.request,tempfile
+    n=native_context()
+    if os.getuid()==0:raise RuntimeError('Native source must be non-root')
+    if NATIVE_STATE.exists() or NATIVE_STATE.is_symlink():raise RuntimeError('Native run already reserved')
+    if NATIVE_STATE.parent.is_symlink():raise RuntimeError('Unsafe native state directory')
+    NATIVE_STATE.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    if NATIVE_STATE.parent.stat().st_uid!=os.getuid():raise RuntimeError('Native state directory owner differs')
+    token=os.environ.get('GH_TOKEN','')
+    if not token:raise RuntimeError('Native duplicate guard read-only token missing')
+    req=urllib.request.Request('https://api.github.com/repos/Hasitha3513/Theater-Project/actions/runs?event=workflow_dispatch&head_sha='+os.environ['GITHUB_SHA']+'&per_page=100',headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'})
+    with urllib.request.urlopen(urllib.request.Request('https://api.github.com/repos/Hasitha3513/Theater-Project',headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'}),timeout=20) as f:repo=json.load(f)
+    if repo.get('private') is not False:raise RuntimeError('Native free public repository requirement failed')
+    with urllib.request.urlopen(req,timeout=20) as f:runs=json.load(f)
+    if hosted_duplicate_run(runs.get('workflow_runs',[]),os.environ['GITHUB_SHA'],os.environ['GITHUB_RUN_ID']):raise RuntimeError('Prior exact-source dispatch exists')
+    before={}
+    for name in ['cinenest-native-'+os.environ['GITHUB_RUN_ID'],'cinenest-native-'+os.environ['GITHUB_RUN_ID']+'-supervise']:
+        check=subprocess.run(['systemctl','show',name+'.service','-p','LoadState','-p','ActiveState','-p','SubState'],capture_output=True,text=True,timeout=10)
+        state=dict(x.split('=',1) for x in check.stdout.splitlines() if '=' in x)
+        if state!={'LoadState':'not-found','ActiveState':'inactive','SubState':'dead'}:raise RuntimeError('Native task unit names are not verified unused')
+        before[name]=state
+    base=Path(os.environ['RUNNER_TEMP']).resolve()
+    if not base.is_dir() or base.stat().st_uid!=os.getuid():raise RuntimeError('Owned ephemeral runner temp required')
+    path=Path(tempfile.mkdtemp(prefix='cinenest-native-'+os.environ['GITHUB_RUN_ID']+'-',dir=base));path.chmod(0o700)
+    try:
+        utility.private_json(path/'ownership.json',{'runId':os.environ['GITHUB_RUN_ID'],'uid':os.getuid()})
+        utility.private_json(NATIVE_STATE,{'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'path':str(path),'requestSha256':n['requestSha256'],'beforeUnits':before,'freshOwnedDirectory':True,'createdAtEpoch':time.time(),'startedEpoch':time.time(),'consumed':False,'staff':'NOT_RUN','smoke':'NOT_RUN'})
+    except BaseException:
+        if path.parent==base and not path.is_symlink() and path.stat().st_uid==os.getuid():shutil.rmtree(path)
+        raise
+    print('PASS native exact-source and one-use reservation; actual sandbox NOT_RUN')
+
+def native_owned_path(s):
+    path=Path(s['path']);base=Path(os.environ['RUNNER_TEMP']).resolve()
+    if path.is_symlink() or path.parent!=base or not path.name.startswith('cinenest-native-'+s['runId']+'-') or path.stat().st_uid!=os.getuid():raise RuntimeError('Native owned path verification failed')
+    if json.loads((path/'ownership.json').read_text())!={'runId':s['runId'],'uid':os.getuid()}:raise RuntimeError('Native ownership marker differs')
+    return path
+
+def native_cleanup():
+    if not NATIVE_STATE.exists():return
+    s=native_state();path=native_owned_path(s);name='cinenest-native-'+s['runId'];errors=[]
+    states={}
+    for unit in [name,name+'-supervise']:
+        subprocess.run(['sudo','-n','systemctl','stop',unit+'.service'],capture_output=True,text=True,timeout=25)
+        check=subprocess.run(['sudo','-n','systemctl','show',unit+'.service','-p','LoadState','-p','ActiveState','-p','SubState'],capture_output=True,text=True,timeout=10)
+        state=dict(x.split('=',1) for x in check.stdout.splitlines() if '=' in x);states[unit]=state
+        if (check.returncode and state.get('LoadState')!='not-found') or state.get('ActiveState') not in ('inactive','failed') or state.get('SubState') not in ('dead','failed'):errors.append('UNIT_ABSENCE_UNVERIFIED')
+    latest=native_state()
+    if latest.get('path')!=s['path']:errors.append('STATE_PATH_CHANGED')
+    else:s=latest
+    result={'secondsIncludingCleanup':round(time.time()-s.get('startedEpoch',time.time()),3),'runId':s['runId'],'sourceSha':s['sha'],'smoke':s.get('result',{'status':'ERROR' if s.get('consumed') else'NOT_RUN','stage':'SUPERVISOR_INCOMPLETE' if s.get('consumed') else'NOT_STARTED'}),'staff':'NOT_RUN','beforeUnits':s.get('beforeUnits',{}),'unitState':states,'cleanup':'FAIL' if errors else'PASS','privateLogsUploaded':False,'production':'NONE_NO_GO'}
+    if not errors:shutil.rmtree(path)
+    result['ownedFilesRemoved']=not path.exists();result['secondsIncludingCleanup']=round(time.time()-s.get('startedEpoch',time.time()),3);result['durationLimit']='PASS' if 0<=result['secondsIncludingCleanup']<=600 else'FAIL';s['cleanup']=result['cleanup'];s['resultSummary']=result;native_save(s)
+    print(json.dumps(result))
+    if os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('## Native browser-only qualification\n\n```json\n'+json.dumps(result,indent=2)+'\n```\n')
+    if errors or not result['ownedFilesRemoved'] or result['durationLimit']!='PASS':raise RuntimeError('Native cleanup or duration verification incomplete')
+
+def native_smoke_script():
+    js=HOSTED_SMOKE_JS.replace("const binary='/ms-playwright/chromium-1234/chrome-linux64/chrome'",'const binary=cfg.binary').replace("assert.ok(['/home/pwuser','/home/ubuntu'].includes(process.env.HOME))",'assert.equal(process.env.HOME,cfg.home)')
+    js=js.replace("const c=await readFile('/proc/'+p+'/cmdline','utf8');", "if((await readFile('/proc/'+p+'/cgroup','utf8'))!==(await readFile('/proc/self/cgroup','utf8')))continue;const c=await readFile('/proc/'+p+'/cmdline','utf8');")
+    proof="""environment.nativeParent={pid:process.pid,uid:process.getuid(),noNewPrivileges:parent.NoNewPrivs,seccomp:parent.Seccomp,seccompFilters:parent.Seccomp_filters,effectiveCapabilities:parent.CapEff};assert.equal(parent.NoNewPrivs,'1');assert.match(parent.CapEff,/^0+$/);const cg=(await readFile('/proc/self/cgroup','utf8')).trim().split('0::')[1];assert.equal(cg,'/system.slice/cinenest-native-'+cfg.runId+'.service');const root='/sys/fs/cgroup'+cg;const cpu=(await readFile(root+'/cpu.max','utf8')).trim().split(/\\s+/).map(Number);assert.equal(cpu[0]/cpu[1],1);assert.equal((await readFile(root+'/memory.max','utf8')).trim(),'2147483648');assert.equal((await readFile(root+'/memory.swap.max','utf8')).trim(),'0');assert.equal((await readFile(root+'/pids.max','utf8')).trim(),'256');"""
+    js=js.replace("else namespaceProbe={status:'UNAVAILABLE'};stage='sandbox-launch'","else throw new Error('Native namespace preflight unavailable');stage='sandbox-launch'")
+    js=js.replace('environment={kernel:', 'environment={...environment,kernel:')
+    return js.replace("const parent=status(await readFile('/proc/self/status','utf8'));", "const parent=status(await readFile('/proc/self/status','utf8'));"+proof)
+
+def native_supervisor_admission():
+    name='/system.slice/cinenest-native-'+os.environ['GITHUB_RUN_ID']+'-supervise.service'
+    if os.getuid()==0 or Path('/proc/self/cgroup').read_text().strip()!='0::'+name:raise RuntimeError('Native bounded supervisor membership unverified')
+    root=Path('/sys/fs/cgroup'+name);cpu=(root/'cpu.max').read_text().split()
+    if len(cpu)!=2 or int(cpu[0])/int(cpu[1])!=.5 or (root/'memory.max').read_text().strip()!='1073741824' or (root/'memory.swap.max').read_text().strip()!='0' or (root/'pids.max').read_text().strip()!='128':raise RuntimeError('Native supervisor resource limits differ')
+    return {'cpu':.5,'memoryBytes':1073741824,'swapBytes':0,'tasksMax':128,'membershipVerified':True}
+
+def native_smoke():
+    s=native_state();n=native_context();supervisor=native_supervisor_admission();path=native_owned_path(s)
+    if s['consumed'] or time.time()-s['createdAtEpoch']>180:raise RuntimeError('Native smoke consumed or prospective preparation expired')
+    s['consumed']=True;s['smoke']='IN_PROGRESS';s['startedEpoch']=s.get('startedEpoch',s['createdAtEpoch']);native_save(s);deadline=time.monotonic()+max(1,480-(time.time()-s['createdAtEpoch']));result={'status':'ERROR','stage':'preflight','supervisor':supervisor}
+    try:
+        result['resources']=native_resource_gate()
+        if utility.run(['node','--version'])!='v24.22.0':raise RuntimeError('Native node pin differs')
+        if not shutil.which('certutil'):
+            utility.run(['sudo','-n','apt-get','update','-qq'],timeout=min(45,max(1,int(deadline-time.monotonic()))))
+            utility.run(['sudo','-n','apt-get','install','-y','--no-install-recommends','libnss3-tools'],timeout=min(60,max(1,int(deadline-time.monotonic()))))
+        result['nssPackages']=utility.run(['dpkg-query','-W','-f=${Package} ${Version}\n','libnss3-tools','libnss3','libnspr4'])
+        module=hosted_packages(path/'tools/node_modules');binary=native_archive(path,n['browserArchive']['url'],n['browserArchive']['sha256'],deadline)
+        import secrets
+        env={'PATH':os.environ['PATH'],'HOME':str(path),'CINENEST_CUSTOMER_TLS_PASSWORD':secrets.token_hex(24)};tls=certificates(path,env)
+        (tls/'smoke-ext').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n')
+        utility.run(['openssl','x509','-req','-days','1','-sha256','-in',str(tls/'server.csr'),'-CA',str(tls/'ca.crt'),'-CAkey',str(tls/'ca.key'),'-CAcreateserial','-extfile',str(tls/'smoke-ext'),'-out',str(tls/'smoke.crt')])
+        utility.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost','-keyout',str(tls/'untrusted.key'),'-out',str(tls/'untrusted.crt')])
+        for f in tls.iterdir():f.chmod(0o600)
+        home=hosted_nss(path,tls/'ca.crt');js=native_smoke_script()
+        (path/'smoke.mjs').write_text(js)
+        utility.private_json(path/'smoke-config.json',{'uid':os.getuid(),'runId':s['runId'],'binary':str(binary),'home':str(home),'playwrightModule':str(module),'validCert':str(tls/'smoke.crt'),'validKey':str(tls/'server.key'),'untrustedCert':str(tls/'untrusted.crt'),'untrustedKey':str(tls/'untrusted.key'),'result':str(path/'browser-smoke.json')})
+        active=int(deadline-time.monotonic())
+        if shutil.disk_usage(ROOT).free<1024**3:raise RuntimeError('Native minimum disk reserve unavailable')
+        if active<30:raise RuntimeError('Insufficient native active time; no browser launched')
+        args=native_unit_args(path,active);proc=subprocess.run(args,capture_output=True,text=True,timeout=active+20);result['unitExitCode']=proc.returncode;result['unitDiagnostics']={'permissionDenied':any(x in proc.stderr for x in ['Permission denied','Operation not permitted']),'unsupportedProperty':'Unknown assignment' in proc.stderr or 'Unknown key' in proc.stderr,'rawTextIncluded':False}
+        if (path/'browser-smoke.json').is_file():result.update(json.loads((path/'browser-smoke.json').read_text()))
+        if proc.returncode or result.get('status')!='PASS':
+            if not (path/'browser-smoke.json').is_file():result['stage']='NATIVE_UNIT_STARTUP_UNKNOWN'
+            raise RuntimeError('Native sandbox/CA smoke failed; no retry or Staff execution')
+    finally:
+        result['secondsBeforeCleanup']=round(time.time()-s['startedEpoch'],3);s['result']=result;s['smoke']=result.get('status','ERROR');native_save(s)
+    if result.get('status')!='PASS':raise RuntimeError('Native smoke incomplete')
+
+def native_supervise():
+    native_context();state=native_state();active=min(450,int(480-(time.time()-state['createdAtEpoch'])))
+    if active<30 or time.time()-state['createdAtEpoch']>180:raise RuntimeError('Native preparation exceeded included session budget')
+    keys=HOSTED_PUBLIC_ENV+['CINENEST_NATIVE_SMOKE','CINENEST_NATIVE_CONFLICTING_MODE','RUNNER_TEMP','PATH','HOME']
+    args=['sudo','-n','systemd-run','--wait','--pipe','--collect','--unit=cinenest-native-'+os.environ['GITHUB_RUN_ID']+'-supervise','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--working-directory='+str(ROOT),'--property=CPUQuota=50%','--property=MemoryMax=1G','--property=MemorySwapMax=0','--property=TasksMax=128','--property=RuntimeMaxSec='+str(active),'--property=TimeoutStopSec=15','--property=KillMode=control-group']
+    args+=['--setenv='+k+'='+os.environ[k] for k in keys if os.environ.get(k)];args+=[sys.executable,str(Path(__file__).resolve()),'--native-inside-smoke']
+    result=subprocess.run(args,timeout=active+20)
+    if result.returncode:raise RuntimeError('Native bounded supervisor failed; no retry')
+
+def native_main(argument):
+    native_context()
+    if argument=='--native-source':native_source();return 0
+    if argument=='--native-smoke':native_supervise();return 0
+    if argument=='--native-inside-smoke':native_smoke();return 0
+    if argument=='--native-cleanup':native_cleanup();return 0
+    raise RuntimeError('No Staff or other native runtime mode authorized')
+
 def main(argv=None):
     arguments=list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0].startswith('--native-'):
+        if len(arguments)!=1:raise RuntimeError('Exact native-only mode required')
+        return native_main(arguments[0])
     if hosted_mode() and arguments==['--hosted-execute']:utility.MAX_SECONDS=900;utility.ACTIVE_SECONDS=660
     if '--execute' in arguments or ('--inside' in arguments and 'execute' in arguments):
         approved=session_authority();utility.MAX_SECONDS=approved['maximumSeconds'];utility.ACTIVE_SECONDS=utility.MAX_SECONDS-240
