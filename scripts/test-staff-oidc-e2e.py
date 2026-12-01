@@ -166,7 +166,7 @@ class StaffGuards(unittest.TestCase):
   import subprocess
   node=__import__('shutil').which('node') or '/home/hasitha-wijerathna/.local/toolchains/node-v24.22.0-linux-x64/bin/node'
   fn=m.HOSTED_SMOKE_JS[m.HOSTED_SMOKE_JS.index('function safeDiagnostic('):m.HOSTED_SMOKE_JS.index('async function renderers')]
-  js=fn+"\nimport assert from 'node:assert/strict';const d=safeDiagnostic({message:'PRIVATE token=SECRET https://evil.invalid/cb?code=PRIVATE zygote_host_impl_linux.cc:221 No such file or directory signal=SIGTRAP'});assert.deepEqual(d,{file:'zygote_host_impl_linux.cc',line:221,errno:'ENOENT',signal:'SIGTRAP'});assert.equal(JSON.stringify(d).includes('PRIVATE'),false);"
+  js=fn+"\nimport assert from 'node:assert/strict';const d=safeDiagnostic({message:'PRIVATE token=SECRET https://evil.invalid/cb?code=PRIVATE zygote_host_impl_linux.cc:221 No such file or directory signal=SIGTRAP'});assert.equal(d.file,'zygote_host_impl_linux.cc');assert.equal(d.line,221);assert.equal(d.errno,'ENOENT');assert.equal(d.signal,'SIGTRAP');assert.equal(d.attribution.events.length,1);assert.equal(JSON.stringify(d).includes('PRIVATE'),false);"
   subprocess.run([node,'--input-type=module','-e',js],text=True,check=True,capture_output=True)
   self.assertIn("channel:'chromium'",m.HOSTED_SMOKE_JS);self.assertNotIn('chromium_headless_shell-',m.HOSTED_SMOKE_JS);self.assertIn('result.update(json.loads',__import__('inspect').getsource(m.hosted_smoke_inside))
 
@@ -190,4 +190,43 @@ class StaffGuards(unittest.TestCase):
   w=(R/'.github/workflows/foundation.yml').read_text().split('\n  staff-oidc:\n')[1]
   self.assertEqual(w.count("if: steps.browser_smoke.outputs.staff_allowed == 'true'"),4)
   self.assertIn('id: browser_smoke',w)
+ def diagnostic(self,message,**metadata):
+  import subprocess
+  fn=m.HOSTED_SMOKE_JS[m.HOSTED_SMOKE_JS.index('function safeDiagnostic('):m.HOSTED_SMOKE_JS.index('async function elfInterpreter')]
+  error={'message':message,**metadata.pop('error',{})};context=metadata.pop('context',{})
+  js=fn+'\nconsole.log(JSON.stringify(safeDiagnostic('+json.dumps(error)+','+json.dumps(context)+')));'
+  node=__import__('shutil').which('node') or '/home/hasitha-wijerathna/.local/toolchains/node-v24.22.0-linux-x64/bin/node'
+  return json.loads(subprocess.run([node,'--input-type=module'],input=js,text=True,capture_output=True,check=True,timeout=10).stdout)
+ def test_attribution_does_not_mix_errno_or_signal_across_lines(self):
+  d=self.diagnostic('[pid=100][err] [105:106:1201:FATAL:zygote_host_impl_linux.cc:221] Check failed: ready\n[pid=200][err] No such file or directory\n[pid=100] <process did exit: exitCode=null, signal=SIGABRT>')
+  self.assertEqual((d['file'],d['errno'],d['signal']),('zygote_host_impl_linux.cc','UNKNOWN','UNKNOWN'))
+  e=d['attribution']['events'];self.assertEqual(e[1]['wrapperPid'],200);self.assertEqual(e[1]['errno'],'ENOENT');self.assertEqual(e[2]['wrapperPid'],100);self.assertEqual(e[2]['signal'],'SIGABRT')
+ def test_attribution_distinguishes_wrapper_emitter_and_launch_identity(self):
+  d=self.diagnostic('<launched> pid=100\n[pid=100][err] [105:106:1201:ERROR:credentials.cc:55] Operation not permitted')
+  a,b=d['attribution']['events'];self.assertEqual(a['launchedPid'],100);self.assertEqual((b['wrapperPid'],b['emitterPid'],b['emitterTid']),(100,105,106));self.assertEqual(b['childRole'],'UNKNOWN');self.assertEqual(d['attribution']['parentChildRelationship'],'UNKNOWN_UNLESS_EXPLICITLY_RECORDED')
+ def test_attribution_classifies_only_explicit_failure_evidence(self):
+  cases=[('error while loading shared libraries: libbad.so: cannot open shared object file','MISSING_EXECUTABLE_OR_LIBRARY'),('spawn chrome ENOENT','PROCESS_SPAWN_FAILURE'),('spawnSync /private/chrome ENOENT','PROCESS_SPAWN_FAILURE'),('Failed to move to new namespace: Operation not permitted','NAMESPACE_SETUP_FAILURE'),('No usable sandbox!','SANDBOX_INITIALIZATION_FAILURE'),('NSS_Init failed SEC_ERROR_BAD_DATABASE','NSS_INITIALIZATION_FAILURE'),('spawn chrome EAGAIN','PROCESS_SPAWN_FAILURE'),('GLIBC_2.99 not found','HOST_CONTAINER_COMPATIBILITY'),('zygote_host_impl_linux.cc:221 No such file or directory','UNKNOWN')]
+  for text,category in cases:
+   with self.subTest(text=text):self.assertEqual(self.diagnostic(text)['attribution']['events'][0]['category'],category)
+ def test_attribution_preserves_structured_exit_signal_stage_and_uid(self):
+  d=self.diagnostic('opaque',error={'signal':'SIGSYS','code':'EACCES','exitCode':126},context={'stage':'sandbox-launch','uid':1001,'token':'PRIVATE'})['attribution']
+  self.assertEqual((d['structuredSignal'],d['structuredErrorCode'],d['structuredExitCode'],d['stage'],d['uid']),('SIGSYS','EACCES',126,'sandbox-launch',1001));self.assertNotIn('PRIVATE',json.dumps(d))
+ def test_attribution_retains_per_process_exit_code(self):
+  e=self.diagnostic('[pid=21] <process did exit: exitCode=127, signal=null>\n[pid=22] <process did exit: exitCode=0, signal=null>')['attribution']['events'];self.assertEqual([(x['wrapperPid'],x['exitCode'])for x in e],[(21,127),(22,0)])
+ def test_attribution_excludes_raw_credentials_urls_paths_and_certificates(self):
+  raw='Authorization: Bearer SECRET_VALUE https://private.invalid/?code=TOP_SECRET\n-----BEGIN PRIVATE KEY-----\nPRIVATE_BODY\n[pid=77][err] spawn /private/credential/chrome ENOENT'
+  d=json.dumps(self.diagnostic(raw));
+  for word in ['SECRET_VALUE','TOP_SECRET','private.invalid','PRIVATE_BODY','PRIVATE KEY','/private/credential']:self.assertNotIn(word,d)
+ def test_attribution_bounds_output_and_keeps_incomplete_unknown(self):
+  d=self.diagnostic('unclassified');self.assertEqual(d['attribution']['status'],'UNKNOWN');self.assertEqual(d['attribution']['events'],[])
+  d=self.diagnostic(('No usable sandbox!\n'*80)+'x'*262144);a=d['attribution'];self.assertEqual(len(a['events']),64);self.assertTrue(a['inputTruncated']);self.assertGreater(a['eventsOmitted'],0)
+ def test_attribution_never_labels_file_hint_as_verified_process_role(self):
+  d=self.diagnostic('[pid=55][err] [56:56:1201:ERROR:zygote_main_linux.cc:200] Permission denied')['attribution']['events'][0];self.assertEqual(d['childRole'],'UNKNOWN');self.assertEqual(d['category'],'UNKNOWN');self.assertEqual(d['errno'],'EACCES')
+ def test_attribution_records_argument_hint_without_guessing_role_or_raw_command(self):
+  d=self.diagnostic('[pid=55][err] chrome --type=zygote --secret=PRIVATE spawn chrome EACCES')['attribution']['events'][0];self.assertEqual(d['childRole'],'ZYGOTE_ARGUMENT');self.assertEqual(d['category'],'PROCESS_SPAWN_FAILURE');self.assertNotIn('PRIVATE',json.dumps(d))
+ def test_attribution_preserves_numeric_signal_without_guessing_pid(self):
+  d=self.diagnostic('Received signal 11')['attribution']['events'][0];self.assertEqual(d['signal'],'SIGSEGV');self.assertIsNone(d['wrapperPid']);self.assertIsNone(d['emitterPid']);self.assertEqual(d['category'],'UNKNOWN')
+ def test_attribution_primary_prefers_fatal_without_mixing_warning_errno(self):
+  d=self.diagnostic('[pid=11][err] [12:12:1201:WARNING:credentials.cc:25] Permission denied\n[pid=11][err] [13:13:1201:FATAL:zygote_host_impl_linux.cc:221] Check failed')
+  self.assertEqual((d['file'],d['line'],d['errno']),('zygote_host_impl_linux.cc',221,'UNKNOWN'));self.assertEqual(d['attribution']['events'][1]['severity'],'FATAL')
 if __name__=='__main__':unittest.main()

@@ -37396,11 +37396,11 @@
       "frontend/tests/staff-oidc.test.mjs": "3d66c863530268cdde7b02acf2704ae359ec8a9b7e61e1b1ae4c4f93681e8fd1",
       "frontend/tests/staff-oidc-e2e.mjs": "1a06ac29e96e7bd2dfa7b94a000f5079a021420e9cfc618ab06147d770615ac2",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "f212543fd614cb7a21c1804081f8143b061fc69a1698c3aea1bffbf227ba5a13",
-      "scripts/test-staff-oidc-e2e.py": "d3ec154825289f494de6d36ea0e633435cc4a8abaf881857de704ec4598966e6",
+      "scripts/verify-staff-oidc-e2e.py": "bb667d818b1550fe43e4e661bbbb66360dfdb8a3ac42805279411b91ea3e2e0a",
+      "scripts/test-staff-oidc-e2e.py": "7936b8c3b72d55d5ff931ca706de9e978c088027178363b2ba59149f0f4cd0ae",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "ab563f30445d3740ce139354db7149b8ba0841a222d03deb23ca45a0bee35e3d",
+      "knowledge/PROGRESS.md": "41607b36069f09ed57311ae32bb013719a7e30d3c26f8dc3bc0cbdb0fa9e8676",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "da89b58c13b6a66847dbf5087782992023eb8ace5b95202b4f99df32654679b8",
@@ -37639,10 +37639,10 @@
       "workflowChangesApprovedOnlyForOptInStaffMode": true,
       "parentUnusedStaffSessionSha256": "0f982d581c4d1eae4618e1162fffbbedc856d9c3e56ba5d9a11ab2824c814eb8",
       "sameSqlHostedPlacementApproved": true,
-      "stage": "BROWSER_ONLY_SMOKE_CONSUMED_FAILED_STOPPED",
+      "stage": "OFFLINE_CHILD_ATTRIBUTION_QUALIFIED_NO_FRESH_RUNTIME_AUTHORITY",
       "dispatchRunId": 46577215979,
       "offlineChecks": {
-        "runnerSecurityResourceAndPlacement": 35,
+        "runnerSecurityResourceAndPlacement": 46,
         "staffTransport": 11,
         "ciClassification": 8,
         "legacyV42WorkflowGuards": 14,
@@ -37652,7 +37652,7 @@
         "staffBrowserGroups": "NOT_RUN",
         "historicalReplay": "PENDING_HOSTED_BEFORE_MERGE"
       },
-      "candidateRuntimeSourceSha256": "c11e450dc776d3d5629d92bf4fbe1613c2b816c4ef5f927d691c220a3c39b0c9",
+      "candidateRuntimeSourceSha256": "f78f9951943a61c07eb59ac7e2d80aea26f9277e853e8feb8ff4776a15f70c7f",
       "runHistory": [
         {
           "runId": 46569057344,
@@ -37722,6 +37722,49 @@
           "errno": "ENOENT",
           "signal": "SIGABRT"
         }
+      },
+      "childFailureAttribution": {
+        "status": "OFFLINE_QUALIFIED_RUNTIME_NOT_RUN",
+        "tests": 46,
+        "sameLineFieldsOnly": true,
+        "separateWrapperEmitterPid": true,
+        "rawTextIncluded": false,
+        "originalFailureCause": "UNKNOWN",
+        "originalAggregateFieldsNotCausalProof": true,
+        "newRuntimeAuthorized": false,
+        "existingSourceAuthorityReused": true,
+        "historicalReplay": "PENDING_HOSTED_BEFORE_MERGE"
+      },
+      "parallelReleaseChecks": {
+        "serverStaffContract": {
+          "tests": 9,
+          "status": "PASS"
+        },
+        "productionProfile": {
+          "tests": 15,
+          "status": "PASS"
+        },
+        "architecture": {
+          "tests": 20,
+          "status": "PASS"
+        },
+        "frontendStaffTransport": {
+          "tests": 11,
+          "status": "PASS"
+        },
+        "javaForOfflineChecks": "25.0.5.1",
+        "browserOIDC": "NOT_RUN",
+        "selfHostedRunners": 0,
+        "dns": {
+          "apexA": "NOERROR_NO_ANSWER",
+          "wwwA": "NXDOMAIN",
+          "adminA": "NXDOMAIN",
+          "mx": "0 mail.mymailportal.lk.",
+          "changes": false
+        },
+        "externalDecisions": "PENDING_UNCHANGED",
+        "restoreRehearsal": "NOT_RUN_NO_APPROVED_TARGET_OR_SESSION",
+        "cloudExecution": "NOT_RUN_NO_NEW_AUTHORITY"
       }
     }
   }
