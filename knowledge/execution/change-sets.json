@@ -12709,7 +12709,7 @@
     "id": "CN-STAFF-OIDC-VERTICAL-001",
     "baseline": "898c3eb562c16276e8bac9cd1687b5a3fdee8c0d",
     "status": "READY",
-    "phase": "NATIVE_STAFF_PRIVATE_TMP_COMPLETION_ADMITTED_NOT_RUN",
+    "phase": "RUNTIME_QUALIFIED",
     "orderedPaths": [
       "backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java",
       "backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java",
@@ -12779,7 +12779,7 @@
     },
     "qualification": {
       "offline": "PASS",
-      "postgresChromium": "BLOCKED_HOST_BROWSER_SANDBOX",
+      "postgresChromium": "PASS",
       "cloud": "NOT_RUN_NOT_AUTHORIZED",
       "liveProvider": "NOT_RUN_NOT_AUTHORIZED",
       "offlineEvidence": {
@@ -12875,7 +12875,7 @@
         }
       ],
       "hostedBrowserSmoke": "PASS_NATIVE_BROWSER_ONLY",
-      "hostedStaff": "FAIL_FRESH_SESSION_CONSUMED",
+      "hostedStaff": "PASS",
       "nativeStaffLastAttempt": {
         "status": "FAIL",
         "runId": 46601162525,
@@ -12901,7 +12901,45 @@
         "additionalSpending": 0,
         "production": "NONE_NO_GO",
         "receiptSha256": "450f804af2125fdf963851d102631d02379166082e19bb78fa1798512071b299"
-      }
+      },
+      "staffNativeGroups": [
+        {
+          "id": "configured-realm-and-unauthenticated-denial",
+          "status": "PASS"
+        },
+        {
+          "id": "native-login-pkce-session-fixation",
+          "status": "PASS"
+        },
+        {
+          "id": "session-csrf-and-ui-logout",
+          "status": "PASS"
+        },
+        {
+          "id": "oidc-negative-protocol-and-customer-denial",
+          "status": "PASS"
+        },
+        {
+          "id": "callback-replay-denial",
+          "status": "PASS"
+        },
+        {
+          "id": "venue-scope-and-revoked-grant",
+          "status": "PASS"
+        },
+        {
+          "id": "session-expiry-and-credential-revocation",
+          "status": "PASS"
+        },
+        {
+          "id": "customer-host-isolation-and-no-secret-storage",
+          "status": "PASS"
+        }
+      ],
+      "staffRuntimeReceiptSha256": "f34ee0711ab48c7880c0edcaaac3f2a6f2b705492818d9c2fbf18c33e069a681",
+      "historicalReplay": "PENDING_HOSTED_BEFORE_MERGE",
+      "prCi": "PENDING",
+      "mainCi": "PENDING"
     },
     "preservation": {
       "migrations": {
@@ -12976,7 +13014,7 @@
       "scripts/test-staff-oidc-e2e.py": "176d843ecff3dde86ac36e5869012d41d0172502f0a04ac43b4134e9114ca49b",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "e5d46b7032170dfb686840e0a3e85028009bd2b02a104f3774d83fa2004b2087",
+      "knowledge/PROGRESS.md": "1944aea6c5fd672c84260b63573983fe94258de6e47d093f2d7342056ea42a56",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
@@ -13702,7 +13740,7 @@
         "acceptedAtUtc": "2026-12-01T11:28:43.191903+00:00",
         "acceptedAtEpoch": 1796124523.191903,
         "sessionsAuthorized": 1,
-        "sessionsConsumed": 0,
+        "sessionsConsumed": 1,
         "maximumSecondsIncludingCleanup": 900,
         "activeSeconds": 660,
         "cleanupReserveSeconds": 240,
@@ -13741,6 +13779,96 @@
           "newControls": 2,
           "total": 98,
           "runtime": "NOT_RUN"
+        },
+        "executedSourceFilesSha256": {
+          ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
+          "scripts/verify-staff-oidc-e2e.py": "1b171858b0c7d7b305bb231c59482f1d5e75f002bc55e31e37034e338cdaa64b",
+          "scripts/test-staff-oidc-e2e.py": "176d843ecff3dde86ac36e5869012d41d0172502f0a04ac43b4134e9114ca49b",
+          "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
+          "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
+        },
+        "runtimeResult": {
+          "staffDiagnostics": {
+            "browser": "PASS",
+            "groups": [
+              {
+                "id": "configured-realm-and-unauthenticated-denial",
+                "status": "PASS"
+              },
+              {
+                "id": "native-login-pkce-session-fixation",
+                "status": "PASS"
+              },
+              {
+                "id": "session-csrf-and-ui-logout",
+                "status": "PASS"
+              },
+              {
+                "id": "oidc-negative-protocol-and-customer-denial",
+                "status": "PASS"
+              },
+              {
+                "id": "callback-replay-denial",
+                "status": "PASS"
+              },
+              {
+                "id": "venue-scope-and-revoked-grant",
+                "status": "PASS"
+              },
+              {
+                "id": "session-expiry-and-credential-revocation",
+                "status": "PASS"
+              },
+              {
+                "id": "customer-host-isolation-and-no-secret-storage",
+                "status": "PASS"
+              }
+            ],
+            "junit": {
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "rawTextIncluded": false,
+            "failedGroup": "UNKNOWN",
+            "operation": "UNKNOWN",
+            "failureCode": "UNKNOWN",
+            "actualStatus": null,
+            "expectedStatus": null,
+            "protocolStatuses": {},
+            "fixtureFrames": [],
+            "junitAssertions": [],
+            "browserUnit": {
+              "status": "EXITED",
+              "exitCode": 0
+            },
+            "browserProcessCodes": [],
+            "browserFrames": []
+          },
+          "sourceSha": "2038f31aba15b31d082a889c67c65ec091a6f64b",
+          "runId": "46637671653",
+          "sessionRequestSha256": "b5b103327e272f20273703fb13974488fc798c261042a90f1cbe40f194103b5d",
+          "smoke": {
+            "status": "PASS_REUSED",
+            "qualifiedRunId": 46590179533,
+            "newSmokeExecuted": false
+          },
+          "staff": "PASS",
+          "cleanup": "PASS",
+          "privateLogsUploaded": false,
+          "production": "NONE_NO_GO",
+          "jobId": 142608368718,
+          "url": "https://github.com/Hasitha3513/Theater-Project/actions/runs/46637671653",
+          "executeStartedUtc": "2026-12-01T11:37:37Z",
+          "cleanupCompletedUtc": "2026-12-01T11:39:57Z",
+          "reportedExecuteThroughCleanupSeconds": 140,
+          "scope": "SYNTHETIC_SIGNED_OIDC_PROTOCOL_REAL_BROWSER_BACKEND_POSTGRES",
+          "maximumSecondsIncludingCleanup": 900,
+          "extraBrowserSmokeExecuted": false,
+          "cloudMutations": 0,
+          "additionalSpending": 0,
+          "receiptSha256": "f34ee0711ab48c7880c0edcaaac3f2a6f2b705492818d9c2fbf18c33e069a681"
         }
       },
       "nativeStaffCompletionHistory": [
