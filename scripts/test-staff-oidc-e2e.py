@@ -150,4 +150,7 @@ class StaffGuards(unittest.TestCase):
  def test_pinned_public_path_survives_sudo_without_secret_values_in_argv(self):
   args=m.unit_environment({'PATH':'/pinned/node:/usr/bin','HOME':'/home/runner','CINENEST_CUSTOMER_CONTROL_KEY':'PRIVATE_DO_NOT_LOG','POSTGRES_PASSWORD':'PRIVATE_DATABASE_VALUE'})
   self.assertIn('--setenv=PATH=/pinned/node:/usr/bin',args);self.assertIn('--setenv=HOME=/home/runner',args);self.assertIn('--setenv=CINENEST_CUSTOMER_CONTROL_KEY',args);self.assertNotIn('PRIVATE_DO_NOT_LOG',' '.join(args));self.assertNotIn('PRIVATE_DATABASE_VALUE',' '.join(args))
+ def test_hosted_duplicate_run_guard_does_not_confuse_unrelated_ci(self):
+  rows=[{'id':1,'head_sha':'b'*40,'event':'workflow_dispatch'},{'id':2,'head_sha':'a'*40,'event':'pull_request'},{'id':3,'head_sha':'a'*40,'event':'workflow_dispatch'}]
+  self.assertFalse(m.hosted_duplicate_run(rows,'a'*40,'3'));self.assertTrue(m.hosted_duplicate_run(rows,'a'*40,'4'))
 if __name__=='__main__':unittest.main()

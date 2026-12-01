@@ -12785,7 +12785,7 @@
       "offlineEvidence": {
         "backend": "64_PASS_0_FAILURE_0_ERROR_0_SKIP",
         "staffTransport": "11_PASS_PLUS_3_PACKAGED_TRANSPORT_GROUPS",
-        "runnerGuards": "28_PASS_HOSTED_AND_LOCAL_GUARDS",
+        "runnerGuards": "29_PASS_HOSTED_AND_LOCAL_GUARDS",
         "frontendBuildTypecheckLintAndFullSuite": "PASS",
         "preparedSourceSha256": "2aabe4bef127bb8c21cc3bd6bb2183f2fdc0a6afd8770695b591ee6901661ff5",
         "initialErrors": "Fixture Java variable shadowing corrected; missing user-bus handoff corrected before runtime; source-drift preparation refusals preserved; no PostgreSQL/Chromium launched"
@@ -12944,11 +12944,11 @@
       "frontend/tests/staff-oidc.test.mjs": "3d66c863530268cdde7b02acf2704ae359ec8a9b7e61e1b1ae4c4f93681e8fd1",
       "frontend/tests/staff-oidc-e2e.mjs": "22fe6349561b3c6e0f839c03eea9e70b529b711c04f92e2d20aaeb049e96051e",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "f011039e5c55daca5468502528a017347f2f1e3286f9bb4ed65945495cad9d77",
-      "scripts/test-staff-oidc-e2e.py": "9a192d2fa792877bf02c2c99c21300f73b353392d6b2a7229db764ae2399827e",
+      "scripts/verify-staff-oidc-e2e.py": "8bd0ea7cf35d8240db5714c258664fff1732f5c76db91e099526e0253f2b9c70",
+      "scripts/test-staff-oidc-e2e.py": "b298562b1b208587820ab9d0cb0eb30727adedf2c65eb6bfb5ae8f93bceccf66",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "d85842ee55c2960d3d1fae05b03b795c3b8befe5a21b99dc7f6ba382c2cf5244",
+      "knowledge/PROGRESS.md": "f92336935356ed97979429759861f9ab7e6c4c73aeb4b5b440b18b940a333f4f",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "58c3eb5eae4e05f1b9f0c73cc9ce47b1c087a064548ceb899ae59b462f238fe8",
@@ -13190,7 +13190,7 @@
       "stage": "OFFLINE_QUALIFIED_PENDING_BRANCH_DISPATCH",
       "dispatchRunId": null,
       "offlineChecks": {
-        "runnerSecurityResourceAndPlacement": 28,
+        "runnerSecurityResourceAndPlacement": 29,
         "staffTransport": 11,
         "ciClassification": 8,
         "legacyV42WorkflowGuards": 14,
@@ -13200,7 +13200,7 @@
         "staffBrowserGroups": "NOT_RUN",
         "historicalReplay": "PENDING_HOSTED_BEFORE_MERGE"
       },
-      "candidateRuntimeSourceSha256": "9130890d04509cdc7a48c92e16a47f41303c028fc84e0c34cb64cd91c739ae6c"
+      "candidateRuntimeSourceSha256": "0a1b64c0df5133afbe79bdb736b2b6011803856365cc67a6061178d8c92f819f"
     }
   }
 }

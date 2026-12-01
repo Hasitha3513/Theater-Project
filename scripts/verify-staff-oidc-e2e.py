@@ -347,6 +347,9 @@ try{assert.equal(process.getuid(),cfg.uid);assert.ok(cfg.uid>0);assert.ok(['/hom
 }catch(e){let code='UNCLASSIFIED';for(const x of ['ERR_CERT_AUTHORITY_INVALID','ERR_CERT_COMMON_NAME_INVALID','No usable sandbox','zygote_host_impl_linux.cc','libsoftokn3.so'])if(String(e.message).includes(x))code=x;await writeFile(cfg.result,JSON.stringify({status:'FAIL',stage,code,kind:e.name==='AssertionError'?'AssertionError':'BROWSER_SMOKE_FAILED',groups},null,2),{mode:0o600});process.exitCode=1;}finally{if(browser)await browser.close();for(const s of servers){s.closeAllConnections();await new Promise(r=>s.close(r));}}
 '''
 
+def hosted_duplicate_run(rows,sha,run_id):
+    return any(x.get('head_sha')==sha and x.get('event')=='workflow_dispatch' and str(x.get('id'))!=str(run_id) for x in rows)
+
 def hosted_source():
     import urllib.request
     hosted_context()
@@ -355,7 +358,7 @@ def hosted_source():
     if not token:raise RuntimeError('Read-only hosted run guard credential missing')
     request=__import__('urllib.request',fromlist=['Request']).Request('https://api.github.com/repos/Hasitha3513/Theater-Project/actions/runs?event=workflow_dispatch&head_sha='+os.environ['GITHUB_SHA']+'&per_page=100',headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'})
     with urllib.request.urlopen(request,timeout=20) as response:prior=json.load(response)
-    if any(str(x['id'])!=os.environ['GITHUB_RUN_ID'] for x in prior.get('workflow_runs',[])):raise RuntimeError('Prior dispatch for this exact source exists; no automatic retry')
+    if hosted_duplicate_run(prior.get('workflow_runs',[]),os.environ['GITHUB_SHA'],os.environ['GITHUB_RUN_ID']):raise RuntimeError('Prior dispatch for this exact source exists; no automatic retry')
     hosted_save({'requestSha256':HOSTED_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':time.time(),'smoke':'NOT_RUN','smokeConsumed':False,'staffConsumed':False,'initialImages':{n:hosted_image_present(n) for n in [HOSTED_IMAGE,utility.IMAGE]}})
     print('PASS exact hosted source/run admission; sandbox/capacity NOT_RUN')
 
