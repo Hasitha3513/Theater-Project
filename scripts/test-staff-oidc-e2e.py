@@ -367,7 +367,7 @@ class StaffGuards(unittest.TestCase):
   self.assertIn("assert.equal(item.availability,'PRESENT');assert.equal(item.resolution.status,'PASS');",m.HOSTED_SMOKE_JS)
  def native_staff_good(self):
   import copy
-  u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical']);u['hostedQualification']['conditionalStaffSessionsConsumed']=0;u['hostedQualification'].pop('nativeStaffCompletion',None)
+  u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical']);u['hostedQualification']['conditionalStaffSessionsConsumed']=0;u['hostedQualification'].pop('nativeStaffCompletion',None);u['hostedQualification'].pop('nativeStaffCompletionHistory',None)
   return u
  def test_native_staff_approved_placement_preserves_original_reservation(self):
   u=self.native_staff_good();a=m.native_staff_admission(u);self.assertEqual(a['sessionRequestSha256'],m.HOSTED_REQUEST);self.assertEqual(a['additionalStaffSessions'],0)
@@ -496,7 +496,7 @@ class StaffGuards(unittest.TestCase):
   for path in ['counter','cleanup','receipt']:
    bad=copy.deepcopy(u)
    if path=='counter':bad['hostedQualification']['conditionalStaffSessionsConsumed']=0
-   else:bad['hostedQualification']['nativeStaffPlacement']['runtimeResult']['cleanup'if path=='cleanup'else'receiptSha256']='WRONG'
+   else:bad['hostedQualification']['nativeStaffCompletionHistory'][-1]['runtimeResult']['cleanup'if path=='cleanup'else'receiptSha256']='WRONG'
    with self.subTest(path=path),self.assertRaises(RuntimeError):m.native_staff_completion(bad)
  def test_fresh_session_authority_returns_new_marker_never_old_one(self):
   u=self.fresh_staff_good()
@@ -524,4 +524,20 @@ class StaffGuards(unittest.TestCase):
    with patch.object(m,'hosted_state',return_value={'runId':'123','sha':'a'*40}),patch.object(m,'native_staff_browser_args',return_value=(['owned-command'],30)),patch.object(m.subprocess,'run',return_value=SimpleNamespace(returncode=226)),patch.object(m,'native_staff_browser_cleanup')as cleanup:
     self.assertEqual(m.native_staff_browser_child(p,{},p/'browser-home'),226);cleanup.assert_called_once_with(p)
    with patch.object(m,'ROOT',p):self.assertEqual(m.staff_result_diagnostics(p)['browserUnit'],{'status':'EXITED','exitCode':226})
+ def test_current_completion_requires_complete_immutable_consumed_history(self):
+  import copy
+  u=self.fresh_staff_good()
+  for kind in ['missing','counter','receipt','request']:
+   bad=copy.deepcopy(u)
+   if kind=='missing':bad['hostedQualification'].pop('nativeStaffCompletionHistory')
+   elif kind=='counter':bad['hostedQualification']['nativeStaffCompletionHistory'][0]['sessionsConsumed']=0
+   elif kind=='receipt':bad['hostedQualification']['nativeStaffCompletionHistory'][0]['runtimeResult']['cleanup']='FAIL'
+   else:bad['hostedQualification']['nativeStaffCompletionHistory'][0]['requestSha256']='0'*64
+   with self.subTest(kind=kind),self.assertRaises(RuntimeError):m.native_staff_completion(bad)
+ def test_current_completion_parent_pointer_cannot_substitute_old_receipt(self):
+  import copy
+  u=self.fresh_staff_good()
+  for key,value in [('previousCompletionRequestSha256','0'*64),('previousCompletionRecordSha256','0'*64),('previousRunId',46601162525)]:
+   bad=copy.deepcopy(u);bad['hostedQualification']['nativeStaffCompletion'][key]=value
+   with self.subTest(key=key),self.assertRaises(RuntimeError):m.native_staff_completion(bad)
 if __name__=='__main__':unittest.main()

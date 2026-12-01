@@ -844,15 +844,18 @@ def native_supervise():
 
 # Exact Owner-approved transfer of the existing, unused Staff reservation; not a new session.
 NATIVE_STAFF_REQUEST='b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c'
-FRESH_STAFF_REQUEST='63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393'
+FRESH_STAFF_REQUEST='b5b103327e272f20273703fb13974488fc798c261042a90f1cbe40f194103b5d'
 def native_staff_completion(unit):
-    h=unit.get('hostedQualification',{});f=h.get('nativeStaffCompletion',{});prior=h.get('nativeStaffPlacement',{}).get('runtimeResult',{})
+    h=unit.get('hostedQualification',{});f=h.get('nativeStaffCompletion',{});history=h.get('nativeStaffCompletionHistory',[])
+    if len(history)!=1 or history[0].get('requestSha256')!='63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393' or history[0].get('sessionsConsumed')!=1 or hashlib.sha256(json.dumps(history[0],sort_keys=True,separators=(',',':')).encode()).hexdigest()!='62a066760f6dda3c4afd10dd2dee212488a9aac8c66f30a0ccdc3f628068759a':raise RuntimeError('Complete consumed Staff history changed or missing')
+    prior=history[0].get('runtimeResult',{})
     if (h.get('conditionalStaffSessionsConsumed')!=1 or f.get('status')!='APPROVED' or not f.get('source')
         or f.get('requestSha256')!=FRESH_STAFF_REQUEST or f.get('parentRequestSha256')!=NATIVE_STAFF_REQUEST
         or f.get('sessionsAuthorized')!=1 or f.get('sessionsConsumed')!=0 or f.get('maximumSecondsIncludingCleanup')!=900
         or f.get('activeSeconds')!=660 or f.get('cleanupReserveSeconds')!=240 or f.get('preparationMaximumSeconds')!=1800
         or f.get('firstLaunchWithinSeconds')!=86400 or type(f.get('acceptedAtEpoch')) not in (float,int) or f['acceptedAtEpoch']<=0
-        or f.get('previousRunId')!=46601162525 or f.get('previousReceiptSha256')!='450f804af2125fdf963851d102631d02379166082e19bb78fa1798512071b299'
+        or f.get('previousRunId')!=46632492460 or f.get('previousReceiptSha256')!='176f8200ed80b6d6715f758f33dc90d57fda0f8598b1d739a6bd0a0a7fbc562a'
+        or f.get('previousCompletionRequestSha256')!='63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393' or f.get('previousCompletionRecordSha256')!='62a066760f6dda3c4afd10dd2dee212488a9aac8c66f30a0ccdc3f628068759a'
         or prior.get('receiptSha256')!=f.get('previousReceiptSha256') or prior.get('status')!='FAIL' or prior.get('cleanup')!='PASS'
         or f.get('cloudSessions')!=0 or f.get('additionalSpending')!=0 or f.get('productionAuthorization')!='NONE'):
         raise RuntimeError('Exact unused fresh Staff completion and consumed parent failure required')
@@ -871,7 +874,7 @@ def native_staff_admission(unit):
         or q.get('receiptSha256')!='90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c'):
         raise RuntimeError('Exact qualified native Staff placement and unused original session required')
     if h.get('nativeStaffCompletion') is not None:native_staff_completion(unit)
-    elif h.get('conditionalStaffSessionsConsumed')!=0:raise RuntimeError('Original Staff session consumed; exact fresh authority required')
+    elif h.get('nativeStaffCompletionHistory') or h.get('conditionalStaffSessionsConsumed')!=0:raise RuntimeError('Original Staff session consumed; exact fresh authority required')
     pins=a.get('sourceFilesSha256',{})
     if set(pins)!={'.github/workflows/foundation.yml','scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','frontend/tests/staff-oidc-e2e.mjs','frontend/tests/staff-oidc.test.mjs'} or any(digest(ROOT/n)!=v for n,v in pins.items()):raise RuntimeError('Native Staff source drift')
     return a

@@ -21354,8 +21354,8 @@ STAFF_BASE = '898c3eb562c16276e8bac9cd1687b5a3fdee8c0d'
 STAFF_REQUEST = '3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e'
 STAFF_PATHS = ['backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java', 'backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java', 'backend/src/test/java/com/cinenest/identity/internal/StaffOidcContractTest.java', 'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java', 'backend/src/test/java/com/cinenest/IdentityIntegrationTest.java', 'backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java', 'backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java', 'frontend/lib/staff-oidc-backend.ts', 'frontend/lib/backend.ts', 'frontend/app/oauth2/authorization/cinenest/route.ts', 'frontend/app/login/oauth2/code/cinenest/route.ts', 'frontend/app/admin/login/page.tsx', 'frontend/app/admin/page.tsx', 'frontend/components/session-panel.tsx', 'frontend/tests/staff-oidc.test.mjs', 'frontend/tests/staff-oidc-e2e.mjs', 'frontend/tests/transport.test.mjs', 'scripts/verify-staff-oidc-e2e.py', 'scripts/test-staff-oidc-e2e.py', 'deployment/cloud-run/production.template.yaml', 'knowledge/ARCHITECTURE.md', 'knowledge/PROGRESS.md', 'knowledge/execution/change-sets.json', 'knowledge/execution/status.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json', 'knowledge/product/FEATURE_CATALOG.md', 'knowledge/guides/USER_GUIDE.md']
 STAFF_PREFIX_SHA = 'b8502df46f1728b1128f9d52495c7be1a520e32832dcf8c7bf6e8310cf235fcc'
-STAFF_STATE_SHA = '8cbc6958d1f1b4fe6ec939d57168977418d28483e91d65d1807c3bd3d3493c0a'
-STAFF_SUFFIX_SHA = '6d973f4198a6b5533c4e6cf90d25e1ac8225b442c22ac1c3d92981b3b0096fcb'
+STAFF_STATE_SHA = 'eabfba4e56c327768ac11e27f1ce9b65b30b3252e1455478436b7a074cc1a3fd'
+STAFF_SUFFIX_SHA = 'c5d900c368da8b98ed6f0a25df227dfff7d750294932a3007696c641de5ef922'
 STAFF_HOSTED_REQUEST = '37ee4f951c787e709396c16cf2eb12ee1d836cfe791c4606cfdf6271d812872f'
 STAFF_HOSTED_EXTRA = ['.github/workflows/foundation.yml','deployment/testing/playwright-seccomp-1.62.1.json']
 STAFF_HOSTED_SUPPLEMENT_PATHS = ['.github/workflows/foundation.yml','deployment/testing/playwright-seccomp-1.62.1.json','scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','frontend/tests/staff-oidc-e2e.mjs','frontend/tests/staff-oidc.test.mjs','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
@@ -21389,14 +21389,18 @@ def STAFF_extra_paths(state):
     completion=hosted.get('nativeStaffCompletion')
     if completion is not None:
         paths=['scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
-        if (completion.get('status')!='APPROVED' or not completion.get('source') or completion.get('requestSha256')!='63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393'
+        if (completion.get('status')!='APPROVED' or not completion.get('source') or completion.get('requestSha256')!='b5b103327e272f20273703fb13974488fc798c261042a90f1cbe40f194103b5d'
             or completion.get('parentRequestSha256')!='b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c' or completion.get('sourcePaths')!=paths
             or hosted.get('conditionalStaffSessionsConsumed')!=1 or completion.get('sessionsAuthorized')!=1 or completion.get('sessionsConsumed') not in (0,1)
             or completion.get('maximumSecondsIncludingCleanup')!=900 or completion.get('activeSeconds')!=660 or completion.get('cleanupReserveSeconds')!=240
             or completion.get('preparationMaximumSeconds')!=1800 or completion.get('firstLaunchWithinSeconds')!=86400
-            or completion.get('previousRunId')!=46601162525 or completion.get('previousReceiptSha256')!='450f804af2125fdf963851d102631d02379166082e19bb78fa1798512071b299'
+            or completion.get('previousRunId')!=46632492460 or completion.get('previousReceiptSha256')!='176f8200ed80b6d6715f758f33dc90d57fda0f8598b1d739a6bd0a0a7fbc562a'
             or completion.get('cloudSessions')!=0 or completion.get('additionalSpending')!=0 or completion.get('productionAuthorization')!='NONE'):
             raise ValueError('Fresh Staff exact authority or consumed parent drift')
+    history=hosted.get('nativeStaffCompletionHistory',[])
+    if history:
+        if completion is None or len(history)!=1 or history[0].get('sessionsConsumed')!=1 or hashlib.sha256(json.dumps(history[0],sort_keys=True,separators=(',',':')).encode()).hexdigest()!='62a066760f6dda3c4afd10dd2dee212488a9aac8c66f30a0ccdc3f628068759a':raise ValueError('Staff consumed completion history changed')
+    elif completion is not None:raise ValueError('Staff consumed completion history missing')
     return STAFF_HOSTED_EXTRA
 def STAFF_errors(publication=False):
     try:

@@ -12709,7 +12709,7 @@
     "id": "CN-STAFF-OIDC-VERTICAL-001",
     "baseline": "898c3eb562c16276e8bac9cd1687b5a3fdee8c0d",
     "status": "READY",
-    "phase": "NATIVE_STAFF_COMPLETION_FAILED_CONSUMED",
+    "phase": "NATIVE_STAFF_PRIVATE_TMP_COMPLETION_ADMITTED_NOT_RUN",
     "orderedPaths": [
       "backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java",
       "backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java",
@@ -12972,11 +12972,11 @@
       "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444",
       "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "e6fa87bac19459a98e4579a7d39bd848802f8ee7fb0292317265ca87d1b8984c",
-      "scripts/test-staff-oidc-e2e.py": "825292f69128123ba241da40319eda14df324045c83b0bd8e00aad8986f69cf6",
+      "scripts/verify-staff-oidc-e2e.py": "1b171858b0c7d7b305bb231c59482f1d5e75f002bc55e31e37034e338cdaa64b",
+      "scripts/test-staff-oidc-e2e.py": "176d843ecff3dde86ac36e5869012d41d0172502f0a04ac43b4134e9114ca49b",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "b071c592aa2fea4e3e39420e28e6bccc289c683b654976ac6e91d3606bd72c1c",
+      "knowledge/PROGRESS.md": "e5d46b7032170dfb686840e0a3e85028009bd2b02a104f3774d83fa2004b2087",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
@@ -13610,8 +13610,8 @@
         "qualifiedBrowserReceiptSha256": "90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c",
         "sourceFilesSha256": {
           ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
-          "scripts/verify-staff-oidc-e2e.py": "e6fa87bac19459a98e4579a7d39bd848802f8ee7fb0292317265ca87d1b8984c",
-          "scripts/test-staff-oidc-e2e.py": "825292f69128123ba241da40319eda14df324045c83b0bd8e00aad8986f69cf6",
+          "scripts/verify-staff-oidc-e2e.py": "1b171858b0c7d7b305bb231c59482f1d5e75f002bc55e31e37034e338cdaa64b",
+          "scripts/test-staff-oidc-e2e.py": "176d843ecff3dde86ac36e5869012d41d0172502f0a04ac43b4134e9114ca49b",
           "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
           "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
         },
@@ -13697,20 +13697,22 @@
       },
       "nativeStaffCompletion": {
         "status": "APPROVED",
-        "source": "Explicit Owner fresh Staff OIDC completion approval in conversation, 2026-12-01",
-        "requestSha256": "63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393",
-        "acceptedAtUtc": "2026-12-01T10:54:08.010276+00:00",
-        "acceptedAtEpoch": 1796122448.010276,
+        "source": "Explicit Owner exact private-tmp Staff completion approval in conversation, 2026-12-01",
+        "requestSha256": "b5b103327e272f20273703fb13974488fc798c261042a90f1cbe40f194103b5d",
+        "acceptedAtUtc": "2026-12-01T11:28:43.191903+00:00",
+        "acceptedAtEpoch": 1796124523.191903,
         "sessionsAuthorized": 1,
-        "sessionsConsumed": 1,
+        "sessionsConsumed": 0,
         "maximumSecondsIncludingCleanup": 900,
         "activeSeconds": 660,
         "cleanupReserveSeconds": 240,
         "preparationMaximumSeconds": 1800,
         "firstLaunchWithinSeconds": 86400,
         "parentRequestSha256": "b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c",
-        "previousReceiptSha256": "450f804af2125fdf963851d102631d02379166082e19bb78fa1798512071b299",
-        "previousRunId": 46601162525,
+        "previousCompletionRequestSha256": "63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393",
+        "previousCompletionRecordSha256": "62a066760f6dda3c4afd10dd2dee212488a9aac8c66f30a0ccdc3f628068759a",
+        "previousRunId": 46632492460,
+        "previousReceiptSha256": "176f8200ed80b6d6715f758f33dc90d57fda0f8598b1d739a6bd0a0a7fbc562a",
         "sourcePaths": [
           "scripts/verify-staff-oidc-e2e.py",
           "scripts/test-staff-oidc-e2e.py",
@@ -13721,13 +13723,13 @@
           "knowledge/manifest.json"
         ],
         "baselineSha256": {
-          "scripts/verify-staff-oidc-e2e.py": "74e74405f5d45ebad174cf36725b1e962e28465bcd32a852fbae793a1abebb28",
-          "scripts/test-staff-oidc-e2e.py": "7aaab89801ced80282d513bafe67ab87e10e56e312e63c11bdd5df103581b7bc",
-          "knowledge/PROGRESS.md": "853680d45ccf3d1fc87253b88d032b432101b35f0a9aaffb8eb4bca100684bb3",
-          "knowledge/execution/change-sets.json": "6ae7a9ffb44dd336222bb67ca6342684d272c3685d7430901f3e7b32151180ce",
-          "knowledge/execution/status.json": "a2b996327e87f12fe819343196b0dfe896616f8aa50f2db3e19e4cce8bc4a001",
-          "knowledge/execution/validate_execution.py": "50a55f2cad75b233fcee5dd18a38562e9e22c780871754e203193cd128257f74",
-          "knowledge/manifest.json": "0c4e36f66c571b02a9c9444e2444308db77b7710cb186683adbce4129ace3fb1"
+          "scripts/verify-staff-oidc-e2e.py": "e6fa87bac19459a98e4579a7d39bd848802f8ee7fb0292317265ca87d1b8984c",
+          "scripts/test-staff-oidc-e2e.py": "825292f69128123ba241da40319eda14df324045c83b0bd8e00aad8986f69cf6",
+          "knowledge/PROGRESS.md": "b071c592aa2fea4e3e39420e28e6bccc289c683b654976ac6e91d3606bd72c1c",
+          "knowledge/execution/change-sets.json": "8b093d889b83d650522741917d49aa9f086a57ccb6153b96e2ceb6cae6dfcbbe",
+          "knowledge/execution/status.json": "10b7e7b540dffda8bd49c07f4652117147b4f115a6f05f9d97dfaf4623cf1ff3",
+          "knowledge/execution/validate_execution.py": "965f1b8b87620a2b1f1da11cb7af3453170e1f45b4a42bae499f7601721d2b86",
+          "knowledge/manifest.json": "590e8baff169c3ed36cc362d4f1b7827683c12fe9c9944ccad1dcd18d8515cb9"
         },
         "cloudSessions": 0,
         "additionalSpending": 0,
@@ -13735,72 +13737,120 @@
         "admission": "READY",
         "offline": {
           "status": "PASS",
-          "retainedTests": 89,
-          "total": 96,
-          "runtime": "FAIL_CONSUMED"
-        },
-        "executedSourceFilesSha256": {
-          ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
-          "scripts/verify-staff-oidc-e2e.py": "c8999d505680d8dd00de9bd90280b046a305638591cc6c66183291f059e6867a",
-          "scripts/test-staff-oidc-e2e.py": "8f74e9f173d7806f610b6d4edf87c9c56bdabe3ef1b0d3b0dd26db11ca32dc64",
-          "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
-          "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
-        },
-        "runtimeResult": {
-          "status": "FAIL",
-          "runId": 46632492460,
-          "jobId": 142590372782,
-          "sourceSha": "4f459a6a2c7f54d0adac853e7ee66eae629b3215",
+          "retainedTests": 96,
+          "newControls": 2,
+          "total": 98,
+          "runtime": "NOT_RUN"
+        }
+      },
+      "nativeStaffCompletionHistory": [
+        {
+          "status": "APPROVED",
+          "source": "Explicit Owner fresh Staff OIDC completion approval in conversation, 2026-12-01",
           "requestSha256": "63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393",
-          "url": "https://github.com/Hasitha3513/Theater-Project/actions/runs/46632492460",
-          "offlinePreparation": "PASS",
-          "browserSmoke": "PASS_REUSED_46590179533_NO_NEW_SMOKE",
-          "staff": "FAIL",
-          "diagnostics": {
-            "failedStage": "postgres-http-chromium",
-            "browser": "UNKNOWN",
-            "groups": [],
-            "junit": {
-              "tests": 1,
-              "failures": 1,
-              "errors": 0,
-              "skipped": 0
-            },
-            "fixtureFrames": [
-              {
-                "method": "staffBrowserUsesNativeProtocolAndRestrictedDatabase",
-                "line": 113
-              }
-            ],
-            "browserProcessCodes": [],
-            "browserFrames": [],
-            "actualAssertionValue": "NOT_CAPTURED",
-            "checksAtLine113": [
-              "child.waitFor240seconds must be true",
-              "child.exitValue must be zero"
-            ]
-          },
-          "cleanup": "PASS",
-          "executeStepStartedUtc": "2026-12-01T11:05:36Z",
-          "cleanupStepCompletedUtc": "2026-12-01T11:07:24Z",
-          "reportedExecuteThroughCleanupSeconds": 108,
+          "acceptedAtUtc": "2026-12-01T10:54:08.010276+00:00",
+          "acceptedAtEpoch": 1796122448.010276,
+          "sessionsAuthorized": 1,
+          "sessionsConsumed": 1,
           "maximumSecondsIncludingCleanup": 900,
-          "sanitizedFailurePublishedInHostedLog": true,
-          "additionalSessionsAfterFailure": 0,
-          "cloudOperations": 0,
+          "activeSeconds": 660,
+          "cleanupReserveSeconds": 240,
+          "preparationMaximumSeconds": 1800,
+          "firstLaunchWithinSeconds": 86400,
+          "parentRequestSha256": "b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c",
+          "previousReceiptSha256": "450f804af2125fdf963851d102631d02379166082e19bb78fa1798512071b299",
+          "previousRunId": 46601162525,
+          "sourcePaths": [
+            "scripts/verify-staff-oidc-e2e.py",
+            "scripts/test-staff-oidc-e2e.py",
+            "knowledge/PROGRESS.md",
+            "knowledge/execution/change-sets.json",
+            "knowledge/execution/status.json",
+            "knowledge/execution/validate_execution.py",
+            "knowledge/manifest.json"
+          ],
+          "baselineSha256": {
+            "scripts/verify-staff-oidc-e2e.py": "74e74405f5d45ebad174cf36725b1e962e28465bcd32a852fbae793a1abebb28",
+            "scripts/test-staff-oidc-e2e.py": "7aaab89801ced80282d513bafe67ab87e10e56e312e63c11bdd5df103581b7bc",
+            "knowledge/PROGRESS.md": "853680d45ccf3d1fc87253b88d032b432101b35f0a9aaffb8eb4bca100684bb3",
+            "knowledge/execution/change-sets.json": "6ae7a9ffb44dd336222bb67ca6342684d272c3685d7430901f3e7b32151180ce",
+            "knowledge/execution/status.json": "a2b996327e87f12fe819343196b0dfe896616f8aa50f2db3e19e4cce8bc4a001",
+            "knowledge/execution/validate_execution.py": "50a55f2cad75b233fcee5dd18a38562e9e22c780871754e203193cd128257f74",
+            "knowledge/manifest.json": "0c4e36f66c571b02a9c9444e2444308db77b7710cb186683adbce4129ace3fb1"
+          },
+          "cloudSessions": 0,
           "additionalSpending": 0,
           "productionAuthorization": "NONE",
-          "receiptSha256": "176f8200ed80b6d6715f758f33dc90d57fda0f8598b1d739a6bd0a0a7fbc562a"
-        },
-        "postFailureCorrection": {
-          "status": "IMPLEMENTED_OFFLINE_NOT_RUNTIME_QUALIFIED",
-          "demonstratedConfigurationMismatch": "PrivateTmp=yes with host/tmp evidence/tools but no explicit task-owned BindPaths/BindReadOnlyPaths in Staff command; qualified smoke used RUNNER_TEMP instead",
-          "observedFailureSoleRootCause": "UNKNOWN",
-          "correction": "Keep PrivateTmp; bind only owned evidence writable and owned browser tools readonly; capture unit exit status and numeric/bool JUnit assertion values",
-          "reference": "https://www.freedesktop.org/software/systemd/man/249/systemd.exec.html",
-          "automaticRetry": false
+          "admission": "READY",
+          "offline": {
+            "status": "PASS",
+            "retainedTests": 89,
+            "total": 96,
+            "runtime": "FAIL_CONSUMED"
+          },
+          "executedSourceFilesSha256": {
+            ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
+            "scripts/verify-staff-oidc-e2e.py": "c8999d505680d8dd00de9bd90280b046a305638591cc6c66183291f059e6867a",
+            "scripts/test-staff-oidc-e2e.py": "8f74e9f173d7806f610b6d4edf87c9c56bdabe3ef1b0d3b0dd26db11ca32dc64",
+            "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
+            "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
+          },
+          "runtimeResult": {
+            "status": "FAIL",
+            "runId": 46632492460,
+            "jobId": 142590372782,
+            "sourceSha": "4f459a6a2c7f54d0adac853e7ee66eae629b3215",
+            "requestSha256": "63e866e5f6aef95c452a80da5a55e5db0f15d94f933b1c0b5c3ed3d81cef3393",
+            "url": "https://github.com/Hasitha3513/Theater-Project/actions/runs/46632492460",
+            "offlinePreparation": "PASS",
+            "browserSmoke": "PASS_REUSED_46590179533_NO_NEW_SMOKE",
+            "staff": "FAIL",
+            "diagnostics": {
+              "failedStage": "postgres-http-chromium",
+              "browser": "UNKNOWN",
+              "groups": [],
+              "junit": {
+                "tests": 1,
+                "failures": 1,
+                "errors": 0,
+                "skipped": 0
+              },
+              "fixtureFrames": [
+                {
+                  "method": "staffBrowserUsesNativeProtocolAndRestrictedDatabase",
+                  "line": 113
+                }
+              ],
+              "browserProcessCodes": [],
+              "browserFrames": [],
+              "actualAssertionValue": "NOT_CAPTURED",
+              "checksAtLine113": [
+                "child.waitFor240seconds must be true",
+                "child.exitValue must be zero"
+              ]
+            },
+            "cleanup": "PASS",
+            "executeStepStartedUtc": "2026-12-01T11:05:36Z",
+            "cleanupStepCompletedUtc": "2026-12-01T11:07:24Z",
+            "reportedExecuteThroughCleanupSeconds": 108,
+            "maximumSecondsIncludingCleanup": 900,
+            "sanitizedFailurePublishedInHostedLog": true,
+            "additionalSessionsAfterFailure": 0,
+            "cloudOperations": 0,
+            "additionalSpending": 0,
+            "productionAuthorization": "NONE",
+            "receiptSha256": "176f8200ed80b6d6715f758f33dc90d57fda0f8598b1d739a6bd0a0a7fbc562a"
+          },
+          "postFailureCorrection": {
+            "status": "IMPLEMENTED_OFFLINE_NOT_RUNTIME_QUALIFIED",
+            "demonstratedConfigurationMismatch": "PrivateTmp=yes with host/tmp evidence/tools but no explicit task-owned BindPaths/BindReadOnlyPaths in Staff command; qualified smoke used RUNNER_TEMP instead",
+            "observedFailureSoleRootCause": "UNKNOWN",
+            "correction": "Keep PrivateTmp; bind only owned evidence writable and owned browser tools readonly; capture unit exit status and numeric/bool JUnit assertion values",
+            "reference": "https://www.freedesktop.org/software/systemd/man/249/systemd.exec.html",
+            "automaticRetry": false
+          }
         }
-      }
+      ]
     }
   }
 }
