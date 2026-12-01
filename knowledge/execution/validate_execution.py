@@ -21348,5 +21348,147 @@ def DEPLOY_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=DEPLOY_errors
 inert_ci_main=DEPLOY_main
+
+# Exact Owner-approved complete staff OIDC vertical.
+STAFF_BASE = '898c3eb562c16276e8bac9cd1687b5a3fdee8c0d'
+STAFF_REQUEST = '3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e'
+STAFF_PATHS = ['backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java', 'backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java', 'backend/src/test/java/com/cinenest/identity/internal/StaffOidcContractTest.java', 'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java', 'backend/src/test/java/com/cinenest/IdentityIntegrationTest.java', 'backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java', 'backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java', 'frontend/lib/staff-oidc-backend.ts', 'frontend/lib/backend.ts', 'frontend/app/oauth2/authorization/cinenest/route.ts', 'frontend/app/login/oauth2/code/cinenest/route.ts', 'frontend/app/admin/login/page.tsx', 'frontend/app/admin/page.tsx', 'frontend/components/session-panel.tsx', 'frontend/tests/staff-oidc.test.mjs', 'frontend/tests/staff-oidc-e2e.mjs', 'frontend/tests/transport.test.mjs', 'scripts/verify-staff-oidc-e2e.py', 'scripts/test-staff-oidc-e2e.py', 'deployment/cloud-run/production.template.yaml', 'knowledge/ARCHITECTURE.md', 'knowledge/PROGRESS.md', 'knowledge/execution/change-sets.json', 'knowledge/execution/status.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json', 'knowledge/product/FEATURE_CATALOG.md', 'knowledge/guides/USER_GUIDE.md']
+STAFF_PREFIX_SHA = 'b8502df46f1728b1128f9d52495c7be1a520e32832dcf8c7bf6e8310cf235fcc'
+STAFF_STATE_SHA = '6ac80dfeecb8fee46879442984e6bc2c8642987631729d588316103d453e9718'
+STAFF_SUFFIX_SHA = 'c5d900c368da8b98ed6f0a25df227dfff7d750294932a3007696c641de5ef922'
+STAFF_HOSTED_REQUEST = '37ee4f951c787e709396c16cf2eb12ee1d836cfe791c4606cfdf6271d812872f'
+STAFF_HOSTED_EXTRA = ['.github/workflows/foundation.yml','deployment/testing/playwright-seccomp-1.62.1.json']
+STAFF_HOSTED_SUPPLEMENT_PATHS = ['.github/workflows/foundation.yml','deployment/testing/playwright-seccomp-1.62.1.json','scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','frontend/tests/staff-oidc-e2e.mjs','frontend/tests/staff-oidc.test.mjs','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
+STAFF_HOSTED_WORKFLOW_SHA = 'eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274'
+def STAFF_extra_paths(state):
+    hosted=state.get('hostedQualification')
+    if hosted is None:return []
+    if (hosted.get('status')!='APPROVED' or not hosted.get('source') or hosted.get('requestSha256')!=STAFF_HOSTED_REQUEST
+        or hosted.get('supplementPaths')!=STAFF_HOSTED_SUPPLEMENT_PATHS or hosted.get('additionalPaths')!=STAFF_HOSTED_EXTRA or hosted.get('smokeSessionsAuthorized')!=1
+        or hosted.get('smokeSessionsConsumed') not in (0,1) or hosted.get('conditionalStaffSessionTransferred')!=1
+        or hosted.get('conditionalStaffSessionsConsumed') not in (0,1) or hosted.get('additionalStaffSessions')!=0
+        or hosted.get('cloudSessions')!=0 or hosted.get('additionalSpending')!=0 or hosted.get('productionAuthorization')!='NONE'
+        or hosted.get('preRuntimeBranchPublicationApproved') is not True or hosted.get('allMandatoryChecksBeforeMerge') is not True
+        or hosted.get('normalWorkflowStepsPreserved') is not True or hosted.get('workflowChangesApprovedOnlyForOptInStaffMode') is not True
+        or hosted.get('sameSqlHostedPlacementApproved') is not True):raise ValueError('Hosted qualification authority drift')
+    native=hosted.get('nativeUbuntu22')
+    if native is not None and (native.get('status')!='APPROVED' or not native.get('source') or not re.fullmatch('[a-f0-9]{64}',native.get('requestSha256','')) or native.get('runner')!='ubuntu-22.04' or native.get('placement')!='NATIVE_NONROOT' or native.get('sessionsAuthorized')!=1 or native.get('sessionsConsumed') not in (0,1) or native.get('maximumSecondsIncludingCleanup')!=600 or native.get('cleanupReserveSeconds')!=120 or native.get('staffExecutionAllowed') is not False or native.get('additionalStaffSessions')!=0 or native.get('cloudSessions')!=0 or native.get('additionalSpending')!=0 or native.get('productionAuthorization')!='NONE'):
+        raise ValueError('Native Ubuntu22 exact approval missing or expanded')
+    placement=hosted.get('nativeStaffPlacement')
+    if placement is not None:
+        expected=['.github/workflows/foundation.yml','scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','frontend/tests/staff-oidc-e2e.mjs','frontend/tests/staff-oidc.test.mjs','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
+        if (placement.get('status')!='APPROVED' or not placement.get('source') or placement.get('requestSha256')!='b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c'
+            or placement.get('sourcePaths')!=expected or placement.get('runner')!='ubuntu-22.04' or placement.get('placement')!='NATIVE_NONROOT'
+            or placement.get('maximumSecondsIncludingCleanup')!=900 or placement.get('activeSeconds')!=660 or placement.get('cleanupReserveSeconds')!=240
+            or placement.get('preparationMaximumSeconds')!=1800 or placement.get('sessionRequestSha256')!=STAFF_HOSTED_REQUEST
+            or placement.get('additionalStaffSessions')!=0 or placement.get('additionalSpending')!=0 or placement.get('cloudSessions')!=0 or placement.get('productionAuthorization')!='NONE'
+            or placement.get('qualifiedBrowserRunId')!=46590179533 or placement.get('qualifiedBrowserReceiptSha256')!='90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c'):
+            raise ValueError('Native Staff exact placement admission drift')
+        pins=placement.get('sourceFilesSha256',{})
+        if set(pins)!=set(expected[:5]) or any(hashlib.sha256((R/n).read_bytes()).hexdigest()!=v for n,v in pins.items()):raise ValueError('Native Staff source fingerprints differ')
+    completion=hosted.get('nativeStaffCompletion')
+    if completion is not None:
+        paths=['scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
+        if (completion.get('status')!='APPROVED' or not completion.get('source') or completion.get('requestSha256')!='b5b103327e272f20273703fb13974488fc798c261042a90f1cbe40f194103b5d'
+            or completion.get('parentRequestSha256')!='b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c' or completion.get('sourcePaths')!=paths
+            or hosted.get('conditionalStaffSessionsConsumed')!=1 or completion.get('sessionsAuthorized')!=1 or completion.get('sessionsConsumed') not in (0,1)
+            or completion.get('maximumSecondsIncludingCleanup')!=900 or completion.get('activeSeconds')!=660 or completion.get('cleanupReserveSeconds')!=240
+            or completion.get('preparationMaximumSeconds')!=1800 or completion.get('firstLaunchWithinSeconds')!=86400
+            or completion.get('previousRunId')!=46632492460 or completion.get('previousReceiptSha256')!='176f8200ed80b6d6715f758f33dc90d57fda0f8598b1d739a6bd0a0a7fbc562a'
+            or completion.get('cloudSessions')!=0 or completion.get('additionalSpending')!=0 or completion.get('productionAuthorization')!='NONE'):
+            raise ValueError('Fresh Staff exact authority or consumed parent drift')
+    history=hosted.get('nativeStaffCompletionHistory',[])
+    if history:
+        if completion is None or len(history)!=1 or history[0].get('sessionsConsumed')!=1 or hashlib.sha256(json.dumps(history[0],sort_keys=True,separators=(',',':')).encode()).hexdigest()!='62a066760f6dda3c4afd10dd2dee212488a9aac8c66f30a0ccdc3f628068759a':raise ValueError('Staff consumed completion history changed')
+    elif completion is not None:raise ValueError('Staff consumed completion history missing')
+    return STAFF_HOSTED_EXTRA
+def STAFF_errors(publication=False):
+    try:
+        state=json.loads((K/'execution/status.json').read_text())['staffOidcVertical']
+        if state!=json.loads((K/'execution/change-sets.json').read_text())['staffOidcVertical']:return ['Staff registry disagreement']
+        if hashlib.sha256(json.dumps(state,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=STAFF_STATE_SHA:return ['Staff state fingerprint drift']
+        if state['status']!='READY' or state['baseline']!=STAFF_BASE or state['orderedPaths']!=STAFF_PATHS:return ['Staff exact READY scope missing']
+        if state['authority']['status']!='APPROVED' or state['authority']['requestSha256']!=STAFF_REQUEST or not state['authority']['source']:return ['Staff Owner authority missing']
+        if state['review']['status']!='APPROVED_TASK_ONLY_LEDGER_DIFF' or state['review']['fullFreshReviewClaimed']:return ['Staff review authority drift']
+        if state['hostedValidationSequencing']!={'status':'APPROVED_TASK_ONLY','allMandatoryChecksBeforeMerge':True,'workflowChanges':False}:return ['Staff hosted sequencing expansion']
+        if state['runtime']['sessionsAuthorized']!=1 or state['runtime']['maximumSecondsIncludingCleanup']!=1800 or state['runtime']['sessionsConsumed'] not in (0,1):return ['Staff runtime expansion']
+        if state['cloudSessions']!=0 or state['cloudMutations'] or state['additionalSpending']!=0 or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7}:return ['Staff cloud/spend/production authority expansion']
+        for n in ['status.json','change-sets.json']:
+            x=json.loads((K/'execution'/n).read_text());x.pop('staffOidcVertical')
+            if x!=json.loads(v41_git('show',STAFF_BASE+':knowledge/execution/'+n,text=True)):return ['Staff historical registry changed']
+        admitted_paths=STAFF_PATHS+STAFF_extra_paths(state)
+        changed=set(v41_git('diff','--name-only','-z',STAFF_BASE,text=True).split('\0'))-{''};new=set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-{''}
+        if (changed|new)-set(admitted_paths):return ['Staff path expansion']
+        for row in v41_git('ls-tree','-rz',STAFF_BASE,text=True).split('\0'):
+            if not row:continue
+            meta,n=row.split('\t',1);mode,kind,h=meta.split()
+            if n in admitted_paths or kind!='blob':continue
+            p=R/n
+            if not p.is_file() or p.is_symlink() or hashlib.sha1(b'blob '+str(len(p.read_bytes())).encode()+b'\0'+p.read_bytes()).hexdigest()!=h:return ['Staff protected source drift: '+n]
+        excluded={'knowledge/execution/status.json','knowledge/execution/change-sets.json','knowledge/execution/validate_execution.py','knowledge/manifest.json'}
+        if set(state['sourceSha256'])!={n for n in admitted_paths if n not in excluded and (R/n).is_file()}:return ['Staff source inventory drift']
+        for n,h in state['sourceSha256'].items():
+            p=R/n
+            if not p.is_file() or p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest()!=h:return ['Staff source fingerprint drift']
+        if state['phase']!='SOURCE_ADMITTED_IMPLEMENTATION_PENDING' and any(not (R/n).is_file() for n in admitted_paths):return ['Staff implementation missing']
+        for n in ['knowledge/ARCHITECTURE.md','knowledge/PROGRESS.md','knowledge/product/FEATURE_CATALOG.md','knowledge/guides/USER_GUIDE.md']:
+            if not (R/n).read_bytes().startswith(v41_git('show',STAFF_BASE+':'+n)):return ['Staff historical prose rewritten']
+        migrations={str(p.relative_to(R)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (R/'backend/src/main/resources/db/migration').glob('*.sql')}
+        if migrations!=state['preservation']['migrations'] or len(migrations)!=47:return ['Staff migration drift']
+        if STAFF_extra_paths(state):
+            policy=R/STAFF_HOSTED_EXTRA[1]
+            if hashlib.sha256(policy.read_bytes()).hexdigest()!='cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849':return ['Hosted seccomp policy drift']
+            if hashlib.sha256((R/STAFF_HOSTED_EXTRA[0]).read_bytes()).hexdigest()!=STAFF_HOSTED_WORKFLOW_SHA:return ['Hosted workflow proposal changed']
+            workflow=(R/STAFF_HOSTED_EXTRA[0]).read_text();normal=workflow.split('\n  staff-oidc:\n',1)[0]
+            block="      staff_oidc:\n        description: Opt-in bounded staff browser smoke and exact-source qualification\n        type: boolean\n        default: false\n"
+            normal=normal.replace('      native_staff_smoke:\n        description: Opt-in separately authorized native Ubuntu22 browser-only smoke\n        type: boolean\n        default: false\n','').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.staff_oidc || inputs.native_staff_smoke)) }}\n","    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n")
+            normal=normal.replace(block,'').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n",'',1)
+            if normal.rstrip()!=v41_git('show',STAFF_BASE+':.github/workflows/foundation.yml',text=True).rstrip():return ['Normal/V42 workflow altered']
+        manifest=json.loads(v41_git('show',STAFF_BASE+':knowledge/manifest.json',text=True))
+        for e in manifest['files']:
+            if 'knowledge/'+e['path'] in set(STAFF_PATHS)-{'knowledge/manifest.json'} and 'sha256' in e:e['sha256']=hashlib.sha256((K/e['path']).read_bytes()).hexdigest()
+        if (K/'manifest.json').read_bytes()!=(json.dumps(manifest,indent=2)+'\n').encode():return ['Staff manifest expansion/drift']
+        raw=(K/'execution/validate_execution.py').read_text();marker='\n# Exact Owner-approved complete staff OIDC vertical.\n'
+        if hashlib.sha256(raw.split(marker,1)[0].encode()).hexdigest()!=STAFF_PREFIX_SHA:return ['Staff historical validator changed']
+        suffix=raw.split(marker,1)[1]
+        for key in ['STAFF_STATE_SHA','STAFF_SUFFIX_SHA']:suffix=re.sub(r"(?m)^"+key+r" = '[a-f0-9]{64}'$",key+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=STAFF_SUFFIX_SHA:return ['Staff guard fingerprint drift']
+        if publication and (state['phase'] not in ('LOCAL_QUALIFIED','RUNTIME_QUALIFIED') or state['qualification']['offline']!='PASS' or state['qualification']['postgresChromium']!='PASS'):return ['Staff actual local qualification required before publication']
+    except (KeyError,OSError,ValueError,TypeError,subprocess.SubprocessError):return ['Staff admission inputs unavailable']
+    return []
+def STAFF_negative_controls():
+    from unittest.mock import patch
+    load=json.loads
+    for field,value in [('status','BLOCKED'),('authority',{}),('orderedPaths',[]),('runtime',{}),('cloudSessions',1),('cloudMutations',True),('additionalSpending',1),('productionAuthorization','GO'),('part1',{'completed':7,'total':7}),('review',{}),('preservation',{})]:
+        def forged(raw,*args,**kwargs):
+            obj=load(raw,*args,**kwargs)
+            if isinstance(obj,dict) and 'staffOidcVertical' in obj:obj['staffOidcVertical'][field]=value
+            return obj
+        with patch.object(json,'loads',side_effect=forged):
+            if not STAFF_errors():raise ValueError('Staff negative accepted '+field)
+    print('PASS staff authority/scope/review/runtime/security/preservation negative controls')
+def STAFF_main():
+    import sys,tempfile
+    errors=STAFF_errors(publication=sys.argv[1:]!=['--staff-oidc-admission-only'])
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    STAFF_negative_controls()
+    if sys.argv[1:]==['--staff-oidc-admission-only']:
+        print('PASS staff exact admission;full replay NOT_RUN');return 0
+    if sys.argv[1:]:print('FAIL unknown staff arguments');return 1
+    test=subprocess.run([sys.executable,'-B','scripts/test-staff-oidc-e2e.py'],cwd=R)
+    if test.returncode:return test.returncode
+    print('JDBC staff replay handoff: '+TRUSTED_BANK_prepare_jdbc(),flush=True);TRUSTED_BANK_jdbc_controls()
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-staff-oidc-replay-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',STAFF_BASE],check=True,env=env)
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            for n in ['package.json','package-lock.json']:
+                if (R/'frontend'/n).read_bytes()!=(target/'frontend'/n).read_bytes():raise ValueError('Staff replay dependency drift')
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=STAFF_errors
+inert_ci_main=STAFF_main
 if __name__ == '__main__':
-    raise SystemExit(DEPLOY_main())
+    raise SystemExit(STAFF_main())

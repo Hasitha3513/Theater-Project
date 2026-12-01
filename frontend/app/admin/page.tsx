@@ -13,6 +13,11 @@ export default function AdminHome() {
 				Find bookings, review requests and manage venue configuration with your
 				assigned permissions.
 			</PageHeading>
+			<p>
+				<Link href="/admin/login" prefetch={false}>
+					Staff sign-in and current session
+				</Link>
+			</p>
 			<div className="workspace-banner">
 				<div>
 					<Badge tone="info">Synthetic operations only</Badge>

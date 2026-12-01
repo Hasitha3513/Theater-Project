@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.*;
 public class ProductionRuntimeConfiguration {
     public static final String DENIED="Production configuration unavailable or denied";
     private static final Set<String> ALLOWED=Set.of("cinenest.identity.enabled","cinenest.identity.customer.enabled",
-        "cinenest.identity.customer.delivery.worker.enabled","cinenest.identity.operational.enabled",
+        "cinenest.identity.customer.delivery.worker.enabled","cinenest.identity.operational.enabled","cinenest.identity.staff.oidc.enabled",
         "cinenest.bank.trusted.enabled","cinenest.booking.journey.enabled","cinenest.booking.staff.read.enabled",
         "cinenest.booking.room.blocks.enabled","cinenest.verification.enabled","cinenest.booking.holds.enabled",
         "cinenest.commercial.operational.enabled","cinenest.commercial.operational.issuance.enabled",
@@ -47,6 +47,7 @@ public class ProductionRuntimeConfiguration {
             if(!env.getProperty("cinenest.identity.enabled",Boolean.class,false)
                 ||env.getProperty("cinenest.identity.customer.enabled",Boolean.class,false)!=realm.equals("customer")
                 ||env.getProperty("cinenest.identity.operational-enabled",Boolean.class,false)!=realm.equals("staff"))throw new IllegalArgumentException();
+            if(env.getProperty("cinenest.identity.staff-oidc.enabled",Boolean.class,false)!=realm.equals("staff"))throw new IllegalArgumentException();
             for(var source:env.getPropertySources())if(source instanceof EnumerablePropertySource<?> values)for(String raw:values.getPropertyNames()){
                 String key=raw.toLowerCase(Locale.ROOT).replace('_','.').replace('-','.');
                 if(key.startsWith("cinenest.")&&"true".equalsIgnoreCase(String.valueOf(values.getProperty(raw)))

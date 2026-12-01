@@ -303,4 +303,8 @@ class IdentityIntegrationTest {
             } finally { statement.execute("DROP DATABASE "+name); }
         }
     }
+    @Test void legacyNativeClientStillUsesItsOriginalCallbackWhenStaffRoutingIsDisabled() {
+        assertThat(environment.getProperty("cinenest.identity.staff-oidc.enabled",Boolean.class,false)).isFalse();
+        assertThat(environment.getProperty("cinenest.identity.client-id")).isEqualTo(IDP.clientId);
+    }
 }

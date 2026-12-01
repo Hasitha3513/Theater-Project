@@ -79,8 +79,8 @@ export function SessionPanel() {
 				Check session
 			</Button>
 			<p className="muted">
-				Production sign-up, provider onboarding and role administration are
-				outside this shell. No local/session storage of account or token values.
+				Provider onboarding and role appointments are separately controlled. No
+				local/session storage of account or token values.
 			</p>
 		</Card>
 	);

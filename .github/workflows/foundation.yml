@@ -9,6 +9,14 @@ on:
         description: Run only the two disposable V42 commercial PostgreSQL tests
         type: boolean
         default: false
+      native_staff_smoke:
+        description: Opt-in separately authorized native Ubuntu22 browser-only smoke
+        type: boolean
+        default: false
+      staff_oidc:
+        description: Opt-in bounded staff browser smoke and exact-source qualification
+        type: boolean
+        default: false
       expected_sha:
         description: Exact checkout SHA required for V42 mode
         type: string
@@ -17,6 +25,7 @@ permissions:
   contents: read
 jobs:
   verify:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.staff_oidc || inputs.native_staff_smoke)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -144,3 +153,113 @@ jobs:
           python3 knowledge/execution/validate_execution.py
           python3 -B scripts/test-governance-controls.py
           git diff --check
+
+  staff-oidc:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.v42_postgres }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 47
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: staff-oidc-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      CINENEST_STAFF_HOSTED: 'true'
+      CINENEST_STAFF_NATIVE: 'true'
+      CINENEST_STAFF_EXPECTED_SHA: ${{ inputs.expected_sha }}
+      CINENEST_STAFF_CONFLICTING_MODE: ${{ inputs.v42_postgres }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ inputs.expected_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact admission and non-repeated hosted run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/verify-staff-oidc-e2e.py --hosted-source
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: frontend/.node-version
+      - name: Reuse qualified native browser and verify pinned placement before Java/PostgreSQL/application
+        id: browser_smoke
+        run: timeout --signal=TERM --kill-after=5s 450s python3 scripts/verify-staff-oidc-e2e.py --hosted-native-tools
+      - name: Fetch exact Temurin archive (setup-java v5 cannot parse four-part patch strings)
+        if: steps.browser_smoke.outputs.staff_allowed == 'true'
+        run: |
+          archive="$RUNNER_TEMP/cinenest-jdk.tar.gz"
+          partial="$(mktemp "$RUNNER_TEMP/cinenest-jdk.XXXXXXXX")"
+          trap 'rm -f -- "$partial"' EXIT
+          download() {
+            local host status
+            if host="$(curl --fail --silent --show-error --location --retry 3 \
+                --connect-timeout 10 --max-time 90 --retry-max-time 120 \
+                --proto '=https' --proto-redir '=https' --write-out '%{urle.host}' \
+                --output "$partial" "$@")"; then
+              test -s "$partial" || return 1
+              printf 'Archive received from %s\n' "$host"
+            else
+              status=$?
+              printf 'Download failed (curl %s, final host %s)\n' "$status" "$host" >&2
+              return "$status"
+            fi
+          }
+          if ! download 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4.1%2B1/OpenJDK25U-jdk_x64_linux_hotspot_25.0.4.1_1.tar.gz'; then
+            echo 'Trying the official GitHub Releases API for asset 523665086'
+            download --header 'Accept: application/octet-stream' \
+              'https://api.github.com/repos/adoptium/temurin25-binaries/releases/assets/523665086'
+          fi
+          echo 'dbb698396d478e7fa2b1e50f4103324b2a99b90569ee27c33f2261f9215cf41e  '"$partial" | sha256sum --check --strict
+          mv -- "$partial" "$archive"
+      - if: steps.browser_smoke.outputs.staff_allowed == 'true'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: jdkfile
+          java-version: '25' # Cache label only: archive URL/checksum pins 25.0.4.1+1 exactly
+          jdkFile: ${{ runner.temp }}/cinenest-jdk.tar.gz
+      - name: Exact-source bounded offline preparation
+        if: steps.browser_smoke.outputs.staff_allowed == 'true'
+        run: python3 scripts/verify-staff-oidc-e2e.py --hosted-prepare
+      - name: Conditional existing staff OIDC qualification
+        if: steps.browser_smoke.outputs.staff_allowed == 'true'
+        run: python3 scripts/verify-staff-oidc-e2e.py --hosted-execute
+      - name: Task-owned cleanup and redacted result summary
+        if: always()
+        run: python3 scripts/verify-staff-oidc-e2e.py --hosted-cleanup
+
+  staff-native-smoke:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.native_staff_smoke && !inputs.staff_oidc && !inputs.v42_postgres }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: staff-native-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      CINENEST_NATIVE_SMOKE: 'true'
+      CINENEST_STAFF_EXPECTED_SHA: ${{ inputs.expected_sha }}
+      CINENEST_STAFF_CONFLICTING_MODE: ${{ inputs.staff_oidc }}
+      CINENEST_NATIVE_CONFLICTING_MODE: ${{ inputs.v42_postgres }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ inputs.expected_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact native source and single-use reservation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/verify-staff-oidc-e2e.py --native-source
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version-file: frontend/.node-version
+      - name: Native browser-only sandbox and strict CA smoke
+        run: timeout --signal=TERM --kill-after=5s 450s python3 -B scripts/verify-staff-oidc-e2e.py --native-smoke
+      - name: Exact owned native unit and trust cleanup
+        if: always()
+        run: timeout --signal=TERM --kill-after=5s 90s python3 -B scripts/verify-staff-oidc-e2e.py --native-cleanup
