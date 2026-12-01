@@ -37154,5 +37154,503 @@
       "requestSha256": "da18a79710ed78900c0160274f56982865726de1098b2be1ae2a7f022b02a2f8",
       "sessionsConsumed": 1
     }
+  },
+  "staffOidcVertical": {
+    "id": "CN-STAFF-OIDC-VERTICAL-001",
+    "baseline": "898c3eb562c16276e8bac9cd1687b5a3fdee8c0d",
+    "status": "READY",
+    "phase": "HOSTED_SOURCE_QUALIFIED_PENDING_RUNTIME",
+    "orderedPaths": [
+      "backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java",
+      "backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java",
+      "backend/src/test/java/com/cinenest/identity/internal/StaffOidcContractTest.java",
+      "backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java",
+      "backend/src/test/java/com/cinenest/IdentityIntegrationTest.java",
+      "backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java",
+      "backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java",
+      "frontend/lib/staff-oidc-backend.ts",
+      "frontend/lib/backend.ts",
+      "frontend/app/oauth2/authorization/cinenest/route.ts",
+      "frontend/app/login/oauth2/code/cinenest/route.ts",
+      "frontend/app/admin/login/page.tsx",
+      "frontend/app/admin/page.tsx",
+      "frontend/components/session-panel.tsx",
+      "frontend/tests/staff-oidc.test.mjs",
+      "frontend/tests/staff-oidc-e2e.mjs",
+      "frontend/tests/transport.test.mjs",
+      "scripts/verify-staff-oidc-e2e.py",
+      "scripts/test-staff-oidc-e2e.py",
+      "deployment/cloud-run/production.template.yaml",
+      "knowledge/ARCHITECTURE.md",
+      "knowledge/PROGRESS.md",
+      "knowledge/execution/change-sets.json",
+      "knowledge/execution/status.json",
+      "knowledge/execution/validate_execution.py",
+      "knowledge/manifest.json",
+      "knowledge/product/FEATURE_CATALOG.md",
+      "knowledge/guides/USER_GUIDE.md"
+    ],
+    "authority": {
+      "status": "APPROVED",
+      "source": "Direct Owner response call_4fde90b9713e4be5bb9c308222431fcd: Approve exact complete staff OIDC scope",
+      "requestSha256": "3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e"
+    },
+    "review": {
+      "status": "APPROVED_TASK_ONLY_LEDGER_DIFF",
+      "receiptSha256": "35c12d11042a346ef16da67a44a02fe9f936e8ef038b3536a28f5da21c669851",
+      "fullFreshReviewClaimed": false
+    },
+    "hostedValidationSequencing": {
+      "status": "APPROVED_TASK_ONLY",
+      "allMandatoryChecksBeforeMerge": true,
+      "workflowChanges": false
+    },
+    "runtime": {
+      "sessionsAuthorized": 1,
+      "sessionsConsumed": 1,
+      "maximumSecondsIncludingCleanup": 1800
+    },
+    "sqlAdmission": {
+      "status": "APPROVED",
+      "scope": "DISPOSABLE_LOCAL_ONLY",
+      "inputs": {
+        "backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java": "a362ea6a2d497bbf71c4fe14ec3131e2831d65d85a91b5444e0587eb00f7f0c8"
+      },
+      "requestSha256": "eec7d0ce5b555c2c5face891fdb1824021da4e9ebdff358be5e8bd858598aff6",
+      "source": "Owner reply call_a939509bd03b44ad8152078b98802d11: Approve exact inspector/transport completion"
+    },
+    "cloudSessions": 0,
+    "cloudMutations": false,
+    "additionalSpending": 0,
+    "productionAuthorization": "NONE",
+    "part1": {
+      "completed": 4,
+      "total": 7
+    },
+    "qualification": {
+      "offline": "PASS",
+      "postgresChromium": "BLOCKED_HOST_BROWSER_SANDBOX",
+      "cloud": "NOT_RUN_NOT_AUTHORIZED",
+      "liveProvider": "NOT_RUN_NOT_AUTHORIZED",
+      "offlineEvidence": {
+        "backend": "64_PASS_0_FAILURE_0_ERROR_0_SKIP",
+        "staffTransport": "11_PASS_PLUS_3_PACKAGED_TRANSPORT_GROUPS",
+        "runnerGuards": "28_PASS_HOSTED_AND_LOCAL_GUARDS",
+        "frontendBuildTypecheckLintAndFullSuite": "PASS",
+        "preparedSourceSha256": "2aabe4bef127bb8c21cc3bd6bb2183f2fdc0a6afd8770695b591ee6901661ff5",
+        "initialErrors": "Fixture Java variable shadowing corrected; missing user-bus handoff corrected before runtime; source-drift preparation refusals preserved; no PostgreSQL/Chromium launched"
+      },
+      "firstLocalAttempt": {
+        "receiptSha256": "4beccf62e8906cbc918990a573d02c4a7983c9121723d0d66f859b305b7ee1c1",
+        "status": "ERROR_TEST_CA_STRICT_KEY_USAGE",
+        "tlsReadiness": "FAIL_CERTIFICATE_VERIFICATION",
+        "rootCause": "OpenSSL strict verification error92: CA certificate does not include key usage extension",
+        "sqlExecuted": false,
+        "chromium": "NOT_RUN",
+        "browserGroups": {
+          "PASS": 0,
+          "NOT_RUN": 8
+        },
+        "cleanup": "PASS",
+        "inventory": "EXACT_BEFORE_AFTER_MATCH",
+        "secondsReportedBySupervisor": 40.8,
+        "initialSourceSha256": "63c0c83c1b92565ccf577fe2bec83605abe7d27607cfe3189b380e25c3a2f9c5",
+        "originalMarkerPreserved": true
+      },
+      "certificateCorrection": "13_OFFLINE_GUARDS_PASS_INCLUDING_OPENSSL_STRICT_CHAIN_HOSTNAME_AND_INVALID_HOSTNAME_REJECTION;SQL_UNCHANGED",
+      "lastLocalAttempt": {
+        "receiptSha256": "d028bf07f057078d8ad22090e31b64a42b09eab243c57296c62f6431f954df2c",
+        "status": "BLOCKED_HOST_BROWSER_SANDBOX",
+        "tls": "PASS_TLS1.3_CA_HOSTNAME",
+        "migrations": "47_THROUGH_V48_PASS",
+        "restrictedRuntimeRole": "PASS",
+        "backendStartup": "PASS",
+        "browserLaunch": "FAIL_NO_USABLE_SANDBOX",
+        "oidcRequests": "NOT_RUN",
+        "browserGroups": {
+          "PASS": 0,
+          "FAIL": 1,
+          "NOT_RUN": 7
+        },
+        "cleanup": "PASS",
+        "inventory": "EXACT_MATCH",
+        "hostReadOnlyFindings": {
+          "apparmorRestrictUnprivilegedUserns": 1,
+          "unprivilegedUsernsClone": 1,
+          "bwrapChildProfile": "unpriv_bwrap explicitly denies capabilities",
+          "setuidSandboxHelper": "ABSENT",
+          "systemChromeChromium": "ABSENT",
+          "kernelDenialAudit": "NO_ENTRIES_AVAILABLE"
+        },
+        "diagnosis": "Exact browser launch failure VERIFIED; AppArmor restriction is consistent with failure but no individual kernel denial event captured. Namespace-only preflight did not prove actual Chromium sandbox startup.",
+        "securityPreserved": [
+          "chromiumSandbox=true",
+          "strict TLS/hostname",
+          "no certificate ignore",
+          "no AppArmor/sysctl changes",
+          "no cloud operations"
+        ]
+      },
+      "localAttemptHistory": [
+        {
+          "receiptSha256": "49e6aa93b6c13367b3cfa2f61c73388242ec4cd2121dc09db2e52ec827c5b2de",
+          "status": "ERROR_TEST_CONTEXT_FLYWAY_INSPECTOR",
+          "tls": "PASS_TLS1.3_CA_HOSTNAME",
+          "migrations": "47_THROUGH_V48_PASS",
+          "restrictedRuntimeRole": "PASS",
+          "chromium": "NOT_RUN",
+          "browserGroups": {
+            "PASS": 0,
+            "NOT_RUN": 8
+          },
+          "cleanup": "PASS",
+          "inventory": "EXACT_MATCH",
+          "rootCause": "Fixture omitted inspection-only Flyway bean required by existing FlywayMigrationStatus; production profile already supplies it"
+        },
+        {
+          "receiptSha256": "3c9f0f5c66fe56097e9b4a3d43e87eae1a2037a794daf71c3dace51739461fde",
+          "status": "FAIL_FIRST_BROWSER_GROUP_UNATTRIBUTED",
+          "tls": "PASS_TLS1.3_CA_HOSTNAME",
+          "migrations": "47_THROUGH_V48_PASS",
+          "restrictedRuntimeRole": "PASS",
+          "backendStartup": "PASS",
+          "browserGroups": {
+            "PASS": 0,
+            "FAIL": 1,
+            "NOT_RUN": 7
+          },
+          "cleanup": "PASS",
+          "inventory": "EXACT_MATCH",
+          "failure": "STAFF_PROTOCOL_STAGE_FAILED;original diagnostic omitted substage/error-code;root cause NOT_VERIFIED"
+        }
+      ]
+    },
+    "preservation": {
+      "migrations": {
+        "backend/src/main/resources/db/migration/V28__local_manual_customer_identity.sql": "f7f18489b2d73fdbe164bc43581e286f77f70b5c67407140267080e0d579b4a8",
+        "backend/src/main/resources/db/migration/V34__staging_bank_instruction_publication.sql": "50a49d850ff0e10668d622cee1eaab5a1fdf58ebdebe71f287aba706f3e2df98",
+        "backend/src/main/resources/db/migration/V14__synthetic_notifications.sql": "8b821fe4df26b21d996d3da097fc77fd36b27afaf0abbc3a0de0f2248d20118f",
+        "backend/src/main/resources/db/migration/V36__commercial_policy_drafts.sql": "bee769c1bed44bd52d4887975760f8775308945794c94c00b30e546ec39e7505",
+        "backend/src/main/resources/db/migration/V9__synthetic_bank_requests.sql": "da0ed3f446a2b44782d3550a37c25db0fe7e94f9804d5d6107bb728109da5b48",
+        "backend/src/main/resources/db/migration/V42__operational_commercial_policy_and_quotation.sql": "ecc551549d4c6dfaafe99e9d0c676f6163121a82ebd9380bab1009e1f3236ab2",
+        "backend/src/main/resources/db/migration/V43__synthetic_extension_funding_requests.sql": "86974955cb6607d25cbaee0841ebd8558fcac07aa9d68eda85b42ee6a5104488",
+        "backend/src/main/resources/db/migration/V39__commercial_policy_activation.sql": "9c8ded0d5b787b6e9db8127bb3c7887826e7f6c0bb957e3f96bcf1fdc79074ce",
+        "backend/src/main/resources/db/migration/V16__synthetic_lighting.sql": "a632d18ac7602951e40016f544886055072f11457385933228c27726f55a43df",
+        "backend/src/main/resources/db/migration/V30__local_venue_banners.sql": "dd0dd41e961db65eb5c64ed029b5eb4553586789eff68db4934d9b05e4bdb6ce",
+        "backend/src/main/resources/db/migration/V33__qualification_room_lock_assignments.sql": "401aeeefc90e6721a5e4b48adb621ebea9c779b286c01315eb2b9c1a81cf390c",
+        "backend/src/main/resources/db/migration/V3__venue_room_catalog.sql": "f2b25430b30177ffc90f1daf0dbaff415ca5bc8102536aee5a46a4c32ec4fc54",
+        "backend/src/main/resources/db/migration/V45__synthetic_staff_session_events.sql": "091e8c2cb241d919e4def29d8854e7372ffc7267fe392f0c4959251c70efd1df",
+        "backend/src/main/resources/db/migration/V1__foundation_namespace.sql": "fd31a33e9a5fbcdfa61ef619559a1669d6674b76036b129631b19ac3293b92f1",
+        "backend/src/main/resources/db/migration/V24__synthetic_booking_cancellation.sql": "aa79391ae3cfa07f7b32f248055d321471eddb5ccdb839b6a108097da11344c4",
+        "backend/src/main/resources/db/migration/V44__synthetic_staff_check_in.sql": "b4013c7de3126abe382dd110b34348026e96ee92144834978fcd1edec70c17ca",
+        "backend/src/main/resources/db/migration/V41__customer_commercial_quotation.sql": "bcd02dccaf20e08e0e8cb70106b65eaa6f6fa64ee1a1533d6d0d563426f8dd6b",
+        "backend/src/main/resources/db/migration/V20__managed_grant_read_audit.sql": "82ec3c777478332258339f85898473b1f6a1e1c0749eef4d1ba97ed69e395ed6",
+        "backend/src/main/resources/db/migration/V15__synthetic_booking_amendments.sql": "74c68f2b0b1e4fb91f8a266db97f74e9578375d04429fd6bea605ca237344b55",
+        "backend/src/main/resources/db/migration/V48__customer_booking_cinema_integration.sql": "bf7c8e05a8950a49b270fb11bba4eea670d1adbd71a0cfdd4c482fdbce267a3f",
+        "backend/src/main/resources/db/migration/V18__synthetic_guest_roster.sql": "9f5a2b064f382a8e22f9bd58d8c4ff69972ed7f21a7edd2d882507abb74af29c",
+        "backend/src/main/resources/db/migration/V6__inventory_holds.sql": "a93ae6f188d672c674b061319dc0e89063f8c4872a0a46afc29359483c72386f",
+        "backend/src/main/resources/db/migration/V5__indicative_package_publication.sql": "825350b732a8f9e1bab0a958a42bcc08ed35a12f163cffe0297f52819112dac8",
+        "backend/src/main/resources/db/migration/V29__local_customer_profile.sql": "742ad5bd9714ddf7fdc5882fb268b64c8f5045fcd94afc27b0017cdefa1bf8af",
+        "backend/src/main/resources/db/migration/V32__local_room_blocking.sql": "2ed7d85229324cf5f1cb1fae9028977378289a8454bddbb9e807b01c4087f2aa",
+        "backend/src/main/resources/db/migration/V21__maintenance_impact_read_audit.sql": "3bb99640aaee87ecceea74d13a3bad543fc2c6fa17ee0a28969b54531dfae3c7",
+        "backend/src/main/resources/db/migration/V40__commercial_quotation_issuance.sql": "e9c6b2c02d7134d5eeab64d409019f906be6ade58cf5733f18e12228c4a3621e",
+        "backend/src/main/resources/db/migration/V46__customer_credential_lifecycle.sql": "f368b0f15123fbfe211e17f7b9eebe09dc744431c8eae2e14e2cdce257456647",
+        "backend/src/main/resources/db/migration/V27__inactive_smart_lock_registry.sql": "c9164abae01706f23588aeae077bdfd5810b5c14af54ba471156d27785566533",
+        "backend/src/main/resources/db/migration/V4__package_drafts_and_minimum_policy.sql": "a4897ec35d1e351df4d5902a71d247226cdfbb42c87c95e682e451240a30a298",
+        "backend/src/main/resources/db/migration/V11__scoped_admin_read_audit.sql": "21896b150a5a15c65dd5f17f865192d44a726e1f195163a08daad2e792558e29",
+        "backend/src/main/resources/db/migration/V13__synthetic_access.sql": "479c711653a1dce5010c930a11db432c4acdbcc0208f7f8a5d0dc0bd02633d8b",
+        "backend/src/main/resources/db/migration/V35__local_synthetic_credential_recovery.sql": "2aca51352c8d3a8352e1df8bdbeea9661210a4b21a51ced5bb7046e25bd32aaa",
+        "backend/src/main/resources/db/migration/V23__popular_session_starts_read_audit.sql": "13ddd9296f2e31c5db62425303a6b48609a8d0624ecc86efba0026a54f1693bb",
+        "backend/src/main/resources/db/migration/V25__synthetic_extension_reservations.sql": "b90cbb93256b8b89d9dcf88e9925a251b4f5842aeca229e7417297359d912223",
+        "backend/src/main/resources/db/migration/V19__staff_booking_read_audit.sql": "67064d3b6939dc717b8c2d9d4d99f3b740004e6c4ee731841108c7a8acd02df6",
+        "backend/src/main/resources/db/migration/V22__booking_confirmation_report_read_audit.sql": "ed5a1c482744d76d8a2acb4054859f2902d71f849e49eff4eb53929c2d1b563e",
+        "backend/src/main/resources/db/migration/V7__synthetic_quotations.sql": "22e67f40702d78b4914a64d854767d38e86d447251e0bb1e2cb713125f0f63ff",
+        "backend/src/main/resources/db/migration/V12__synthetic_bank_refunds.sql": "e9383d0f67240bcb50bea0cfed3b20e6897489e4b9ec23e80fb22a70f1b8465f",
+        "backend/src/main/resources/db/migration/V8__synthetic_verification.sql": "5454a1af6c2b03687d1f6ee7ac038d55685e10710812e71910f87ab1dc8db2e3",
+        "backend/src/main/resources/db/migration/V37__commercial_policy_binding.sql": "5b8300720fa412956c0e607fadb6e800ffccc3618e5cdaa989a771c760a6ecb5",
+        "backend/src/main/resources/db/migration/V26__staging_bank_instruction_reads.sql": "e23d528454e17f1bb9d9cff2dd2536a1b6543c6d73b37056b4ff3eba57faed42",
+        "backend/src/main/resources/db/migration/V2__identity_accounts_grants_sessions.sql": "6794628d83c27062205d473a84808a293592ec8c31f9e9b50f26038e13f1e2c1",
+        "backend/src/main/resources/db/migration/V17__synthetic_room_turnover.sql": "d353b1e7258aed6cb1bb647cb3124dfdfd874e030a43fdcd028b25a995894ea3",
+        "backend/src/main/resources/db/migration/V38__commercial_policy_trusted_approval_intake.sql": "8673fae44f1b365225777650e7a2815bcbeac7ad5a5404eeeb13d8995f7509fa",
+        "backend/src/main/resources/db/migration/V10__synthetic_credit_allocation.sql": "766b5e1cfaf93727937a13549705ef6c14d18dcd86c33e8b0ca7188b64f7f493",
+        "backend/src/main/resources/db/migration/V47__trusted_manual_bank_workflow.sql": "4d1d033212dbd3b6cf9a85ede4a5a264e2d7e714b7191e3dc5119d9d4c14cc65"
+      }
+    },
+    "sourceSha256": {
+      "backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java": "7fc232257a8645005e955f9783cae013643e4df11827801336cdb18ff3051400",
+      "backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java": "a127fe8000a90af3503e974bc93f12d0bb1e1d446b43f411f4a9085d0f91efa9",
+      "backend/src/test/java/com/cinenest/identity/internal/StaffOidcContractTest.java": "0080e7c3b16c6a57551651d5d7940984a2eb6be10b14d08050daca8a2cae25be",
+      "backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java": "a362ea6a2d497bbf71c4fe14ec3131e2831d65d85a91b5444e0587eb00f7f0c8",
+      "backend/src/test/java/com/cinenest/IdentityIntegrationTest.java": "1b85c3e2a22d15bf840e66a5363617daf5018921b050e1727ca168ac442a7f84",
+      "backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java": "3b10d14e402ba4a43e50075c549b09c8ce4956f5eb9f25bda899343521dd97b9",
+      "backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java": "a9bde3efb6737542db1a068cf758e0a4dcdf77876483f3a922404a70824b5a83",
+      "frontend/lib/staff-oidc-backend.ts": "b5a8ff91d6882569b6ac1feb527e2353f8b3e791c7d2e8b0c4a4cfd33aef85aa",
+      "frontend/lib/backend.ts": "2df3e9fc9c4fc78785ab667327c22868088cdeaae445e260be822b3bd2561125",
+      "frontend/app/oauth2/authorization/cinenest/route.ts": "e6e03954fd3cf2e3bd8fcc9216d72bfa709fa5d299a230bb344aad9e630a310e",
+      "frontend/app/login/oauth2/code/cinenest/route.ts": "579540c3d48ad77aebba7c8e80129dede68d846dff3d533b0f01c8e6c9158a14",
+      "frontend/app/admin/login/page.tsx": "7b6ed23ab363e8e248a92e40ca239a0490664bef40c65c27acd2dd672b218141",
+      "frontend/app/admin/page.tsx": "5c8047388c2a57b8fbbb241d16e34d9be5e1cc07d241f4add106274a8c4c2db1",
+      "frontend/components/session-panel.tsx": "f021ce5d7a0c22622f01019abc8e24baa9c87c31bb93a65700043e5936c88bb5",
+      "frontend/tests/staff-oidc.test.mjs": "3d66c863530268cdde7b02acf2704ae359ec8a9b7e61e1b1ae4c4f93681e8fd1",
+      "frontend/tests/staff-oidc-e2e.mjs": "22fe6349561b3c6e0f839c03eea9e70b529b711c04f92e2d20aaeb049e96051e",
+      "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
+      "scripts/verify-staff-oidc-e2e.py": "f011039e5c55daca5468502528a017347f2f1e3286f9bb4ed65945495cad9d77",
+      "scripts/test-staff-oidc-e2e.py": "9a192d2fa792877bf02c2c99c21300f73b353392d6b2a7229db764ae2399827e",
+      "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
+      "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
+      "knowledge/PROGRESS.md": "d85842ee55c2960d3d1fae05b03b795c3b8befe5a21b99dc7f6ba382c2cf5244",
+      "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
+      "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
+      ".github/workflows/foundation.yml": "58c3eb5eae4e05f1b9f0c73cc9ce47b1c087a064548ceb899ae59b462f238fe8",
+      "deployment/testing/playwright-seccomp-1.62.1.json": "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849"
+    },
+    "completionSession": {
+      "status": "APPROVED",
+      "parentSourceRequestSha256": "3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e",
+      "sessionsAuthorized": 1,
+      "maximumSecondsIncludingCleanup": 900,
+      "cloudSessions": 0,
+      "additionalSpending": 0,
+      "productionAuthorization": "NONE",
+      "previousRuntimeReceiptSha256": "3c9f0f5c66fe56097e9b4a3d43e87eae1a2037a794daf71c3dace51739461fde",
+      "previousResult": {
+        "status": "FAIL_FIRST_BROWSER_GROUP_UNATTRIBUTED",
+        "tls": "PASS_TLS1.3_CA_HOSTNAME",
+        "migrations": "47_THROUGH_V48_PASS",
+        "restrictedRuntimeRole": "PASS",
+        "backendStartup": "PASS",
+        "browserGroups": {
+          "PASS": 0,
+          "FAIL": 1,
+          "NOT_RUN": 7
+        },
+        "cleanup": "PASS",
+        "inventory": "EXACT_MATCH",
+        "failure": "STAFF_PROTOCOL_STAGE_FAILED;original diagnostic omitted substage/error-code;root cause NOT_VERIFIED"
+      },
+      "correction": "Attribution only: fixed allowlisted browser operation checkpoints and error codes without raw messages, URLs, tokens or stack traces. No guessed security/privilege change and no weakened assertions.",
+      "offline": "16 runner/security/PKI tests PASS including secret-safe browser diagnostics; prior64 backend/11transport/fullfrontend checks retained; fresh complete preparation mandatory before runtime.",
+      "sqlAdmissionSha256": "eec7d0ce5b555c2c5face891fdb1824021da4e9ebdff358be5e8bd858598aff6",
+      "resources": "Same <=3CPU/7GiB aggregate: supervisor0.5CPU/1GiB/256PIDs;worker1.5CPU/5GiB/768PIDs;PG1CPU/1GiB/128PIDs;oneChromiumworker;240secondscleanupreserve;noimagebuild/publication",
+      "cleanup": "New one-use completion marker; preserve original failure/marker; remove task-owned container, processes, keys and private browser trust; verifybefore/afterinventory",
+      "sourceScope": "Existing approved28paths only; no source reapproval or expansion",
+      "notAuthorized": [
+        "Cloud sessions/mutations",
+        "SQL outside disposable qualification",
+        "ChangingSQL/migrations/grants beyond existing exact approval",
+        "Liveprovideractivation/realaccounts",
+        "Spending/productionactivation"
+      ],
+      "sqlAdmission": {
+        "scope": "DISPOSABLE_LOCAL_ONLY",
+        "previousRequestSha256": "eec7d0ce5b555c2c5face891fdb1824021da4e9ebdff358be5e8bd858598aff6",
+        "inputs": {
+          "backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java": "a362ea6a2d497bbf71c4fe14ec3131e2831d65d85a91b5444e0587eb00f7f0c8"
+        },
+        "sqlLiteralCount": 19,
+        "sqlLiteralSequenceSha256": "584ef209b0dce796416a64e580fabc49c5c3c91a12fd483d7a734b9d25b0a383",
+        "sqlLiteralsUnchanged": true,
+        "change": "NONE: a362 whole fixture and every SQL literal unchanged since exact Owner approval eec7d0ce"
+      },
+      "source": "Owner reply call_b6e2795b43e24fbcb16b09dcb1ca35d1: Approve exact browser-attribution completion",
+      "requestSha256": "28c68b8cce0f3070e22b0b08291a756da1bc6b447a08f30b27c44cceacf55f1a",
+      "sessionsConsumed": 1
+    },
+    "sqlAdmissionHistory": [
+      {
+        "status": "APPROVED",
+        "source": "Owner reply call_bee931928cf14c29b7d753aaeb7f39eb: Approve exact disposable staff SQL",
+        "requestSha256": "6eb093c80852efc81078fd0245c9df303f5ebfc3f6215b55601ad4c40ebbab87",
+        "scope": "DISPOSABLE_LOCAL_ONLY",
+        "inputs": {
+          "backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java": "ca7e9c6c42af5a3e3cba1b6e9a3649f8b7d9f864975def0c7137a479504de3c3"
+        }
+      },
+      {
+        "status": "REVISED_FIXTURE_FINGERPRINT_PENDING_OWNER",
+        "scope": "DISPOSABLE_LOCAL_ONLY",
+        "inputs": {
+          "backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java": "a362ea6a2d497bbf71c4fe14ec3131e2831d65d85a91b5444e0587eb00f7f0c8"
+        },
+        "sqlLiteralSequenceUnchanged": true
+      }
+    ],
+    "completionHistory": [
+      {
+        "status": "APPROVED",
+        "parentSourceRequestSha256": "3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e",
+        "sessionsAuthorized": 1,
+        "maximumSecondsIncludingCleanup": 900,
+        "cloudSessions": 0,
+        "additionalSpending": 0,
+        "productionAuthorization": "NONE",
+        "previousRuntimeReceiptSha256": "4beccf62e8906cbc918990a573d02c4a7983c9121723d0d66f859b305b7ee1c1",
+        "previousResult": {
+          "secondsIncludingCleanupReported": 40.8,
+          "tls": "FAIL_TEST_CA_MISSING_KEY_USAGE",
+          "sqlExecuted": false,
+          "chromium": "NOT_RUN",
+          "cleanup": "PASS",
+          "beforeAfterInventories": "MATCH"
+        },
+        "correction": "Generate disposable root CA with critical CA keyCertSign/cRLSign usage and leaf server constraints; preserve strict CA/hostname verification. Offline strict-chain/hostname and invalid-hostname tests PASS. No SQL or application-authentication changes.",
+        "offline": "63backend tests,10staff transport tests,fullfrontend build/typecheck/lint/tests retainedPASS;15runner/PKI/completionguardtestsPASS. Fresh source preparation remains mandatory before launch.",
+        "sqlAdmissionSha256": "6eb093c80852efc81078fd0245c9df303f5ebfc3f6215b55601ad4c40ebbab87",
+        "unchangedFixtureSha256": "ca7e9c6c42af5a3e3cba1b6e9a3649f8b7d9f864975def0c7137a479504de3c3",
+        "resources": "Same <=3CPU/7GiB aggregate: supervisor0.5CPU/1GiB/256PIDs;worker1.5CPU/5GiB/768PIDs;PG1CPU/1GiB/128PIDs;oneChromiumworker;240secondscleanupreserve;noimagebuild/publication",
+        "cleanup": "New one-use completion marker; preserve original failure/marker; remove task-owned container, processes, keys and private browser trust; verifybefore/afterinventory",
+        "sourceScope": "Existing approved28paths only; no source reapproval or expansion",
+        "notAuthorized": [
+          "Cloud sessions/mutations",
+          "SQL outside disposable qualification",
+          "ChangingSQL/migrations/grants beyond existing exact approval",
+          "Liveprovideractivation/realaccounts",
+          "Spending/productionactivation"
+        ],
+        "source": "Owner reply call_37b7ab909c9247ff86db2575e58f93fb: Approve exact strict-CA completion",
+        "requestSha256": "991392b43c9d1a314ed114c06feb336872704b693bafff4c4f363b83b19296ed",
+        "sessionsConsumed": 1
+      },
+      {
+        "status": "APPROVED",
+        "parentSourceRequestSha256": "3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e",
+        "sessionsAuthorized": 1,
+        "maximumSecondsIncludingCleanup": 900,
+        "cloudSessions": 0,
+        "additionalSpending": 0,
+        "productionAuthorization": "NONE",
+        "previousRuntimeReceiptSha256": "49e6aa93b6c13367b3cfa2f61c73388242ec4cd2121dc09db2e52ec827c5b2de",
+        "previousResult": {
+          "status": "ERROR_TEST_CONTEXT_FLYWAY_INSPECTOR",
+          "tls": "PASS_TLS1.3_CA_HOSTNAME",
+          "migrations": "47_THROUGH_V48_PASS",
+          "restrictedRuntimeRole": "PASS",
+          "chromium": "NOT_RUN",
+          "browserGroups": {
+            "PASS": 0,
+            "NOT_RUN": 8
+          },
+          "cleanup": "PASS",
+          "inventory": "EXACT_MATCH",
+          "rootCause": "Fixture omitted inspection-only Flyway bean required by existing FlywayMigrationStatus; production profile already supplies it"
+        },
+        "correction": "Add inspection-only Flyway bean to disposable fixture; production already supplies one. Native public-host adapter and packaged transport regression corrected within approved28paths. No SQL statement, grant, migration or authentication weakening.",
+        "offline": "64 backend/architecture tests PASS;11 native transport contracts and3 packaged transport groups PASS;15 runner/PKI guards PASS; full refreshed preparation required before launch.",
+        "sqlAdmissionSha256": "6eb093c80852efc81078fd0245c9df303f5ebfc3f6215b55601ad4c40ebbab87",
+        "resources": "Same <=3CPU/7GiB aggregate: supervisor0.5CPU/1GiB/256PIDs;worker1.5CPU/5GiB/768PIDs;PG1CPU/1GiB/128PIDs;oneChromiumworker;240secondscleanupreserve;noimagebuild/publication",
+        "cleanup": "New one-use completion marker; preserve original failure/marker; remove task-owned container, processes, keys and private browser trust; verifybefore/afterinventory",
+        "sourceScope": "Existing approved28paths only; no source reapproval or expansion",
+        "notAuthorized": [
+          "Cloud sessions/mutations",
+          "SQL outside disposable qualification",
+          "ChangingSQL/migrations/grants beyond existing exact approval",
+          "Liveprovideractivation/realaccounts",
+          "Spending/productionactivation"
+        ],
+        "sqlAdmission": {
+          "scope": "DISPOSABLE_LOCAL_ONLY",
+          "previousRequestSha256": "6eb093c80852efc81078fd0245c9df303f5ebfc3f6215b55601ad4c40ebbab87",
+          "inputs": {
+            "backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java": "a362ea6a2d497bbf71c4fe14ec3131e2831d65d85a91b5444e0587eb00f7f0c8"
+          },
+          "sqlLiteralCount": 19,
+          "sqlLiteralSequenceSha256": "584ef209b0dce796416a64e580fabc49c5c3c91a12fd483d7a734b9d25b0a383",
+          "sqlLiteralsUnchanged": true,
+          "change": "Java inspection bean wiring only; whole-file fingerprint reconciliation;47 migrations unchanged"
+        },
+        "source": "Owner reply call_a939509bd03b44ad8152078b98802d11: Approve exact inspector/transport completion",
+        "requestSha256": "eec7d0ce5b555c2c5face891fdb1824021da4e9ebdff358be5e8bd858598aff6",
+        "sessionsConsumed": 1
+      }
+    ],
+    "nextAction": "Publish only exact30pathqualificationbranch underOwnerexception;dispatchONEopt-inhostedjob;smokeFIRST;all8StaffgroupsandfullnormalPRCIbeforemerge.",
+    "secureBrowserEnvironment": {
+      "status": "BLOCKED_COMPATIBLE_BROWSER_IMAGE_AND_DISK",
+      "authority": {
+        "status": "APPROVED",
+        "source": "Owner call_484abf5e1da54f2f847bb41d0082c062",
+        "requestSha256": "0f982d581c4d1eae4618e1162fffbbedc856d9c3e56ba5d9a11ab2824c814eb8"
+      },
+      "nssSupplement": {
+        "status": "APPROVED_CONSUMED",
+        "source": "Owner call_35bf89bbbe6b4cc2a86f0ac3fb1d555d",
+        "requestSha256": "2757b9e7d5ed344b8edc097ea6c3a979891141e255ae71696467fecf6de12922"
+      },
+      "browserOnlySessions": {
+        "approved": 2,
+        "consumed": 2,
+        "firstSeconds": 36.859,
+        "secondSeconds": 39.064,
+        "firstStatus": "FAIL_NSS_RUNTIME_MODULE_MISSING",
+        "secondStatus": "FAIL_ZYGOTE_CHILD_CRASH",
+        "cleanup": "PASS_BOTH_EXACT_INVENTORIES"
+      },
+      "conditionalStaffSession": {
+        "status": "TRANSFERRED_TO_HOSTED_NOT_LOCALLY_AVAILABLE",
+        "count": 1,
+        "maximumSecondsIncludingCleanup": 900,
+        "parentRequestSha256": "0f982d581c4d1eae4618e1162fffbbedc856d9c3e56ba5d9a11ab2824c814eb8",
+        "condition": "browserSmokeAllPASSAndFreshSourceQualification",
+        "noNewSessionAddedByNssSupplement": true
+      },
+      "inspectionReceiptSha256": "a86867dcd962d0aa0cd6d66397048e5277f555c365ba35f920e860486843dd7c",
+      "underlyingKernelRestrictionCause": "NOT_VERIFIED_NO_DENIAL_AUDIT",
+      "referenceImagePinned": "mcr.microsoft.com/playwright:v1.62.1-noble@sha256:c091b21d9fae78c76e85cd4356431e9b018402f172a214fc7d7a5e9a7e29d8ac",
+      "imageNotPulled": true,
+      "diskMinimumGiB": 4.5,
+      "diskAvailableApproxGiB": 2.6,
+      "hostSecurityChanges": false,
+      "sandboxOrCertificateBypass": false
+    },
+    "hostedQualification": {
+      "status": "APPROVED",
+      "source": "Owner reply call_53eec1322209422b8b9f62181e997117: Approve exact hosted qualification supplement",
+      "requestSha256": "37ee4f951c787e709396c16cf2eb12ee1d836cfe791c4606cfdf6271d812872f",
+      "supplementPaths": [
+        ".github/workflows/foundation.yml",
+        "deployment/testing/playwright-seccomp-1.62.1.json",
+        "scripts/verify-staff-oidc-e2e.py",
+        "scripts/test-staff-oidc-e2e.py",
+        "frontend/tests/staff-oidc-e2e.mjs",
+        "frontend/tests/staff-oidc.test.mjs",
+        "knowledge/PROGRESS.md",
+        "knowledge/execution/change-sets.json",
+        "knowledge/execution/status.json",
+        "knowledge/execution/validate_execution.py",
+        "knowledge/manifest.json"
+      ],
+      "additionalPaths": [
+        ".github/workflows/foundation.yml",
+        "deployment/testing/playwright-seccomp-1.62.1.json"
+      ],
+      "smokeSessionsAuthorized": 1,
+      "smokeSessionsConsumed": 0,
+      "conditionalStaffSessionTransferred": 1,
+      "conditionalStaffSessionsConsumed": 0,
+      "additionalStaffSessions": 0,
+      "cloudSessions": 0,
+      "additionalSpending": 0,
+      "productionAuthorization": "NONE",
+      "preRuntimeBranchPublicationApproved": true,
+      "allMandatoryChecksBeforeMerge": true,
+      "normalWorkflowStepsPreserved": true,
+      "workflowChangesApprovedOnlyForOptInStaffMode": true,
+      "parentUnusedStaffSessionSha256": "0f982d581c4d1eae4618e1162fffbbedc856d9c3e56ba5d9a11ab2824c814eb8",
+      "sameSqlHostedPlacementApproved": true,
+      "stage": "OFFLINE_QUALIFIED_PENDING_BRANCH_DISPATCH",
+      "dispatchRunId": null,
+      "offlineChecks": {
+        "runnerSecurityResourceAndPlacement": 28,
+        "staffTransport": 11,
+        "ciClassification": 8,
+        "legacyV42WorkflowGuards": 14,
+        "parsedWorkflow": "PASS",
+        "fullFrontendLint": "PASS",
+        "browserSmoke": "NOT_RUN",
+        "staffBrowserGroups": "NOT_RUN",
+        "historicalReplay": "PENDING_HOSTED_BEFORE_MERGE"
+      },
+      "candidateRuntimeSourceSha256": "9130890d04509cdc7a48c92e16a47f41303c028fc84e0c34cb64cd91c739ae6c"
+    }
   }
 }

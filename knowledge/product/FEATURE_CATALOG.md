@@ -1000,3 +1000,5 @@ The booking-to-cinema candidate is now locally software-qualified through all16r
 
 
 Production deployment configuration candidate: separate customer/staff runtime realms and exactV48/read-only database admission are implemented under productionDeploymentSuccessor. Missing protected references,unqualified owning-module adapters,TLS/schema/privilege drift and unsupported idle worker execution fail closed. This is deployment configuration software,not live delivery,actual credit,staff appointment or production acceptance. Current-source container qualification and governed publication are separately recorded in PROGRESS.
+
+Staff native OIDC successor: opt-in fixed admin callback, browser routing and same-realm session/CSRF/logout integration are implemented under qualification. Existing scoped grants and credential revocation remain authoritative. A configured reference is not a real staff/provider appointment; actual provider activation/deployment and Day03/05/06 acceptance remain pending.

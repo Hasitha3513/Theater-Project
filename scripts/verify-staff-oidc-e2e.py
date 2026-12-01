@@ -1,0 +1,492 @@
+"""Opt-in bounded local staff OIDC qualification; default performs no runtime action."""
+from pathlib import Path
+import hashlib,importlib.util,json,os,runpy,sys,time,shutil,subprocess,gc
+sys.dont_write_bytecode=True
+ROOT=Path(__file__).resolve().parents[1]
+REQUEST='3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e'
+HELPER=ROOT/'scripts/verify-customer-credential.py'
+HELPER_SHA='2d370b366653f6f3d806a81017054c860e43e35af0e36fda1e95a4070dc1b798'
+SQL_INPUT='backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java'
+GROUPS=['configured-realm-and-unauthenticated-denial','native-login-pkce-session-fixation','session-csrf-and-ui-logout','oidc-negative-protocol-and-customer-denial','callback-replay-denial','venue-scope-and-revoked-grant','session-expiry-and-credential-revocation','customer-host-isolation-and-no-secret-storage']
+def digest(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+if digest(HELPER)!=HELPER_SHA:raise RuntimeError('Qualified local resource helper changed')
+spec=importlib.util.spec_from_file_location('staff_qualified_local_resources',HELPER);utility=importlib.util.module_from_spec(spec);spec.loader.exec_module(utility)
+SQL_RECEIPT=None
+
+def source_admission():
+    v=runpy.run_path(str(ROOT/'knowledge/execution/validate_execution.py'));errors=v['STAFF_errors']();del v;gc.collect()
+    if errors:raise RuntimeError('Staff exact READY source admission unavailable')
+    u=json.loads((ROOT/'knowledge/execution/status.json').read_text())['staffOidcVertical']
+    if u['authority']['requestSha256']!=REQUEST or len(u['orderedPaths'])!=28 or u['cloudSessions'] or u['cloudMutations'] or u['additionalSpending'] or u['productionAuthorization']!='NONE':raise RuntimeError('Staff authority differs')
+    return u
+
+def source_pin():
+    u=source_admission();names=[n for n in u['orderedPaths']+u.get('hostedQualification',{}).get('additionalPaths',[]) if not n.startswith('knowledge/')]
+    return hashlib.sha256(json.dumps({n:digest(ROOT/n) for n in names},sort_keys=True).encode()).hexdigest()
+
+def sql_admission(reference):
+    global SQL_RECEIPT
+    p=Path(reference)
+    if not p.is_absolute() or p.is_symlink() or not p.is_file() or p.stat().st_uid!=os.getuid() or p.stat().st_mode&0o077:raise RuntimeError('Private exact staff SQL receipt required')
+    a=json.loads(p.read_text());u=source_admission();admitted=u['sqlAdmission'];inputs={SQL_INPUT:digest(ROOT/SQL_INPUT)}
+    if a.get('status')!='APPROVED' or not a.get('source') or a.get('scope')!='DISPOSABLE_LOCAL_ONLY' or a.get('cloudExecution') is not False or a.get('inputs')!=inputs or a.get('migrations')!=u['preservation']['migrations'] or admitted.get('status')!='APPROVED' or admitted.get('inputs')!=inputs or admitted.get('requestSha256')!=a.get('requestSha256') or admitted.get('source')!=a.get('source'):raise RuntimeError('Staff exact disposable SQL not admitted')
+    SQL_RECEIPT=a;return a
+
+def session_authority(unit=None):
+    u=source_admission() if unit is None else unit
+    if u.get('hostedQualification',{}).get('status')=='APPROVED' and not hosted_mode():raise RuntimeError('Conditional staff session transferred; local runtime denied')
+    if hosted_mode():return hosted_session_authority(u)
+    if u['runtime']['sessionsConsumed']==0:
+        if 'completionSession' in u or 'firstLocalAttempt' in u.get('qualification',{}):raise RuntimeError('Consumed staff history cannot be erased')
+        return {'requestSha256':REQUEST,'maximumSeconds':1800}
+    if u['runtime']['sessionsConsumed']!=1:raise RuntimeError('Staff original session count invalid')
+    c=u.get('completionSession',{});prior=u.get('qualification',{}).get('lastLocalAttempt') or u.get('qualification',{}).get('firstLocalAttempt',{})
+    if c.get('status')!='APPROVED' or not c.get('source') or c.get('parentSourceRequestSha256')!=REQUEST or c.get('sessionsAuthorized')!=1 or c.get('sessionsConsumed')!=0 or c.get('maximumSecondsIncludingCleanup')!=900:raise RuntimeError('Exact fresh staff completion authority required')
+    if c.get('cloudSessions')!=0 or c.get('additionalSpending')!=0 or c.get('productionAuthorization')!='NONE' or prior.get('cleanup')!='PASS' or c.get('previousRuntimeReceiptSha256')!=prior.get('receiptSha256'):raise RuntimeError('Staff completion authority/cleanup drift')
+    request=c.get('requestSha256','')
+    if not __import__('re').fullmatch('[a-f0-9]{64}',request) or request==REQUEST:raise RuntimeError('Distinct exact completion request required')
+    return {'requestSha256':request,'maximumSeconds':900}
+
+def consumption_path(request=None):
+    value=request or session_authority()['requestSha256']
+    if not __import__('re').fullmatch('[a-f0-9]{64}',value):raise RuntimeError('Exact session reference required')
+    return ROOT/'.cache/staff-oidc-sessions'/value/'consumed.json'
+def consume_session(path):
+    u=source_admission();session=session_authority(u);marker=consumption_path(session['requestSha256'])
+    if SQL_RECEIPT is None or marker.exists():raise RuntimeError('Unused staff session and exact SQL required')
+    marker.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    if marker.parent.is_symlink():raise RuntimeError('Unsafe session marker')
+    if hosted_mode():
+        state=hosted_state();state['staffConsumed']=True;hosted_save(state)
+    utility.private_json(marker,{'approvalSha256':session['requestSha256'],'parentSourceRequestSha256':REQUEST,'maximumSeconds':session['maximumSeconds'],'evidence':str(path),'epoch':time.time(),'sourceSha256':source_pin()})
+
+original_cleanup=utility.cleanup
+original_runtime_environment=utility.runtime_environment
+original_supervise=utility.supervise
+
+def runtime_environment():
+    e=original_runtime_environment();e.update({k:os.environ[k] for k in HOSTED_PUBLIC_ENV if os.environ.get(k)});e['CINENEST_STAFF_RUNTIME_PASSWORD']=__import__('secrets').token_hex(24);return e
+
+def certificates(path,env):
+    tls=path/'tls';tls.mkdir(mode=0o700)
+    utility.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-sha256','-subj','/CN=CineNest disposable staff CA','-addext','basicConstraints=critical,CA:TRUE','-addext','keyUsage=critical,keyCertSign,cRLSign','-keyout',str(tls/'ca.key'),'-out',str(tls/'ca.crt')])
+    utility.run(['openssl','req','-newkey','rsa:2048','-nodes','-subj','/CN=localhost','-keyout',str(tls/'server.key'),'-out',str(tls/'server.csr')])
+    (tls/'extensions').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost,IP:127.0.0.1\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n')
+    utility.run(['openssl','x509','-req','-days','1','-sha256','-in',str(tls/'server.csr'),'-CA',str(tls/'ca.crt'),'-CAkey',str(tls/'ca.key'),'-CAcreateserial','-extfile',str(tls/'extensions'),'-out',str(tls/'server.crt')])
+    utility.run(['openssl','verify','-x509_strict','-purpose','sslserver','-verify_hostname','localhost','-CAfile',str(tls/'ca.crt'),str(tls/'server.crt')])
+    utility.run(['openssl','pkcs12','-export','-name','cinenest-staff','-inkey',str(tls/'server.key'),'-in',str(tls/'server.crt'),'-certfile',str(tls/'ca.crt'),'-out',str(tls/'server.p12'),'-passout','env:CINENEST_CUSTOMER_TLS_PASSWORD'],env=env)
+    for p in tls.iterdir():p.chmod(0o600)
+    env.update(CINENEST_CUSTOMER_TLS_P12=str(tls/'server.p12'),CINENEST_CUSTOMER_CA=str(tls/'ca.crt'),CINENEST_CUSTOMER_TLS_CERT=str(tls/'server.crt'),CINENEST_CUSTOMER_TLS_KEY=str(tls/'server.key'))
+    return tls
+
+def tls_readiness(evidence,deadline):
+    import socket,ssl,struct
+    config=json.loads((evidence/'database-ownership.json').read_text());port=int(config['port'])
+    if not 1<=port<=65535:raise RuntimeError('Owned database port invalid')
+    trust=ssl.create_default_context(cafile=str(evidence/'tls/ca.crt'))
+    trust.minimum_version=ssl.TLSVersion.TLSv1_2
+    stop=min(deadline,time.monotonic()+30);last='UNAVAILABLE'
+    while time.monotonic()<stop:
+        try:
+            with socket.create_connection(('127.0.0.1',port),timeout=2) as plain:
+                plain.sendall(struct.pack('!II',8,80877103))
+                if plain.recv(1)!=b'S':raise OSError('TLS not ready')
+                with trust.wrap_socket(plain,server_hostname='localhost') as encrypted:
+                    if encrypted.version() not in ('TLSv1.2','TLSv1.3'):raise OSError('TLS protocol denied')
+                    utility.private_json(evidence/'tls-readiness.json',{'status':'PASS','certificateAndHostnameVerified':True,'protocol':encrypted.version(),'sqlExecuted':False,'plaintextFallback':False});return
+        except (OSError,ssl.SSLError) as failure:
+            last={'category':'CERTIFICATE_VERIFICATION','verifyCode':failure.verify_code,'verifyReason':failure.verify_message} if isinstance(failure,ssl.SSLCertVerificationError) else {'category':'TLS_PROCESS_TIMING'}
+            time.sleep(.25)
+    utility.private_json(evidence/'tls-readiness.json',{'status':'FAIL','category':last,'plaintextFallback':False,'sqlExecuted':False})
+    raise RuntimeError('PostgreSQL verified TLS readiness timeout; no plaintext fallback')
+
+def stage(name,args,cwd,env,evidence,deadline):
+    if name=='postgres-http-chromium':
+        tls_readiness(evidence,deadline)
+        if hosted_mode():hosted_runtime_browser(evidence,env)
+    remaining=int(deadline-time.monotonic())
+    if remaining<=0:raise RuntimeError('Staff active deadline exhausted; cleanup required')
+    env=dict(env);env.update(XDG_RUNTIME_DIR='/run/user/'+str(os.getuid()),DBUS_SESSION_BUS_ADDRESS='unix:path=/run/user/'+str(os.getuid())+'/bus');env.update(MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2',CINENEST_STAFF_OIDC_RUN=str(evidence))
+    if args[0] in ('node','npm'):
+        executable=shutil.which(args[0],path=env.get('PATH'))
+        if not executable:raise RuntimeError('Pinned stage executable missing')
+        args=[executable,*args[1:]]
+    if args[0]=='./mvnw':args=[str(ROOT/'backend/mvnw'),'-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2',*args[1:]]
+    unit=evidence.name+'-worker-'+name
+    if not __import__('re').fullmatch(r'cinenest-customer-credential-[A-Za-z0-9_-]+-worker-[a-z-]+',unit):raise RuntimeError('Unsafe worker unit name')
+    (evidence/'active-worker.json').write_text(json.dumps({'unit':unit}))
+    leader=(['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--property=SupplementaryGroups=docker'] if hosted_mode() else ['systemd-run','--user'])
+    command=leader+['--wait','--pipe','--collect','--unit='+unit,'--working-directory='+str(cwd),'--property=CPUQuota=150%','--property=MemoryMax=5G','--property=MemorySwapMax=0','--property=TasksMax=768','--property=RuntimeMaxSec='+str(remaining),'--property=TimeoutStopSec=5','--property=KillMode=control-group']
+    if hosted_mode() and name=='postgres-http-chromium':command=[x.replace('CPUQuota=150%','CPUQuota=50%').replace('MemoryMax=5G','MemoryMax=3G').replace('TasksMax=768','TasksMax=512') for x in command]
+    if hosted_mode():command.insert(2,'--preserve-env='+','.join(k for k in env if __import__('re').fullmatch(r'[A-Z][A-Z0-9_]*',k)))
+    command += unit_environment(env)
+    command += args
+    log=evidence/(name+'.log')
+    try:
+        with os.fdopen(os.open(log,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as out:
+            result=subprocess.run(command,env=env,cwd=cwd,stdout=out,stderr=subprocess.STDOUT,timeout=remaining+10)
+        if result.returncode:raise RuntimeError(name+' failed; private evidence retained')
+    finally:
+        subprocess.run((['sudo','-n','systemctl'] if hosted_mode() else ['systemctl','--user'])+['stop',unit],capture_output=True,timeout=15)
+        result=subprocess.run((['sudo','-n','systemctl'] if hosted_mode() else ['systemctl','--user'])+['show',unit,'--property=ActiveState','--value'],capture_output=True,text=True,timeout=10)
+        if result.returncode==0 and result.stdout.strip() not in ('inactive','failed',''):raise RuntimeError('Staff worker termination unverified')
+        (evidence/'active-worker.json').unlink(missing_ok=True)
+
+def cleanup(path):
+    p=utility.owned_path(path)
+    if hosted_mode():hosted_browser_cleanup(p)
+    ref=p/'active-worker.json'
+    if ref.exists():
+        unit=json.loads(ref.read_text())['unit']
+        if not unit.startswith(p.name+'-worker-') or not __import__('re').fullmatch(r'[a-zA-Z0-9_-]+',unit):raise RuntimeError('Worker cleanup scope invalid')
+        subprocess.run((['sudo','-n','systemctl'] if hosted_mode() else ['systemctl','--user'])+['stop',unit],capture_output=True,timeout=15);ref.unlink()
+    for name in ['browser-nss','chromium-private-trust','staff-browser-config.json']:
+        owned=p/name
+        if owned.is_symlink():raise RuntimeError('Refusing unsafe staff cleanup path')
+        if owned.is_dir():shutil.rmtree(owned)
+        elif owned.is_file():owned.unlink()
+    original_cleanup(p)
+
+def lint_context(path):
+    target=path/'lint-context';target.mkdir(mode=0o700);u=source_admission();names=sorted(set(utility.run(['git','ls-files','frontend']).splitlines())|{n for n in u['orderedPaths'] if n.startswith('frontend/')})
+    for n in names:
+        p=ROOT/n
+        if not p.is_file() or p.is_symlink() or not p.resolve().is_relative_to(ROOT.resolve()):raise RuntimeError('Unsafe lint input')
+        out=target/n;out.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,out)
+        if digest(p)!=digest(out):raise RuntimeError('Lint context drift')
+    shutil.copyfile(ROOT/'.gitignore',target/'.gitignore');(target/'frontend/node_modules').symlink_to(ROOT/'frontend/node_modules',target_is_directory=True);utility.run(['git','init','--quiet',str(target)]);return target/'frontend'
+
+def prepare(path):
+    utility.bounded_group();utility.supervision_group(path,'prepare');source_admission();tools=(hosted_toolchain() if hosted_mode() else utility.toolchain());pin=source_pin();deadline=time.monotonic()+1560;env=runtime_environment()
+    stage('backend-offline',['./mvnw',*([] if hosted_mode() else ['-o']),'-B','-Dtest=StaffOidcContractTest,ProductionRuntimeConfigurationTest,FoundationArchitectureTest,CredentialEpochSessionsTest,LocalIdentityBoundaryTest','test'],ROOT/'backend',env,path,deadline)
+    stage('frontend-staff-tests',['node','--import','./tests/tsx-loader.mjs','tests/staff-oidc.test.mjs'],ROOT/'frontend',env,path,deadline)
+    for task in ['build','typecheck','lint','test']:stage('frontend-'+task,['npm','run',task],lint_context(path) if task=='lint' else ROOT/'frontend',env,path,deadline)
+    if source_pin()!=pin:raise RuntimeError('Staff preparation source drift')
+    utility.private_json(path/'prepared.json',{'sourceSha256':pin,'classification':'SYNTHETIC_TEST_ONLY','postgresOrChromiumStarted':False,'toolchain':tools})
+
+def supervise(mode,path,reference):
+    leader=(['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--property=SupplementaryGroups=docker'] if hosted_mode() else ['systemd-run','--user'])
+    command=leader+['--wait','--pipe','--collect','--unit='+path.name+'-'+mode,'--working-directory='+str(ROOT),'--property=CPUQuota=50%','--property=MemoryMax=1G','--property=MemorySwapMax=0','--property=TasksMax=256','--property=RuntimeMaxSec='+str(utility.ACTIVE_SECONDS),'--property=TimeoutStopSec=240','--property=KillMode=control-group']
+    if mode=='execute':command.append('--property=ExecStopPost='+sys.executable+' "'+str(Path(__file__).resolve())+'" --cleanup "'+str(path)+'"')
+    if hosted_mode():command.insert(2,'--preserve-env='+','.join(k for k in ['JAVA_HOME','PATH','HOME','PLAYWRIGHT_MODULE_PATH','DOCKER_HOST']+HOSTED_PUBLIC_ENV if os.environ.get(k)))
+    command+=unit_environment({k:os.environ[k] for k in ['JAVA_HOME','PATH','HOME','PLAYWRIGHT_MODULE_PATH','DOCKER_HOST']+HOSTED_PUBLIC_ENV if os.environ.get(k)})
+    command += [sys.executable,str(Path(__file__).resolve()),'--inside',mode,'--evidence',str(path)]
+    if reference:command+=['--sql-admission',reference]
+    result=subprocess.run(command,timeout=utility.MAX_SECONDS)
+    if result.returncode:raise RuntimeError('Bounded staff '+mode+' failed; no PASS inferred')
+
+# Owner-approved opt-in placement on the existing public-repository hosted runner.
+HOSTED_REQUEST='37ee4f951c787e709396c16cf2eb12ee1d836cfe791c4606cfdf6271d812872f'
+HOSTED_IMAGE='mcr.microsoft.com/playwright:v1.62.1-noble@sha256:c091b21d9fae78c76e85cd4356431e9b018402f172a214fc7d7a5e9a7e29d8ac'
+HOSTED_POLICY='deployment/testing/playwright-seccomp-1.62.1.json'
+HOSTED_POLICY_SHA='cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849'
+HOSTED_STATE=ROOT/'.cache/staff-hosted-state.json'
+HOSTED_PUBLIC_ENV=['GITHUB_ACTIONS','GITHUB_REPOSITORY','GITHUB_EVENT_NAME','GITHUB_SHA','GITHUB_REF','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR','RUNNER_ENVIRONMENT','GITHUB_STEP_SUMMARY','CINENEST_STAFF_HOSTED','CINENEST_STAFF_EXPECTED_SHA','CINENEST_STAFF_CONFLICTING_MODE']
+HOSTED_PACKAGES={
+ 'playwright':('https://registry.npmjs.org/playwright/-/playwright-1.62.1.tgz','sha512-0M+L3LAD8/nm554LOla9Ayx0j0tmFZ0FBcoQ7F1VuVHpM/XpiC8RcDzBQB8W5+hA8L22THxELzeF+2WcUzvcLg=='),
+ 'playwright-core':('https://registry.npmjs.org/playwright-core/-/playwright-core-1.62.1.tgz','sha512-wPYSwEBJY9GHraISXqyqtx0na0LpO3XEX7jNDhntbex7tzUS7kLnZsOlFruFJB4Hi/rhDMjXGqHewDZ68nYZVw==')}
+
+def unit_environment(env):
+    public=set(HOSTED_PUBLIC_ENV+['PATH','HOME','JAVA_HOME','PLAYWRIGHT_MODULE_PATH','DOCKER_HOST'])
+    # sudo secure_path must not replace the pinned Node PATH. Secret values stay out of argv.
+    return ['--setenv='+k+('='+v if k in public else '') for k,v in env.items() if __import__('re').fullmatch('[A-Z][A-Z0-9_]*',k)]
+
+def hosted_mode():return os.environ.get('CINENEST_STAFF_HOSTED')=='true'
+
+def hosted_context(env=None,head=None,unit=None):
+    e=os.environ if env is None else env
+    import re
+    expected=e.get('CINENEST_STAFF_EXPECTED_SHA','')
+    if (e.get('GITHUB_ACTIONS')!='true' or e.get('RUNNER_ENVIRONMENT')!='github-hosted'
+        or e.get('GITHUB_REPOSITORY')!='Hasitha3513/Theater-Project' or e.get('GITHUB_EVENT_NAME')!='workflow_dispatch'
+        or e.get('GITHUB_RUN_ATTEMPT')!='1' or e.get('GITHUB_ACTOR')!='Hasitha3513'
+        or e.get('GITHUB_TRIGGERING_ACTOR','Hasitha3513')!='Hasitha3513' or e.get('CINENEST_STAFF_CONFLICTING_MODE','false')!='false'
+        or e.get('GITHUB_REF')!='refs/heads/codex/complete-staff-oidc' or not re.fullmatch('[a-f0-9]{40}',expected)
+        or expected!=e.get('GITHUB_SHA') or not re.fullmatch('[0-9]+',e.get('GITHUB_RUN_ID',''))):raise RuntimeError('Exact opt-in hosted identity/source required')
+    if head is None:head=utility.run(['git','rev-parse','HEAD'])
+    if head!=expected:raise RuntimeError('Hosted checkout SHA differs')
+    u=source_admission() if unit is None else unit;h=u.get('hostedQualification',{})
+    if (h.get('status')!='APPROVED' or not h.get('source') or h.get('requestSha256')!=HOSTED_REQUEST
+        or h.get('smokeSessionsAuthorized')!=1 or h.get('conditionalStaffSessionTransferred')!=1
+        or h.get('additionalStaffSessions')!=0 or h.get('cloudSessions')!=0 or h.get('additionalSpending')!=0
+        or h.get('productionAuthorization')!='NONE' or h.get('sameSqlHostedPlacementApproved') is not True):raise RuntimeError('Hosted exact placement authority missing')
+    return h
+
+def hosted_save(value):
+    HOSTED_STATE.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    if HOSTED_STATE.is_symlink():raise RuntimeError('Unsafe hosted state')
+    temp=HOSTED_STATE.with_suffix('.new');temp.write_text(json.dumps(value,indent=2)+'\n');temp.chmod(0o600);os.replace(temp,HOSTED_STATE)
+
+def hosted_state():
+    p=HOSTED_STATE
+    if p.is_symlink() or not p.is_file() or p.stat().st_uid!=os.getuid() or p.stat().st_mode&0o077:raise RuntimeError('Private hosted state required')
+    s=json.loads(p.read_text());hosted_context()
+    if s.get('runId')!=os.environ['GITHUB_RUN_ID'] or s.get('sha')!=os.environ['GITHUB_SHA'] or s.get('requestSha256')!=HOSTED_REQUEST:raise RuntimeError('Hosted run state drift')
+    return s
+
+def hosted_session_authority(unit):
+    hosted_context(unit=unit);s=hosted_state()
+    if s.get('smoke')!='PASS' or s.get('staffConsumed') is not False:raise RuntimeError('Passing smoke and unused transferred Staff session required')
+    return {'requestSha256':HOSTED_REQUEST,'maximumSeconds':900}
+
+def hosted_resource_gate(minimum_disk=4.5):
+    data={line.split(':')[0]:int(line.split()[1]) for line in Path('/proc/meminfo').read_text().splitlines() if len(line.split())>=2}
+    disk=shutil.disk_usage(ROOT).free;swap=data.get('SwapTotal',0)-data.get('SwapFree',0)
+    if os.getuid()==0 or (os.cpu_count() or 0)<3 or disk<int(minimum_disk*1024**3) or data.get('MemAvailable',0)<8*1024**2 or swap>64*1024:raise RuntimeError('Hosted CPU/disk/memory/swap admission failed; no unrelated cleanup permitted')
+    release=Path('/etc/os-release').read_text()
+    if 'ID=ubuntu' not in release or 'VERSION_ID="24.04"' not in release:raise RuntimeError('Approved Ubuntu24.04 runner required')
+    if utility.run(['docker','info','--format','{{.CgroupVersion}}'])!='2':raise RuntimeError('Hosted Docker cgroupv2 required')
+    return {'uid':os.getuid(),'cpus':os.cpu_count(),'diskFreeBytes':disk,'memAvailableKiB':data['MemAvailable'],'swapUsedKiB':swap,'cgroupVersion':2}
+
+def hosted_image_present(reference):return subprocess.run(['docker','image','inspect',reference],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,env=utility.local_docker_environment(),timeout=15).returncode==0
+
+def hosted_pull(reference,deadline):
+    if not hosted_image_present(reference):utility.run(['docker','pull','--quiet',reference],timeout=max(1,min(180,int(deadline-time.monotonic()))))
+    info=json.loads(utility.run(['docker','image','inspect',reference]))[0]
+    expected_digest=reference.rsplit('@',1)[1]
+    if not any(x.endswith('@'+expected_digest) for x in info.get('RepoDigests',[])):raise RuntimeError('Hosted pinned image digest absent')
+    if reference==HOSTED_IMAGE and info['Id']!='sha256:fee853fafa59550d162cef52bca02d907694b44ebf6ef9fb075bcc0c65d8dedb':raise RuntimeError('Hosted reference image config differs')
+    return info['Id']
+
+def hosted_packages():
+    import urllib.request,base64,io,tarfile
+    root=ROOT/'.cache/staff-hosted-tools/node_modules';root.mkdir(parents=True,exist_ok=True)
+    for name,(url,sri) in HOSTED_PACKAGES.items():
+        with urllib.request.urlopen(url,timeout=30) as response:
+            b=response.read(16*1024**2+1)
+        if len(b)>16*1024**2 or 'sha512-'+base64.b64encode(hashlib.sha512(b).digest()).decode()!=sri:raise RuntimeError('Pinned Playwright package integrity differs')
+        target=root/name;target.mkdir(exist_ok=True)
+        with tarfile.open(fileobj=io.BytesIO(b),mode='r:gz') as archive:
+            for entry in archive:
+                parts=Path(entry.name).parts
+                if not parts or parts[0]!='package' or '..' in parts or entry.issym() or entry.islnk():raise RuntimeError('Unsafe pinned package archive')
+                path=target.joinpath(*parts[1:])
+                if entry.isdir():path.mkdir(parents=True,exist_ok=True)
+                elif entry.isfile():
+                    path.parent.mkdir(parents=True,exist_ok=True)
+                    with archive.extractfile(entry) as src,path.open('wb') as out:shutil.copyfileobj(src,out)
+        if json.loads((target/'package.json').read_text())['version']!='1.62.1':raise RuntimeError('Pinned package version differs')
+    return root/'playwright'
+
+def hosted_nss(path,ca):
+    home=path/'browser-home'
+    if home.exists() or home.is_symlink():raise RuntimeError('Fresh private browser trust home required')
+    db=home/'.pki/nssdb';db.mkdir(parents=True,mode=0o700)
+    utility.run(['certutil','-N','--empty-password','-d','sql:'+str(db)])
+    utility.run(['certutil','-A','-d','sql:'+str(db),'-n','CineNest owned test CA','-t','C,,','-i',str(ca)])
+    for p in db.rglob('*'):
+        if p.is_file():p.chmod(0o600)
+    return home
+
+def hosted_browser_command(path,script,args,network,env,home):
+    if os.getuid()==0:raise RuntimeError('Non-root browser owner required')
+    if network not in ('none','host') or digest(ROOT/HOSTED_POLICY)!=HOSTED_POLICY_SHA:raise RuntimeError('Hosted browser placement/policy drift')
+    owner=json.loads((path/'ownership.json').read_text())['owner'] if (path/'ownership.json').is_file() else os.environ['GITHUB_RUN_ID']
+    name=path.name+'-browser';ref=path/'browser-container.json'
+    if ref.exists():raise RuntimeError('Browser launch already consumed')
+    utility.private_json(ref,{'name':name,'owner':owner})
+    module=Path(os.environ['PLAYWRIGHT_MODULE_PATH']).parent
+    command=['docker','run','--rm','--init','--pull=never','--name',name,'--label','cinenest.staff-browser-owner='+owner,'--network='+network,'--read-only','--user='+str(os.getuid())+':'+str(os.getgid()),'--cap-drop=ALL','--security-opt=no-new-privileges:true','--security-opt=apparmor=docker-default','--security-opt=seccomp='+str(ROOT/HOSTED_POLICY),'--cpus=1','--memory=2g','--memory-swap=2g','--pids-limit=256','--tmpfs','/tmp:rw,nosuid,nodev,size=512m','--tmpfs','/dev/shm:rw,nosuid,nodev,size=128m','--mount','type=bind,src='+str(home)+',dst=/home/pwuser','--mount','type=bind,src='+str(home)+',dst=/home/ubuntu','--mount','type=bind,src='+str(path)+',dst='+str(path),'--mount','type=bind,src='+str(ROOT/'frontend')+',dst=/work/frontend,readonly','--mount','type=bind,src='+str(module)+',dst='+str(module)+',readonly','--mount','type=bind,src='+shutil.which('node')+',dst=/opt/cinenest/node,readonly','--workdir=/work/frontend','--entrypoint=/opt/cinenest/node']
+    allowed=['CINENEST_CUSTOMER_CONTROL_KEY','CINENEST_CUSTOMER_CA','CINENEST_CUSTOMER_TLS_CERT','CINENEST_CUSTOMER_TLS_KEY','CINENEST_STAFF_BROWSER_CONFIG','CINENEST_STAFF_OIDC_RUN','PLAYWRIGHT_MODULE_PATH','NODE_EXTRA_CA_CERTS','CINENEST_STAFF_BROWSER_PLACEMENT']
+    for key in allowed:
+        if env.get(key):command+=['--env',key]
+    return command+[HOSTED_IMAGE,script,*args]
+
+def hosted_browser_security(info,network,uid=None,gid=None):
+    uid=os.getuid() if uid is None else uid;gid=os.getgid() if gid is None else gid;h=info['HostConfig'];options=h.get('SecurityOpt',[])
+    policies=[x.split('=',1)[1] for x in options if x.startswith('seccomp=')]
+    valid_policy=False
+    for policy in policies:
+        try:valid_policy=json.loads(policy)==json.loads((ROOT/HOSTED_POLICY).read_text())
+        except ValueError:pass
+    if (uid==0 or info['Config'].get('User')!=str(uid)+':'+str(gid) or info['Config'].get('Image')!=HOSTED_IMAGE
+        or h.get('Privileged') is not False or h.get('ReadonlyRootfs') is not True or h.get('NanoCpus')!=10**9
+        or h.get('Memory')!=2*1024**3 or h.get('MemorySwap')!=2*1024**3 or h.get('PidsLimit')!=256
+        or h.get('CapDrop')!=['ALL'] or h.get('CapAdd') or h.get('NetworkMode')!=network or h.get('IpcMode') not in ('private','')
+        or not any(x in options for x in ['no-new-privileges:true','no-new-privileges'])
+        or info.get('AppArmorProfile')!='docker-default' or not valid_policy):raise RuntimeError('Actual browser container security/resource drift')
+    return {'uid':uid,'cpus':1,'memoryBytes':h['Memory'],'pids':256,'rootReadonly':True,'allCapabilitiesDropped':True,'noNewPrivileges':True,'apparmor':'docker-default','exactSeccompPolicy':True,'network':network}
+
+def hosted_run_browser(command,env,path,timeout,log=None):
+    sink=log.open('w') if log is not None else None
+    try:
+        child=subprocess.Popen(command,env=env,stdout=sink,stderr=subprocess.STDOUT if sink else None)
+        stop=time.monotonic()+min(10,timeout);observed=False;name=json.loads((path/'browser-container.json').read_text())['name']
+        while time.monotonic()<stop and child.poll() is None:
+            check=subprocess.run(['docker','container','inspect',name],capture_output=True,text=True,timeout=3,env=utility.local_docker_environment())
+            if check.returncode==0:
+                info=json.loads(check.stdout)[0];security=hosted_browser_security(info,'none' if '--network=none' in command else 'host');utility.private_json(path/'browser-security.json',security);observed=True;break
+            time.sleep(.1)
+        if not observed:raise RuntimeError('Actual browser container security not observed')
+        return child.wait(timeout=max(1,timeout))
+    finally:
+        if 'child' in locals() and child.poll() is None:child.terminate();child.wait(timeout=5)
+        if sink:sink.close()
+
+def hosted_browser_cleanup(path):
+    ref=path/'browser-container.json'
+    if ref.is_file():
+        a=json.loads(ref.read_text());r=subprocess.run(['docker','container','inspect',a['name']],capture_output=True,text=True,env=utility.local_docker_environment(),timeout=15)
+        if r.returncode==0:
+            j=json.loads(r.stdout)[0]
+            if j['Name']!='/'+a['name'] or j['Config']['Labels'].get('cinenest.staff-browser-owner')!=a['owner']:raise RuntimeError('Unrelated browser cleanup refused')
+            utility.run(['docker','rm','-f',j['Id']],timeout=20)
+        elif 'No such' not in r.stderr:raise RuntimeError('Browser absence unverified')
+        ref.unlink()
+    home=path/'browser-home'
+    if home.is_symlink():raise RuntimeError('Unsafe private browser trust path')
+    if home.exists():shutil.rmtree(home)
+
+HOSTED_SMOKE_JS=r'''
+import assert from 'node:assert/strict';import{readFile,readdir,writeFile}from'node:fs/promises';import{execFileSync}from'node:child_process';import https from'node:https';import{once}from'node:events';import{pathToFileURL}from'node:url';
+const cfg=JSON.parse(await readFile(process.argv[2],'utf8'));const binary='/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell';const groups=[];let browser;const servers=[];let stage='identity';
+function status(s){return Object.fromEntries(s.split('\n').filter(x=>x.includes(':')).map(x=>[x.slice(0,x.indexOf(':')),x.slice(x.indexOf(':')+1).trim()]));}
+async function renderers(){const out=[];for(const p of await readdir('/proc')){if(!/^\d+$/.test(p))continue;try{const c=await readFile('/proc/'+p+'/cmdline','utf8');if(c.includes('--type=renderer'))out.push(status(await readFile('/proc/'+p+'/status','utf8')));}catch{}}return out;}
+async function server(cert,key){const s=https.createServer({cert:await readFile(cert),key:await readFile(key)},(_q,r)=>{r.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'});r.end('<title>Owned browser smoke</title><p>OWNED_LOCAL_ONLY</p>');}).listen(0,'127.0.0.1');await once(s,'listening');servers.push(s);return s.address().port;}
+try{assert.equal(process.getuid(),cfg.uid);assert.ok(cfg.uid>0);assert.ok(['/home/pwuser','/home/ubuntu'].includes(process.env.HOME));assert.equal(process.version,'v24.22.0');assert.match(execFileSync(binary,['--version'],{encoding:'utf8'}),/151\.0\.7922\.34/);const{chromium}=await import(pathToFileURL(cfg.playwrightModule+'/index.mjs').href);const parent=status(await readFile('/proc/self/status','utf8'));stage='sandbox-launch';browser=await chromium.launch({executablePath:binary,headless:true,chromiumSandbox:true,args:['--disable-dev-shm-usage','--renderer-process-limit=2']});groups.push({id:'non-root-sandboxed-launch',status:'PASS'});const c=await browser.newContext({ignoreHTTPSErrors:false}),p=await c.newPage();const good=await server(cfg.validCert,cfg.validKey),bad=await server(cfg.untrustedCert,cfg.untrustedKey);stage='trusted-ca-navigation';assert.equal((await p.goto('https://localhost:'+good)).status(),200);await p.getByText('OWNED_LOCAL_ONLY',{exact:true}).waitFor();groups.push({id:'trusted-ca-navigation',status:'PASS'});stage='renderer-sandbox-proof';const rs=await renderers();assert.ok(rs.length>0);const depth=x=>(x.NSpid??'').split(/\s+/).filter(Boolean).length;assert.ok(rs.every(x=>x.Seccomp==='2'&&x.NoNewPrivs==='1'&&/^0+$/.test(x.CapEff)&&Number(x.Seccomp_filters)>Number(parent.Seccomp_filters)&&depth(x)>depth(parent)));groups.push({id:'renderer-pid-and-seccomp-sandbox',status:'PASS'});async function denied(url,code){let rejected=false;try{await p.goto(url);}catch(e){rejected=String(e.message).includes(code);}assert.equal(rejected,true);}stage='invalid-hostname';await denied('https://127.0.0.1:'+good,'ERR_CERT_COMMON_NAME_INVALID');groups.push({id:'invalid-hostname-rejected',status:'PASS'});stage='invalid-chain';await denied('https://localhost:'+bad,'ERR_CERT_AUTHORITY_INVALID');groups.push({id:'untrusted-chain-rejected',status:'PASS'});await c.close();await browser.close();browser=null;stage='browser-cleanup';assert.equal((await renderers()).length,0);groups.push({id:'browser-process-cleanup',status:'PASS'});await writeFile(cfg.result,JSON.stringify({status:'PASS',groups,uid:cfg.uid,chromium:'151.0.7922.34',node:process.version,certificateBypass:false,sandboxDisabled:false},null,2),{mode:0o600});
+}catch(e){let code='UNCLASSIFIED';for(const x of ['ERR_CERT_AUTHORITY_INVALID','ERR_CERT_COMMON_NAME_INVALID','No usable sandbox','zygote_host_impl_linux.cc','libsoftokn3.so'])if(String(e.message).includes(x))code=x;await writeFile(cfg.result,JSON.stringify({status:'FAIL',stage,code,kind:e.name==='AssertionError'?'AssertionError':'BROWSER_SMOKE_FAILED',groups},null,2),{mode:0o600});process.exitCode=1;}finally{if(browser)await browser.close();for(const s of servers){s.closeAllConnections();await new Promise(r=>s.close(r));}}
+'''
+
+def hosted_source():
+    import urllib.request
+    hosted_context()
+    if HOSTED_STATE.exists():raise RuntimeError('Hosted run source already admitted')
+    token=os.environ.get('GH_TOKEN','')
+    if not token:raise RuntimeError('Read-only hosted run guard credential missing')
+    request=__import__('urllib.request',fromlist=['Request']).Request('https://api.github.com/repos/Hasitha3513/Theater-Project/actions/runs?event=workflow_dispatch&head_sha='+os.environ['GITHUB_SHA']+'&per_page=100',headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'})
+    with urllib.request.urlopen(request,timeout=20) as response:prior=json.load(response)
+    if any(str(x['id'])!=os.environ['GITHUB_RUN_ID'] for x in prior.get('workflow_runs',[])):raise RuntimeError('Prior dispatch for this exact source exists; no automatic retry')
+    hosted_save({'requestSha256':HOSTED_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':time.time(),'smoke':'NOT_RUN','smokeConsumed':False,'staffConsumed':False,'initialImages':{n:hosted_image_present(n) for n in [HOSTED_IMAGE,utility.IMAGE]}})
+    print('PASS exact hosted source/run admission; sandbox/capacity NOT_RUN')
+
+def hosted_smoke_inside():
+    import tempfile,secrets,signal
+    def terminate(_signum,_frame):raise RuntimeError('Hosted smoke active deadline; cleanup reserve required')
+    signal.signal(signal.SIGTERM,terminate)
+    s=hosted_state()
+    if s['smokeConsumed']:raise RuntimeError('Hosted smoke already consumed')
+    s['smokeConsumed']=True;s['smoke']='IN_PROGRESS';path=Path(tempfile.mkdtemp(prefix='cinenest-staff-smoke-',dir='/tmp'));path.chmod(0o700);s['smokeEvidence']=str(path);s['smokeStartedEpoch']=time.time();hosted_save(s)
+    deadline=time.monotonic()+480;before=utility.inventory();utility.private_json(path/'inventory-before.json',before);result={'status':'ERROR','stage':'preflight'}
+    try:
+        gate=hosted_resource_gate();image=hosted_pull(HOSTED_IMAGE,deadline)
+        if not shutil.which('certutil'):
+            utility.run(['sudo','-n','apt-get','update','-qq'],timeout=min(60,int(deadline-time.monotonic())))
+            utility.run(['sudo','-n','apt-get','install','-y','--no-install-recommends','libnss3-tools'],timeout=min(90,int(deadline-time.monotonic())))
+        gate['nssPackageVersions']=utility.run(['dpkg-query','-W','-f=${Package} ${Version}\n','libnss3-tools','libnss3','libnspr4'])
+        module=hosted_packages();os.environ['PLAYWRIGHT_MODULE_PATH']=str(module)
+        if utility.run(['node','--version'])!='v24.22.0' or utility.run(['npm','--version'])!='11.19.1':raise RuntimeError('Hosted Node/npm pin differs')
+        env=runtime_environment();env['CINENEST_CUSTOMER_TLS_PASSWORD']=__import__('secrets').token_hex(24);tls=certificates(path,env)
+        # A CA-signed localhost-only leaf permits an actual wrong-hostname negative.
+        (tls/'smoke-ext').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n')
+        utility.run(['openssl','x509','-req','-days','1','-sha256','-in',str(tls/'server.csr'),'-CA',str(tls/'ca.crt'),'-CAkey',str(tls/'ca.key'),'-CAcreateserial','-extfile',str(tls/'smoke-ext'),'-out',str(tls/'smoke.crt')])
+        utility.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost','-keyout',str(tls/'untrusted.key'),'-out',str(tls/'untrusted.crt')])
+        for p in tls.iterdir():p.chmod(0o600)
+        home=hosted_nss(path,tls/'ca.crt');script=path/'smoke.mjs';script.write_text(HOSTED_SMOKE_JS);script.chmod(0o600)
+        config=path/'smoke-config.json';utility.private_json(config,{'uid':os.getuid(),'playwrightModule':str(module),'validCert':str(tls/'smoke.crt'),'validKey':str(tls/'server.key'),'untrustedCert':str(tls/'untrusted.crt'),'untrustedKey':str(tls/'untrusted.key'),'result':str(path/'browser-smoke.json')})
+        command=hosted_browser_command(path,str(script),[str(config)],'none',env,home)
+        code=hosted_run_browser(command,env,path,max(1,int(deadline-time.monotonic())),path/'smoke-private.log')
+        if (path/'browser-smoke.json').exists():result=json.loads((path/'browser-smoke.json').read_text())
+        if code or result.get('status')!='PASS':raise RuntimeError('Hosted sandbox/CA smoke failed; stop before Java/PostgreSQL')
+        result.update(resources=gate,imageId=image,containerSecurity=json.loads((path/'browser-security.json').read_text()))
+    finally:
+        hosted_browser_cleanup(path)
+        for p in (path/'tls').glob('*'):
+            if p.suffix in ('.key','.p12','.csr'):p.unlink()
+        after=utility.inventory();result['cleanup']='PASS' if before==after else'FAIL';result['secondsIncludingCleanup']=round(time.time()-s['smokeStartedEpoch'],3);(path/'smoke-result.json').write_text(json.dumps(result,indent=2)+'\n')
+        s=hosted_state();s['smoke']='PASS' if result.get('status')=='PASS' and result['cleanup']=='PASS' else'FAIL';s['smokeResult']=result;s['playwrightModule']=str(ROOT/'.cache/staff-hosted-tools/node_modules/playwright');hosted_save(s)
+    if s['smoke']!='PASS':raise RuntimeError('Hosted browser smoke incomplete')
+
+def hosted_transient(mode,active,stop=120):
+    args=['sudo','-n','systemd-run','--wait','--pipe','--collect','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--property=SupplementaryGroups=docker','--unit=cinenest-staff-hosted-'+os.environ['GITHUB_RUN_ID']+'-'+mode,'--working-directory='+str(ROOT),'--property=CPUQuota=50%','--property=MemoryMax=1G','--property=MemorySwapMax=0','--property=TasksMax=256','--property=RuntimeMaxSec='+str(active),'--property=TimeoutStopSec='+str(stop),'--property=KillMode=mixed']
+    args.insert(2,'--preserve-env='+','.join(k for k in HOSTED_PUBLIC_ENV+['PATH','JAVA_HOME','HOME','PLAYWRIGHT_MODULE_PATH','DOCKER_HOST'] if os.environ.get(k)))
+    args+=unit_environment({k:os.environ[k] for k in HOSTED_PUBLIC_ENV+['PATH','JAVA_HOME','HOME','PLAYWRIGHT_MODULE_PATH','DOCKER_HOST'] if os.environ.get(k)})
+    args+=[sys.executable,str(Path(__file__).resolve()),'--hosted-inside-'+mode]
+    r=subprocess.run(args,timeout=active+stop)
+    if r.returncode:raise RuntimeError('Bounded hosted '+mode+' failed; no automatic rerun')
+
+def hosted_toolchain():
+    s=hosted_state()
+    if s.get('smoke')!='PASS':raise RuntimeError('Browser smoke must pass before toolchain/integration')
+    java=Path(os.environ.get('JAVA_HOME',''))/'bin/java';version=subprocess.run([str(java),'-version'],capture_output=True,text=True,check=True).stderr
+    if '25.0.4.1' not in version or utility.run(['node','--version'])!='v24.22.0' or utility.run(['npm','--version'])!='11.19.1':raise RuntimeError('Hosted approved Java/Node/npm required')
+    if json.loads((Path(os.environ['PLAYWRIGHT_MODULE_PATH'])/'package.json').read_text())['version']!='1.62.1':raise RuntimeError('Hosted Playwright pin differs')
+    if not hosted_image_present(utility.IMAGE) or not hosted_image_present(HOSTED_IMAGE):raise RuntimeError('Hosted qualified images absent')
+    return {'java':'25.0.4.1','javaBinarySha256':digest(java),'node':'24.22.0','npm':'11.19.1','playwright':'1.62.1','chromium':'151.0.7922.34','maven':'3.9.16','image':utility.IMAGE,'browserImage':HOSTED_IMAGE}
+
+def hosted_runtime_browser(path,env):
+    s=hosted_state()
+    if s.get('smoke')!='PASS':raise RuntimeError('Qualified browser smoke missing')
+    home=hosted_nss(path,path/'tls/ca.crt');wrapper=path/'node-browser-container.py'
+    # Java invokes this one exact browser script. The real Node remains inside the approved container.
+    wrapper.write_text('#!'+sys.executable+'\nimport os,runpy,sys\nif sys.argv[1:]!=["tests/staff-oidc-e2e.mjs"]:raise SystemExit("Exact staff browser command required")\nm=runpy.run_path('+repr(str(Path(__file__).resolve()))+',run_name="staff_browser_helper")\nraise SystemExit(m["hosted_browser_child"]())\n');wrapper.chmod(0o700);env['CINENEST_NODE']=str(wrapper);env['CINENEST_STAFF_BROWSER_PLACEMENT']='SANDBOXED_CONTAINER'
+
+def hosted_browser_child():
+    path=utility.owned_path(os.environ['CINENEST_STAFF_OIDC_RUN']);hosted_state();env=dict(os.environ);home=path/'browser-home'
+    command=hosted_browser_command(path,'tests/staff-oidc-e2e.mjs',[],'host',env,home)
+    return hosted_run_browser(command,env,path,240)
+
+def hosted_cleanup():
+    if not HOSTED_STATE.exists():return
+    s=hosted_state();errors=[]
+    for key in ['evidence','smokeEvidence']:
+        if not s.get(key):continue
+        path=Path(s[key])
+        try:
+            if path.parent!=Path('/tmp') or path.is_symlink() or path.stat().st_uid!=os.getuid() or not path.name.startswith(('cinenest-customer-credential-','cinenest-staff-smoke-')):raise RuntimeError('Unsafe hosted cleanup path')
+            if key=='evidence':
+                subprocess.run(['sudo','-n','systemctl','stop',path.name+'-execute.service',path.name+'-prepare.service'],capture_output=True,timeout=30)
+                cleanup(path)
+            else:hosted_browser_cleanup(path)
+            for p in (path/'tls').glob('*'):
+                if p.suffix in ('.key','.p12','.csr'):p.unlink(missing_ok=True)
+        except Exception as e:errors.append(type(e).__name__)
+    for image,existed in s.get('initialImages',{}).items():
+        if not existed and hosted_image_present(image):
+            try:utility.run(['docker','image','rm',image.rsplit('@',1)[0].rsplit(':',1)[0]+'@'+image.rsplit('@',1)[1]],timeout=45)
+            except Exception as e:errors.append(type(e).__name__)
+    s['cleanup']='FAIL' if errors else'PASS';s['cleanupErrors']=errors;hosted_save(s)
+    summary={'sourceSha':s['sha'],'runId':s['runId'],'smoke':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':'PASS' if s.get('staffResult')=='PASS'else'FAIL'if s.get('staffConsumed')else'NOT_RUN','cleanup':s['cleanup'],'privateLogsUploaded':False,'production':'NONE_NO_GO'}
+    print(json.dumps(summary))
+    target=os.environ.get('GITHUB_STEP_SUMMARY')
+    if target:
+        with open(target,'a') as f:f.write('## Staff OIDC qualification\n\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')
+    if errors:raise RuntimeError('Hosted cleanup incomplete')
+
+def hosted_main(argument):
+    hosted_context()
+    if argument=='--hosted-source':hosted_source();return 0
+    if argument=='--hosted-inside-smoke':hosted_smoke_inside();return 0
+    if argument=='--hosted-smoke':hosted_transient('smoke',480);return 0
+    if argument=='--hosted-cleanup':hosted_cleanup();return 0
+    s=hosted_state()
+    if s.get('smoke')!='PASS':raise RuntimeError('Hosted smoke gate failed; no integration allowed')
+    os.environ['PLAYWRIGHT_MODULE_PATH']=s['playwrightModule'];os.environ['DOCKER_HOST']='unix:///var/run/docker.sock'
+    if argument=='--hosted-prepare':
+        hosted_resource_gate(1);hosted_pull(utility.IMAGE,time.monotonic()+180)
+        subprocess.run(['npm','ci','--ignore-scripts'],cwd=ROOT/'frontend',check=True,timeout=180)
+        path=utility.new_evidence();s['evidence']=str(path);hosted_save(s)
+        utility.supervise('prepare',path,None);return 0
+    if argument=='--hosted-execute':
+        if s.get('staffConsumed') or time.time()-s['createdAtEpoch']>40*60:raise RuntimeError('Unused session and enough hosted job time required')
+        hosted_resource_gate(1);path=utility.owned_path(s['evidence']);u=source_admission();sql=u['sqlAdmission'];receipt=path/'sql-approved.json'
+        utility.private_json(receipt,{'status':'APPROVED','source':sql['source'],'requestSha256':sql['requestSha256'],'inputs':sql['inputs'],'migrations':u['preservation']['migrations'],'scope':'DISPOSABLE_LOCAL_ONLY','cloudExecution':False})
+        utility.MAX_SECONDS=900;utility.ACTIVE_SECONDS=660
+        utility.supervise('execute',path,str(receipt));s=hosted_state();s['staffResult']='PASS';s['runtimeSourceSha256']=source_pin();hosted_save(s);return 0
+    raise RuntimeError('Unknown hosted mode')
+
+
+utility.certificates=certificates
+utility.__file__=str(Path(__file__).resolve());utility.MAX_SECONDS=1800;utility.ACTIVE_SECONDS=1560;utility.AUTHORIZATION_SHA=REQUEST;utility.PG_TESTS='StaffOidcJourneyIT';utility.BROWSER_GROUPS=GROUPS
+utility.source_admission=source_admission;utility.source_pin=source_pin;utility.sql_admission=sql_admission;utility.consumption_path=consumption_path;utility.consume_session=consume_session;utility.stage=stage;utility.prepare=prepare;utility.cleanup=cleanup;utility.supervise=supervise;utility.runtime_environment=runtime_environment
+
+def main(argv=None):
+    arguments=list(sys.argv[1:] if argv is None else argv)
+    if hosted_mode() and arguments==['--hosted-execute']:utility.MAX_SECONDS=900;utility.ACTIVE_SECONDS=660
+    if '--execute' in arguments or ('--inside' in arguments and 'execute' in arguments):
+        approved=session_authority();utility.MAX_SECONDS=approved['maximumSeconds'];utility.ACTIVE_SECONDS=utility.MAX_SECONDS-240
+    if hosted_mode():utility.toolchain=hosted_toolchain
+    if arguments and arguments[0].startswith('--hosted-'):
+        if len(arguments)!=1:raise RuntimeError('Exact hosted mode required')
+        return hosted_main(arguments[0])
+    return utility.main(arguments)
+if __name__=='__main__':raise SystemExit(main())

@@ -1,3 +1,5 @@
+import { staffTransport } from "./staff-oidc-backend";
+
 // Transport adapter for three existing CN-AUTH-001 routes; no policy or second session store.
 const routes = new Set([
 	"/api/accounts/me",
@@ -17,6 +19,13 @@ export async function forwardSession(
 	const origin = process.env.CINENEST_AUTH_ORIGIN;
 	if (!origin) return unavailable();
 	try {
+		if (process.env.CINENEST_FRONTEND_REALM === "staff")
+			staffTransport(request);
+		else if (
+			process.env.CINENEST_FRONTEND_REALM &&
+			process.env.CINENEST_FRONTEND_REALM !== "customer"
+		)
+			return unavailable();
 		const target = new URL(origin);
 		if (
 			target.username ||
@@ -34,7 +43,11 @@ export async function forwardSession(
 		const logout = path === "/api/session/logout";
 		if (request.method !== (logout ? "POST" : "GET"))
 			return new Response(null, { status: 405 });
-		if (logout && request.headers.get("origin") !== `${new URL(request.url).protocol}//${request.headers.get("host") ?? new URL(request.url).host}`)
+		if (
+			logout &&
+			request.headers.get("origin") !==
+				`${new URL(request.url).protocol}//${request.headers.get("host") ?? new URL(request.url).host}`
+		)
 			return new Response(null, { status: 403 });
 		const headers = new Headers({ Accept: "application/json" });
 		const cookie = request.headers

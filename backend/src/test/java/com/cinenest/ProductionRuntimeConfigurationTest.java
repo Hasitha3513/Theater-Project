@@ -28,11 +28,11 @@ class ProductionRuntimeConfigurationTest {
     void denied(MockEnvironment e){assertThatThrownBy(()->ProductionRuntimeConfiguration.validate(e)).isInstanceOf(IllegalStateException.class).hasMessage(ProductionRuntimeConfiguration.DENIED).hasNoCause();}
     @Test void validCustomerAndSeparateStaffConfiguration()throws Exception{
         assertThatCode(()->ProductionRuntimeConfiguration.validate(valid())).doesNotThrowAnyException();
-        var e=valid().withProperty("CINENEST_PRODUCTION_REALM","staff").withProperty("cinenest.identity.customer.enabled","false").withProperty("cinenest.identity.operational-enabled","true");
+        var e=valid().withProperty("CINENEST_PRODUCTION_REALM","staff").withProperty("cinenest.identity.customer.enabled","false").withProperty("cinenest.identity.operational-enabled","true").withProperty("cinenest.identity.staff-oidc.enabled","true");
         assertThatCode(()->ProductionRuntimeConfiguration.validate(e)).doesNotThrowAnyException();
     }
     @Test void idleStaffModeRequiresExplicitlyDisabledBackgroundWorkers()throws Exception{
-        var e=valid().withProperty("CINENEST_PRODUCTION_REALM","staff").withProperty("cinenest.identity.customer.enabled","false").withProperty("cinenest.identity.operational-enabled","true").withProperty("CINENEST_WORKER_MODEL","NO_BACKGROUND_WORKERS");
+        var e=valid().withProperty("CINENEST_PRODUCTION_REALM","staff").withProperty("cinenest.identity.customer.enabled","false").withProperty("cinenest.identity.operational-enabled","true").withProperty("cinenest.identity.staff-oidc.enabled","true").withProperty("CINENEST_WORKER_MODEL","NO_BACKGROUND_WORKERS");
         denied(e);
         for(String key:List.of("cinenest.pricing.publication-worker.enabled","cinenest.booking.worker.enabled","cinenest.booking.extension-reservations.worker-enabled","cinenest.verification.worker-enabled","cinenest.identity.customer.delivery-worker.enabled"))e.setProperty(key,"false");
         assertThatCode(()->ProductionRuntimeConfiguration.validate(e)).doesNotThrowAnyException();
@@ -45,6 +45,7 @@ class ProductionRuntimeConfigurationTest {
         for(String ref:List.of("latest","projects/123/secrets/a/versions/latest","../secret","projects/123/secrets/a/versions/0"))denied(valid().withProperty("CINENEST_DB_CA_REF",ref));
     }
     @Test void preservesRealmIsolation()throws Exception{
+        denied(valid().withProperty("cinenest.identity.staff-oidc.enabled","true"));
         denied(valid().withProperty("cinenest.identity.operational-enabled","true"));
         denied(valid().withProperty("CINENEST_PRODUCTION_REALM","combined"));
         denied(valid().withProperty("cinenest.identity.customer.enabled","false"));

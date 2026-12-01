@@ -31,3 +31,43 @@ test("packaged session adapter forwards only existing routes/cookie and preserve
   assert.equal((await fetch(`${base}/api/bookings`)).status,401);
  }finally{const stopped=once(child,"exit");child.kill("SIGTERM");await stopped;await new Promise(r=>backend.close(r));}
 });
+
+test("native staff OIDC transport contracts", { timeout: 30000 }, async () => {
+	const child = spawn(
+		process.execPath,
+		[
+			"--import",
+			"./tests/tsx-loader.mjs",
+			"--test",
+			"tests/staff-oidc.test.mjs",
+		],
+		{ stdio: "pipe", env: process.env },
+	);
+	let output = "";
+	child.stdout.on("data", (b) => (output += b));
+	child.stderr.on("data", (b) => (output += b));
+	const [code] = await once(child, "exit");
+	assert.equal(code, 0, output);
+});
+
+test("native staff routes preserve the pinned public host behind Next internal URLs (mock transport only)", {timeout:30000}, async()=>{
+ const send=async(path,headers)=>{const {request}=await import("node:http");return new Promise((resolve,reject)=>{const req=request(base+path,{headers},res=>{res.resume();res.on("end",()=>resolve({status:res.statusCode,headers:new Headers(res.headers)}));});req.on("error",reject);req.end();});};
+ const upstream=createServer((req,res)=>{
+  if(req.url==='/oauth2/authorization/cinenest'){
+   const target=new URL(`http://127.0.0.1:${upstream.address().port}/authorize`);
+   for(const[k,v]of Object.entries({redirect_uri:'https://localhost:44439/login/oauth2/code/cinenest',state:'unit-state',nonce:'unit-nonce',code_challenge:'unit-pkce',code_challenge_method:'S256',client_id:'unit-client',response_type:'code'}))target.searchParams.set(k,v);
+   res.writeHead(302,{Location:target.href,'Set-Cookie':'CINENEST_SESSION=unit; Path=/; Secure; HttpOnly; SameSite=Lax'});res.end();return;
+  }
+  if(req.url?.startsWith('/login/oauth2/code/cinenest?')){res.writeHead(204);res.end();return;}
+  res.writeHead(404);res.end();
+ }).listen(0,'127.0.0.1');await once(upstream,'listening');
+ const reserve=createServer().listen(0,'127.0.0.1');await once(reserve,'listening');const port=reserve.address().port;await new Promise(r=>reserve.close(r));const base=`http://127.0.0.1:${port}`;
+ const child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{stdio:'ignore',env:{...process.env,CINENEST_FRONTEND_REALM:'staff',CINENEST_STAFF_OIDC_ENABLED:'true',CINENEST_STAFF_OIDC_MODE:'CONTRACT_TEST',CINENEST_STAFF_OIDC_APPROVAL_REF:'SYNTHETIC_UNIT_ONLY',CINENEST_PUBLIC_ORIGIN:'https://localhost:44439',CINENEST_AUTH_ORIGIN:`http://127.0.0.1:${upstream.address().port}`,CINENEST_STAFF_AUTHORIZATION_URI:`http://127.0.0.1:${upstream.address().port}/authorize`}});
+ try{
+  let ready=false;for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('Next unit server exited');try{if((await fetch(base+'/healthz')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready);
+  const headers={Host:'localhost:44439','X-Forwarded-Proto':'https'};
+  const started=await send('/oauth2/authorization/cinenest',headers);assert.equal(started.status,303);assert.equal(new URL(started.headers.get('location')).searchParams.get('redirect_uri'),'https://localhost:44439/login/oauth2/code/cinenest');
+  const callback=await send('/login/oauth2/code/cinenest?code=unit&state=unit',headers);assert.equal(callback.status,303);assert.equal(callback.headers.get('location'),'/admin');
+  const spoofed=await send('/oauth2/authorization/cinenest',{Host:'evil.invalid','X-Forwarded-Host':'localhost:44439','X-Forwarded-Proto':'https'});assert.equal(spoofed.status,503);
+ }finally{if(child.exitCode===null){const stopped=once(child,'exit');child.kill('SIGTERM');await stopped;}await new Promise(r=>upstream.close(r));}
+});

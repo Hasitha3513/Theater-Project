@@ -69,10 +69,11 @@ class IdentitySecurity {
             @Value("${cinenest.identity.token-uri}") String token,
             @Value("${cinenest.identity.jwk-set-uri}") String jwks,
             @Value("${cinenest.identity.client-id}") String client,
-            @Value("${cinenest.identity.client-secret}") String secret) {
+            @Value("${cinenest.identity.client-secret}") String secret,
+            org.springframework.core.env.Environment environment) {
         return new InMemoryClientRegistrationRepository(ClientRegistration.withRegistrationId("cinenest")
             .clientId(client).clientSecret(secret).authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-            .redirectUri("{baseUrl}/login/oauth2/code/{registrationId}").scope("openid")
+            .redirectUri(StaffOidcContract.enabled(environment)?StaffOidcContract.redirect(environment):"{baseUrl}/login/oauth2/code/{registrationId}").scope("openid")
             .authorizationUri(authorization).tokenUri(token).jwkSetUri(jwks).issuerUri(issuer)
             .userNameAttributeName("sub").clientName("Associated test identities only").build());
     }
@@ -81,6 +82,8 @@ class IdentitySecurity {
     SecurityFilterChain identityBoundary(HttpSecurity http, IdentityStore store, org.springframework.core.env.Environment env, org.springframework.beans.factory.ObjectProvider<FacebookLoginContract.Provider> facebookProviders, org.springframework.beans.factory.ObjectProvider<org.springframework.security.oauth2.client.web.AuthorizationRequestRepository<org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest>> transactions) throws Exception {
         boolean manual=env.getProperty("cinenest.identity.manual.enabled",Boolean.class,false);
         boolean customer=env.getProperty("cinenest.identity.customer.enabled",Boolean.class,false);
+        boolean staffOidc=StaffOidcContract.enabled(env);
+        if(staffOidc)StaffOidcContract.redirect(env);
         if(customer && (manual || env.acceptsProfiles(org.springframework.core.env.Profiles.of("local-synthetic", "synthetic-quotation"))
                 || env.getProperty("cinenest.identity.operational-enabled",Boolean.class,false)
                 || env.getProperty("cinenest.identity.google.enabled",Boolean.class,false)
@@ -194,31 +197,40 @@ class IdentitySecurity {
             .sessionManagement(sessions -> sessions.sessionFixation(fixation -> fixation.changeSessionId()));
         if(!customer && (!manual || google || facebook)) http.oauth2Login(login -> login.loginPage(google?"/oauth2/authorization/google":facebook?"/oauth2/authorization/facebook":"/oauth2/authorization/cinenest")
                 .authorizedClientRepository(discardProviderTokens())
-                .authorizationEndpoint(endpoint -> {if(facebook)endpoint.authorizationRequestRepository(transactions.getObject());})
+                .authorizationEndpoint(endpoint -> {
+                    if(facebook)endpoint.authorizationRequestRepository(transactions.getObject());
+                    if(staffOidc){
+                        var clients=http.getSharedObject(org.springframework.context.ApplicationContext.class).getBean(ClientRegistrationRepository.class);
+                        var resolver=new org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver(clients,"/oauth2/authorization");
+                        resolver.setAuthorizationRequestCustomizer(org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers.withPkce());
+                        endpoint.authorizationRequestResolver(resolver);
+                    }
+                })
                 .tokenEndpoint(token -> {if(google || facebook)token.accessTokenResponseClient(request -> request.getClientRegistration().getRegistrationId().equals("facebook") && facebook ? facebookProvider.exchange(request) : GoogleOidcContract.tokenClient().getTokenResponse(request));})
                 .userInfoEndpoint(info -> info.userService(request -> {if(!facebook)throw new OAuth2AuthenticationException(new OAuth2Error("access_denied"));return facebookProvider.authenticate(request,store);}).oidcUserService(request -> {
                     var user = oidc.loadUser(request);
-                    if (store.associatedEligibleAccount(user.getIssuer().toString(), user.getSubject()).isEmpty()
-                        && (!"cinenest".equals(request.getClientRegistration().getRegistrationId())
-                            || store.operationalAssociation(user.getIssuer().toString(), user.getSubject()).isEmpty()))
+                    var operationalIdentity=store.operationalAssociation(user.getIssuer().toString(),user.getSubject());
+                    if ((staffOidc && operationalIdentity.filter(c->"STAFF".equals(c.accountClass())).isEmpty())
+                        || (!staffOidc && store.associatedEligibleAccount(user.getIssuer().toString(), user.getSubject()).isEmpty()
+                        && (!"cinenest".equals(request.getClientRegistration().getRegistrationId()) || operationalIdentity.isEmpty())))
                         throw new OAuth2AuthenticationException(new OAuth2Error("access_denied"));
                     return user;
                 }))
                 .failureHandler((request, response, failure) -> {
-                    if(google || facebook){SecurityContextHolder.clearContext();var session=request.getSession(false);if(session!=null)session.invalidate();}else clear(request);
+                    if(google || facebook || staffOidc){SecurityContextHolder.clearContext();var session=request.getSession(false);if(session!=null)session.invalidate();}else clear(request);
                     store.audit(null, null, "AUTHENTICATION", false);
                     response.setStatus(403);
                 })
                 .successHandler((request, response, authentication) -> {
                     java.util.Optional<UUID> associated=java.util.Optional.empty();
-                    if(authentication.getPrincipal() instanceof OidcUser external) associated=store.associatedEligibleAccount(external.getIssuer().toString(),external.getSubject());
+                    if(!staffOidc && authentication.getPrincipal() instanceof OidcUser external) associated=store.associatedEligibleAccount(external.getIssuer().toString(),external.getSubject());
                     else if(facebook && authentication instanceof org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken oauth && oauth.getAuthorizedClientRegistrationId().equals("facebook")) {
                         try {UUID account=UUID.fromString(authentication.getName());if(store.eligible(account))associated=java.util.Optional.of(account);}catch(IllegalArgumentException rejected){/* fail closed */}
                     }
                     var operational = associated.isEmpty() && authentication.getPrincipal() instanceof OidcUser user
                         && authentication instanceof org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken oauth
                         && "cinenest".equals(oauth.getAuthorizedClientRegistrationId())
-                        ? store.operationalAssociation(user.getIssuer().toString(), user.getSubject())
+                        ? store.operationalAssociation(user.getIssuer().toString(), user.getSubject()).filter(c->!staffOidc || "STAFF".equals(c.accountClass()))
                         : java.util.Optional.<IdentityStore.OperationalCredential>empty();
                     if (associated.isEmpty() && operational.isEmpty()) {
                         clear(request);

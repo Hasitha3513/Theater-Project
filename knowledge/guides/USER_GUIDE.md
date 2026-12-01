@@ -707,3 +707,5 @@ The candidate workflow above has now passed all16local real-backend browser grou
 
 
 Release readiness: the existing customer and staff journeys remain separately authenticated. A deployment configuration or healthy server does not mean production booking is open. Real verification/recovery mail requires the approved sender/provider and privacy policy;real bank confirmation requires trusted credited-funds evidence and independent Finance authority. Staff admission/cleaning review still requires actual appointments and physical readiness findings. No new live operating procedure is activated by productionDeploymentSuccessor.
+
+Staff sign-in is available at `/admin/login` only when the staff realm is explicitly configured. Continue to the approved staff provider, return to the fixed admin site, and use Check session/current-session logout. Unconfigured access remains unavailable; sign-in never grants venue or Finance permissions. Real provider onboarding and staff appointment require separate approval. Qualification is not production activation.

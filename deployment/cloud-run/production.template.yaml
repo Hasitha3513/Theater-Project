@@ -34,6 +34,8 @@ spec:
           env:
             - name: HOSTNAME
               value: 0.0.0.0
+            - name: CINENEST_FRONTEND_REALM
+              value: customer
             - name: CINENEST_AUTH_ORIGIN
               value: http://127.0.0.1:8081
           startupProbe:
@@ -64,7 +66,7 @@ spec:
             - name: CINENEST_DB_URL
               value: "jdbc:postgresql://__APPROVED_METADATA_DB_HOST__:5432/__APPROVED_DATABASE__?sslmode=verify-full&sslrootcert=/run/secrets/db-ca.pem"
             - name: CINENEST_PUBLIC_ORIGIN
-              value: "__APPROVED_CUSTOMER_HTTPS_ORIGIN__"
+              value: "https://pixoralounge.lk"
             - name: CINENEST_IDENTITY_ENABLED
               value: "true"
             - name: CINENEST_IDENTITY_CUSTOMER_ENABLED
@@ -140,6 +142,20 @@ spec:
           env:
             - name: HOSTNAME
               value: 0.0.0.0
+            - name: CINENEST_FRONTEND_REALM
+              value: staff
+            - name: CINENEST_PUBLIC_ORIGIN
+              value: https://admin.pixoralounge.lk
+            - name: CINENEST_STAFF_OIDC_ENABLED
+              value: "true"
+            - name: CINENEST_STAFF_OIDC_MODE
+              value: CONFIGURED
+            - name: CINENEST_STAFF_OIDC_APPROVAL_REF
+              value: __APPROVED_STAFF_OIDC_RECORD_REF__
+            - name: CINENEST_STAFF_ISSUER
+              value: __APPROVED_STAFF_ISSUER__
+            - name: CINENEST_STAFF_AUTHORIZATION_URI
+              value: __APPROVED_STAFF_AUTHORIZATION_URI__
             - name: CINENEST_AUTH_ORIGIN
               value: http://127.0.0.1:8081
           startupProbe:
@@ -170,7 +186,32 @@ spec:
             - name: CINENEST_DB_URL
               value: "jdbc:postgresql://__APPROVED_METADATA_DB_HOST__:5432/__APPROVED_DATABASE__?sslmode=verify-full&sslrootcert=/run/secrets/db-ca.pem"
             - name: CINENEST_PUBLIC_ORIGIN
-              value: "__APPROVED_STAFF_HTTPS_ORIGIN__"
+              value: "https://admin.pixoralounge.lk"
+            - name: CINENEST_IDENTITY_STAFF_OIDC_ENABLED
+              value: "true"
+            - name: CINENEST_IDENTITY_STAFF_OIDC_MODE
+              value: CONFIGURED
+            - name: CINENEST_IDENTITY_STAFF_OIDC_APPROVAL_REFERENCE
+              value: __APPROVED_STAFF_OIDC_RECORD_REF__
+            - name: CINENEST_IDENTITY_STAFF_OIDC_PUBLIC_ORIGIN
+              value: https://admin.pixoralounge.lk
+            - name: CINENEST_IDENTITY_ISSUER
+              value: __APPROVED_STAFF_ISSUER__
+            - name: CINENEST_IDENTITY_AUTHORIZATION_URI
+              value: __APPROVED_STAFF_AUTHORIZATION_URI__
+            - name: CINENEST_IDENTITY_TOKEN_URI
+              value: __APPROVED_STAFF_TOKEN_URI__
+            - name: CINENEST_IDENTITY_JWK_SET_URI
+              value: __APPROVED_STAFF_JWKS_URI__
+            - name: CINENEST_IDENTITY_CLIENT_ID
+              value: __APPROVED_STAFF_CLIENT_ID__
+            - name: CINENEST_IDENTITY_STAFF_OIDC_CLIENT_SECRET_REFERENCE
+              value: "projects/980464067041/secrets/__APPROVED_STAFF_OIDC_SECRET__/versions/__PINNED_NUMERIC_VERSION__"
+            - name: CINENEST_IDENTITY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: __APPROVED_STAFF_OIDC_SECRET__, key: '__PINNED_NUMERIC_VERSION__'}
+            - name: CINENEST_IDENTITY_SESSION_TIMEOUT_SECONDS
+              value: '__APPROVED_STAFF_SESSION_TIMEOUT__'
             - name: CINENEST_IDENTITY_ENABLED
               value: "true"
             - name: CINENEST_IDENTITY_CUSTOMER_ENABLED
@@ -221,3 +262,7 @@ spec:
           secret:
             secretName: __APPROVED_STAFF_CA_SECRET__
             items: [{key: '__PINNED_NUMERIC_VERSION__', path: db-ca.pem}]
+
+# Preparation only: admin native redirect URI is https://admin.pixoralounge.lk/login/oauth2/code/cinenest.
+# No OIDC client, credentials, DNS records or cloud resource is installed by this template.
+# www canonical redirect and api routing require the actual approved hosting-generated target; do not invent A/CNAME values.
