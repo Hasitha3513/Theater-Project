@@ -130,11 +130,11 @@ def stage(name,args,cwd,env,evidence,deadline):
     if hosted_mode() and name=='postgres-http-chromium':command=[x.replace('CPUQuota=150%','CPUQuota=50%').replace('MemoryMax=5G','MemoryMax=3G').replace('TasksMax=768','TasksMax=512') for x in command]
     if hosted_mode():command.insert(2,'--preserve-env='+','.join(k for k in env if __import__('re').fullmatch(r'[A-Z][A-Z0-9_]*',k)))
     command += unit_environment(env)
-    command += args
+    command += [sys.executable,str(Path(__file__).resolve()),'--unit-env-exec',*args]
     log=evidence/(name+'.log')
     try:
         with os.fdopen(os.open(log,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as out:
-            result=subprocess.run(command,env=env,cwd=cwd,stdout=out,stderr=subprocess.STDOUT,timeout=remaining+10)
+            result=subprocess.run(command,env=env,input=json.dumps(env).encode(),cwd=cwd,stdout=out,stderr=subprocess.STDOUT,timeout=remaining+10)
         if result.returncode:
             diagnostics=stage_failure_diagnostics(log,result.returncode);utility.private_json(evidence/(name+'-failure.json'),diagnostics);print(json.dumps({'failedStage':name,'diagnostics':diagnostics}),flush=True)
             raise RuntimeError(name+' failed; private evidence retained')
@@ -201,7 +201,7 @@ HOSTED_PACKAGES={
 def unit_environment(env):
     public=set(HOSTED_PUBLIC_ENV+['PATH','HOME','JAVA_HOME','PLAYWRIGHT_MODULE_PATH','DOCKER_HOST'])
     # sudo secure_path must not replace the pinned Node PATH. Secret values stay out of argv.
-    return ['--setenv='+k+('='+v if k in public else '') for k,v in env.items() if __import__('re').fullmatch('[A-Z][A-Z0-9_]*',k)]
+    return ['--setenv='+k+'='+v for k,v in env.items() if k in public and __import__('re').fullmatch('[A-Z][A-Z0-9_]*',k)]
 
 def hosted_mode():return os.environ.get('CINENEST_STAFF_HOSTED')=='true'
 
@@ -854,15 +854,15 @@ def native_staff_browser_args(path,s,env,home):
     allowed=['CINENEST_CUSTOMER_CONTROL_KEY','CINENEST_CUSTOMER_CA','CINENEST_CUSTOMER_TLS_CERT','CINENEST_CUSTOMER_TLS_KEY','CINENEST_STAFF_BROWSER_CONFIG','CINENEST_STAFF_OIDC_RUN','PLAYWRIGHT_MODULE_PATH','NODE_EXTRA_CA_CERTS','CINENEST_STAFF_BROWSER_PLACEMENT']
     env.update(PLAYWRIGHT_BROWSERS_PATH=str(p/'browsers'),CINENEST_STAFF_NATIVE_BINARY=str(b),CINENEST_STAFF_NATIVE_UNIT='cinenest-native-'+s['runId'],CINENEST_STAFF_NATIVE_HOME=str(home))
     allowed+=['PLAYWRIGHT_BROWSERS_PATH','CINENEST_STAFF_NATIVE_BINARY','CINENEST_STAFF_NATIVE_UNIT','CINENEST_STAFF_NATIVE_HOME']
-    args.insert(2,'--preserve-env='+','.join(k for k in allowed if env.get(k)))
-    at=args.index(shutil.which('node'));args[at:at]=['--setenv='+k for k in allowed if env.get(k)]
+    at=args.index(shutil.which('node'));args[at:at]=[sys.executable,str(Path(__file__).resolve()),'--unit-env-exec']
     return args,active
 
 def native_staff_browser_child(path,env,home):
     s=hosted_state();args,active=native_staff_browser_args(path,s,env,home)
     ref=path/'native-browser-unit.json'
     utility.private_json(ref,{'unit':'cinenest-native-'+s['runId'],'runId':s['runId'],'sha':s['sha']})
-    try:return subprocess.run(args,env=env,timeout=active+20).returncode
+    payload={k:v for k,v in env.items() if k in ['CINENEST_CUSTOMER_CONTROL_KEY','CINENEST_CUSTOMER_CA','CINENEST_CUSTOMER_TLS_CERT','CINENEST_CUSTOMER_TLS_KEY','CINENEST_STAFF_BROWSER_CONFIG','CINENEST_STAFF_OIDC_RUN','PLAYWRIGHT_MODULE_PATH','NODE_EXTRA_CA_CERTS','CINENEST_STAFF_BROWSER_PLACEMENT','PLAYWRIGHT_BROWSERS_PATH','CINENEST_STAFF_NATIVE_BINARY','CINENEST_STAFF_NATIVE_UNIT','CINENEST_STAFF_NATIVE_HOME']}
+    try:return subprocess.run(args,env=env,input=json.dumps(payload).encode(),timeout=active+20).returncode
     finally:native_staff_browser_cleanup(path)
 
 def native_staff_browser_cleanup(path):
@@ -885,8 +885,22 @@ def native_main(argument):
     if argument=='--native-cleanup':native_cleanup();return 0
     raise RuntimeError('No Staff or other native runtime mode authorized')
 
+def unit_env_exec(arguments):
+    import re
+    group=Path('/proc/self/cgroup').read_text().strip()
+    if os.getuid()==0 or not re.fullmatch(r'0::/system.slice/(?:cinenest-customer-credential-[A-Za-z0-9_-]+-worker-[a-z-]+|cinenest-native-[0-9]+)\.service',group):raise RuntimeError('Owned nonroot unit environment receiver required')
+    raw=sys.stdin.buffer.read(65537)
+    if len(raw)>65536:raise RuntimeError('Bounded unit environment exceeded')
+    values=json.loads(raw)
+    if not isinstance(values,dict) or any(not re.fullmatch('[A-Z][A-Z0-9_]*',k) or not isinstance(v,str) or '\x00' in v or k in ['GH_TOKEN','GITHUB_TOKEN','NODE_OPTIONS','LD_PRELOAD','LD_LIBRARY_PATH'] for k,v in values.items()):raise RuntimeError('Unit environment payload refused')
+    allowed={str(ROOT/'backend/mvnw'),shutil.which('node'),shutil.which('npm')}
+    if not arguments or arguments[0] not in allowed:raise RuntimeError('Unit execution target refused')
+    os.environ.update(values)
+    os.execvpe(arguments[0],arguments,dict(os.environ))
+
 def main(argv=None):
     arguments=list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0]=='--unit-env-exec':return unit_env_exec(arguments[1:])
     if arguments and arguments[0].startswith('--native-'):
         if len(arguments)!=1:raise RuntimeError('Exact native-only mode required')
         return native_main(arguments[0])

@@ -149,7 +149,7 @@ class StaffGuards(unittest.TestCase):
 
  def test_pinned_public_path_survives_sudo_without_secret_values_in_argv(self):
   args=m.unit_environment({'PATH':'/pinned/node:/usr/bin','HOME':'/home/runner','CINENEST_CUSTOMER_CONTROL_KEY':'PRIVATE_DO_NOT_LOG','POSTGRES_PASSWORD':'PRIVATE_DATABASE_VALUE'})
-  self.assertIn('--setenv=PATH=/pinned/node:/usr/bin',args);self.assertIn('--setenv=HOME=/home/runner',args);self.assertIn('--setenv=CINENEST_CUSTOMER_CONTROL_KEY',args);self.assertNotIn('PRIVATE_DO_NOT_LOG',' '.join(args));self.assertNotIn('PRIVATE_DATABASE_VALUE',' '.join(args))
+  self.assertIn('--setenv=PATH=/pinned/node:/usr/bin',args);self.assertIn('--setenv=HOME=/home/runner',args);self.assertNotIn('--setenv=CINENEST_CUSTOMER_CONTROL_KEY',args);self.assertNotIn('PRIVATE_DO_NOT_LOG',' '.join(args));self.assertNotIn('PRIVATE_DATABASE_VALUE',' '.join(args))
  def test_hosted_duplicate_run_guard_does_not_confuse_unrelated_ci(self):
   rows=[{'id':1,'head_sha':'b'*40,'event':'workflow_dispatch'},{'id':2,'head_sha':'a'*40,'event':'pull_request'},{'id':3,'head_sha':'a'*40,'event':'workflow_dispatch'}]
   self.assertFalse(m.hosted_duplicate_run(rows,'a'*40,'3'));self.assertTrue(m.hosted_duplicate_run(rows,'a'*40,'4'))
@@ -413,7 +413,7 @@ class StaffGuards(unittest.TestCase):
    p=Path(tmp);(p/'session-started.json').write_text(json.dumps({'epoch':1000}))
    env={'CINENEST_CUSTOMER_CONTROL_KEY':'PRIVATE_SYNTHETIC_SECRET','CINENEST_STAFF_BROWSER_PLACEMENT':'NATIVE_NONROOT'}
    with patch.dict(os.environ,{'GITHUB_RUN_ID':'123'}),patch.object(m,'native_staff_artifacts',return_value=(p,p/'chrome')),patch.object(m.shutil,'which',return_value='/pinned/node'),patch.object(m.time,'time',return_value=1000):args,active=m.native_staff_browser_args(p,{'runId':'123'},env,p/'browser-home')
-   self.assertEqual(active,450);text=' '.join(args);self.assertNotIn('PRIVATE_SYNTHETIC_SECRET',text);self.assertIn('--setenv=CINENEST_CUSTOMER_CONTROL_KEY',args)
+   self.assertEqual(active,450);text=' '.join(args);self.assertNotIn('PRIVATE_SYNTHETIC_SECRET',text);self.assertNotIn('--setenv=CINENEST_CUSTOMER_CONTROL_KEY',args);self.assertIn('--unit-env-exec',args)
    for x in ['NoNewPrivileges=yes','CapabilityBoundingSet=','MemoryMax=2G','MemorySwapMax=0','TasksMax=256','IPAddressDeny=any','IPAddressAllow=localhost','ProtectSystem=strict']:self.assertIn('--property='+x,args)
    self.assertEqual(args[-2:],['/pinned/node',str(R/'frontend/tests/staff-oidc-e2e.mjs')]);self.assertNotIn('--no-sandbox',text)
  def test_native_staff_expired_active_time_rejects_before_browser(self):
@@ -429,4 +429,20 @@ class StaffGuards(unittest.TestCase):
    p=Path(tmp)/'log';p.write_text('PRIVATE token=hidden https://user:secret@private.invalid/\n[ERROR] Could not transfer artifact PRIVATE\n[ERROR] DependencyResolutionException\n')
    result=m.stage_failure_diagnostics(p,1);self.assertEqual(result['exitCode'],1);self.assertIn('ARTIFACT_TRANSFER',result['events'][0]['codes']);self.assertNotIn('PRIVATE',json.dumps(result));self.assertNotIn('secret',json.dumps(result));self.assertFalse(result['rawTextIncluded'])
    p.write_text('UNRECOGNIZED PRIVATE');result=m.stage_failure_diagnostics(p,-9);self.assertEqual(result['classification'],'UNKNOWN');self.assertEqual(result['signal'],9)
+ def test_ubuntu249_environment_assignments_never_include_bare_names_or_secrets(self):
+  args=m.unit_environment({'PATH':'/pinned/bin','MAVEN_OPTS':'PRIVATE_VALUE','CINENEST_CUSTOMER_CONTROL_KEY':'PRIVATE_SECRET'})
+  self.assertEqual(args,['--setenv=PATH=/pinned/bin']);self.assertNotIn('PRIVATE',' '.join(args))
+ def test_unit_environment_receiver_denies_outside_owned_cgroup(self):
+  with self.assertRaises(RuntimeError):m.unit_env_exec(['/pinned/node'])
+ def test_unit_receiver_loads_private_stdin_without_argv_values(self):
+  import io
+  from types import SimpleNamespace
+  values={'CINENEST_CUSTOMER_CONTROL_KEY':'PRIVATE_VALUE'}
+  with patch.object(m.Path,'read_text',return_value='0::/system.slice/cinenest-native-123.service'),patch.object(m.os,'getuid',return_value=1001),patch.object(m.sys,'stdin',SimpleNamespace(buffer=io.BytesIO(json.dumps(values).encode()))),patch.object(m.shutil,'which',side_effect=lambda n:'/pinned/'+n),patch.dict(m.os.environ,{},clear=True),patch.object(m.os,'execvpe')as execute:
+   m.unit_env_exec(['/pinned/node','owned.mjs']);self.assertEqual(execute.call_args.args[2]['CINENEST_CUSTOMER_CONTROL_KEY'],'PRIVATE_VALUE');self.assertNotIn('PRIVATE_VALUE',execute.call_args.args[1])
+ def test_unit_receiver_refuses_tokens_injection_and_unknown_executable(self):
+  import io
+  from types import SimpleNamespace
+  for values,target in [({'GH_TOKEN':'PRIVATE'},'/pinned/node'),({'LD_PRELOAD':'PRIVATE'},'/pinned/node'),({'SAFE':'yes'},'/bin/sh')]:
+   with patch.object(m.Path,'read_text',return_value='0::/system.slice/cinenest-native-123.service'),patch.object(m.os,'getuid',return_value=1001),patch.object(m.sys,'stdin',SimpleNamespace(buffer=io.BytesIO(json.dumps(values).encode()))),patch.object(m.shutil,'which',side_effect=lambda n:'/pinned/'+n),self.assertRaises(RuntimeError):m.unit_env_exec([target])
 if __name__=='__main__':unittest.main()
