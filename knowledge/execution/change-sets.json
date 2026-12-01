@@ -12946,11 +12946,11 @@
       "frontend/tests/staff-oidc.test.mjs": "3d66c863530268cdde7b02acf2704ae359ec8a9b7e61e1b1ae4c4f93681e8fd1",
       "frontend/tests/staff-oidc-e2e.mjs": "1a06ac29e96e7bd2dfa7b94a000f5079a021420e9cfc618ab06147d770615ac2",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "892fd4d62aace7f80fb2345f42730dc07e88f32577c1dca9b73a3c18c2cf55f9",
-      "scripts/test-staff-oidc-e2e.py": "fc7e95a72d2573b555cbfa06927de07e3f9ab44334d65b736cf672d8629eed03",
+      "scripts/verify-staff-oidc-e2e.py": "a58784212a2eb144cf8717bc1402d98e89604379a31403c219975228af436ae7",
+      "scripts/test-staff-oidc-e2e.py": "039d6773268620a34a423ae1b54b8d3e11a84dfa0b5e236b75747e3005c81729",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "259db2d2385a1e3ab301c8eeee12ad3de5dff8348837ad0eefc9f342b5f07433",
+      "knowledge/PROGRESS.md": "319a8a2e5bb2e388abdff21a4765ce9e7c8fa99ee32209b0a31b1b769da1a290",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "9fada751050397d15fc94838f77b864c3b9b4374065666af2f741d288d74b8e7",
@@ -13189,7 +13189,7 @@
       "workflowChangesApprovedOnlyForOptInStaffMode": true,
       "parentUnusedStaffSessionSha256": "0f982d581c4d1eae4618e1162fffbbedc856d9c3e56ba5d9a11ab2824c814eb8",
       "sameSqlHostedPlacementApproved": true,
-      "stage": "NATIVE_COMPLETION_CONSUMED_LIBRARY_PREFLIGHT_FAIL",
+      "stage": "NSS_LOCATION_CORRECTED_NATIVE_APPROVED_PREPARATION",
       "dispatchRunId": 46577215979,
       "offlineChecks": {
         "runnerSecurityResourceAndPlacement": 46,
@@ -13318,12 +13318,12 @@
       },
       "nativeUbuntu22": {
         "status": "APPROVED",
-        "source": "Owner reply call_5c5bf92d83074d05958280345a634e71: Approve exact feb857f8 scope",
-        "requestSha256": "feb857f801162519db74f1f1a56d19ba834b2e1a81ea9bd8f22b10ec020e102c",
+        "source": "Owner execution directive2026-12-01: approve exact38633f4a NSS location correction and ONE fresh10minute hosted browser-only smoke",
+        "requestSha256": "38633f4a0ce38d1878bae872a52ca34c464439f5789cff07b051f68343bfb917",
         "runner": "ubuntu-22.04",
         "placement": "NATIVE_NONROOT",
         "sessionsAuthorized": 1,
-        "sessionsConsumed": 1,
+        "sessionsConsumed": 0,
         "maximumSecondsIncludingCleanup": 600,
         "cleanupReserveSeconds": 120,
         "staffExecutionAllowed": false,
@@ -13338,23 +13338,16 @@
         },
         "sourceFilesSha256": {
           ".github/workflows/foundation.yml": "9fada751050397d15fc94838f77b864c3b9b4374065666af2f741d288d74b8e7",
-          "scripts/verify-staff-oidc-e2e.py": "892fd4d62aace7f80fb2345f42730dc07e88f32577c1dca9b73a3c18c2cf55f9",
-          "scripts/test-staff-oidc-e2e.py": "fc7e95a72d2573b555cbfa06927de07e3f9ab44334d65b736cf672d8629eed03"
+          "scripts/verify-staff-oidc-e2e.py": "a58784212a2eb144cf8717bc1402d98e89604379a31403c219975228af436ae7",
+          "scripts/test-staff-oidc-e2e.py": "039d6773268620a34a423ae1b54b8d3e11a84dfa0b5e236b75747e3005c81729"
         },
         "preparationMaximumSeconds": 180,
         "preparationIncludedIn600Seconds": true,
         "preRuntimeBranchPublicationRequested": true,
         "allMandatoryChecksBeforeMerge": true,
-        "recordedAtEpoch": 1796105007.7193034,
-        "parentRequestSha256": "9359d184298c7d1110d024ffbc204edaf909d86a636efb90eef395640e373785",
-        "priorConsumedReceiptSha256": "00ab7514d75ab0d2d1c2c59af1f4a228f60c3963075c8a54918b545904af5a77",
-        "result": "FAIL_LIBRARY_PREFLIGHT_MODULE_PATHS_UNKNOWN",
-        "runId": 46587951108,
-        "cleanup": "PASS",
-        "browser": "NOT_RUN",
-        "staff": "NOT_RUN",
-        "secondsIncludingCleanup": 15.729,
-        "receiptSha256": "046bc3702bb6b33e4ba8b969bb5a43765270cea22a42fee68834288d513ac661"
+        "recordedAtEpoch": 1796106114.114415,
+        "parentRequestSha256": "feb857f801162519db74f1f1a56d19ba834b2e1a81ea9bd8f22b10ec020e102c",
+        "priorConsumedReceiptSha256": "046bc3702bb6b33e4ba8b969bb5a43765270cea22a42fee68834288d513ac661"
       },
       "nativeActualResources": {
         "uid": 1001,
@@ -13421,6 +13414,46 @@
           "staff": "NOT_RUN",
           "secondsIncludingCleanup": 24.531,
           "receiptSha256": "00ab7514d75ab0d2d1c2c59af1f4a228f60c3963075c8a54918b545904af5a77"
+        },
+        {
+          "status": "APPROVED",
+          "source": "Owner reply call_5c5bf92d83074d05958280345a634e71: Approve exact feb857f8 scope",
+          "requestSha256": "feb857f801162519db74f1f1a56d19ba834b2e1a81ea9bd8f22b10ec020e102c",
+          "runner": "ubuntu-22.04",
+          "placement": "NATIVE_NONROOT",
+          "sessionsAuthorized": 1,
+          "sessionsConsumed": 1,
+          "maximumSecondsIncludingCleanup": 600,
+          "cleanupReserveSeconds": 120,
+          "staffExecutionAllowed": false,
+          "additionalStaffSessions": 0,
+          "cloudSessions": 0,
+          "additionalSpending": 0,
+          "productionAuthorization": "NONE",
+          "browserArchive": {
+            "url": "https://cdn.playwright.dev/builds/cft/151.0.7922.34/linux64/chrome-linux64.zip",
+            "sha256": "ae8736ac28bc69278551500f219fc749575648263c43ec5990749eff43b9fcf8",
+            "bytes": 193282658
+          },
+          "sourceFilesSha256": {
+            ".github/workflows/foundation.yml": "9fada751050397d15fc94838f77b864c3b9b4374065666af2f741d288d74b8e7",
+            "scripts/verify-staff-oidc-e2e.py": "892fd4d62aace7f80fb2345f42730dc07e88f32577c1dca9b73a3c18c2cf55f9",
+            "scripts/test-staff-oidc-e2e.py": "fc7e95a72d2573b555cbfa06927de07e3f9ab44334d65b736cf672d8629eed03"
+          },
+          "preparationMaximumSeconds": 180,
+          "preparationIncludedIn600Seconds": true,
+          "preRuntimeBranchPublicationRequested": true,
+          "allMandatoryChecksBeforeMerge": true,
+          "recordedAtEpoch": 1796105007.7193034,
+          "parentRequestSha256": "9359d184298c7d1110d024ffbc204edaf909d86a636efb90eef395640e373785",
+          "priorConsumedReceiptSha256": "00ab7514d75ab0d2d1c2c59af1f4a228f60c3963075c8a54918b545904af5a77",
+          "result": "FAIL_LIBRARY_PREFLIGHT_MODULE_PATHS_UNKNOWN",
+          "runId": 46587951108,
+          "cleanup": "PASS",
+          "browser": "NOT_RUN",
+          "staff": "NOT_RUN",
+          "secondsIncludingCleanup": 15.729,
+          "receiptSha256": "046bc3702bb6b33e4ba8b969bb5a43765270cea22a42fee68834288d513ac661"
         }
       ],
       "nativeLibraryPreflight": {
@@ -13443,7 +13476,7 @@
         "packageMetadataSha256": "d622327121eb5f5c939837b84709e52bf040f9b3849ce7c9d29c785bc3c0b199"
       },
       "nativeNssPathCorrection": {
-        "status": "OFFLINE_QUALIFIED_NOT_ADMITTED",
+        "status": "APPROVED_CORRECTION_INTEGRATED",
         "tests": 68,
         "fixedDirectories": [
           "/usr/lib/x86_64-linux-gnu/",
@@ -13454,7 +13487,8 @@
           "scripts/verify-staff-oidc-e2e.py": "a58784212a2eb144cf8717bc1402d98e89604379a31403c219975228af436ae7",
           "scripts/test-staff-oidc-e2e.py": "039d6773268620a34a423ae1b54b8d3e11a84dfa0b5e236b75747e3005c81729"
         },
-        "newRuntimeAuthorized": false
+        "newRuntimeAuthorized": false,
+        "freshRuntimeAuthorization": "38633f4a0ce38d1878bae872a52ca34c464439f5789cff07b051f68343bfb917"
       }
     }
   }
