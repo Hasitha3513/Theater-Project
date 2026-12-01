@@ -37396,11 +37396,11 @@
       "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444",
       "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "3ab045793db46b0debf221f0c0c227e7455f3fe9a61c53d0dfa8006fee3da67d",
-      "scripts/test-staff-oidc-e2e.py": "e8c52096b9ad4daca794e5db969ab15168f098efc3b039f80ab47d76ff46f41d",
+      "scripts/verify-staff-oidc-e2e.py": "73b3fa1f8cd48587b6985cd45b3c02dc735121cd21f6d26091acd8e895b6aa0f",
+      "scripts/test-staff-oidc-e2e.py": "ba87c8c62ead4d2c5fd35905eee96f3d2726fa5c4f4f1e6bd859180f01d53c3e",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "a25481a10c7a56716cffff72febe9e21e87c21a05e28b15a8c953cf92456dc2f",
+      "knowledge/PROGRESS.md": "4aafe4d3f0901c893fd1647f172d21bd80ed5ee59cf87733ad0cd6b13ace30a2",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
@@ -38034,8 +38034,8 @@
         "qualifiedBrowserReceiptSha256": "90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c",
         "sourceFilesSha256": {
           ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
-          "scripts/verify-staff-oidc-e2e.py": "3ab045793db46b0debf221f0c0c227e7455f3fe9a61c53d0dfa8006fee3da67d",
-          "scripts/test-staff-oidc-e2e.py": "e8c52096b9ad4daca794e5db969ab15168f098efc3b039f80ab47d76ff46f41d",
+          "scripts/verify-staff-oidc-e2e.py": "73b3fa1f8cd48587b6985cd45b3c02dc735121cd21f6d26091acd8e895b6aa0f",
+          "scripts/test-staff-oidc-e2e.py": "ba87c8c62ead4d2c5fd35905eee96f3d2726fa5c4f4f1e6bd859180f01d53c3e",
           "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
           "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
         },
@@ -38044,11 +38044,24 @@
         "productionAuthorization": "NONE",
         "admission": "READY",
         "offline": {
-          "harnessTests": 79,
+          "harnessTests": 80,
           "staffTransportTests": 12,
           "status": "PASS",
           "runtime": "NOT_RUN"
-        }
+        },
+        "preparationStartedAtEpoch": 1796110529.0,
+        "preparationDeadlineUtc": "2026-12-01T08:05:29Z",
+        "preparationHistory": [
+          {
+            "runId": 46599578862,
+            "sourceSha": "1059ae9daa5931a3c78212a260e253616f968f64",
+            "nativeArtifacts": "PASS",
+            "phase": "BACKEND_OFFLINE_PREPARATION_FAILURE_CAUSE_UNKNOWN",
+            "staff": "NOT_RUN_UNUSED",
+            "cleanup": "PASS",
+            "newSmokeExecuted": false
+          }
+        ]
       }
     }
   }

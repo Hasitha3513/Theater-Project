@@ -100,6 +100,16 @@ def tls_readiness(evidence,deadline):
     utility.private_json(evidence/'tls-readiness.json',{'status':'FAIL','category':last,'plaintextFallback':False,'sqlExecuted':False})
     raise RuntimeError('PostgreSQL verified TLS readiness timeout; no plaintext fallback')
 
+def stage_failure_diagnostics(log,code):
+    # Fixed categories only: no raw build lines, URLs, environment values or paths.
+    text=log.read_text(errors='replace')[-262144:]
+    patterns={'MAVEN_DISTRIBUTION_FETCH':'Failed to fetch','MAVEN_DISTRIBUTION_CHECKSUM':'SHA-256 validation failed','JAVA_HOME_INVALID':'JAVA_HOME is not defined correctly','JAVA_NOT_FOUND':'java/javac command does not exist','DEPENDENCY_RESOLUTION':'DependencyResolutionException','PLUGIN_RESOLUTION':'PluginResolutionException','MAVEN_EXECUTION':'MojoExecutionException','TEST_FAILURE':'MojoFailureException','COMPILATION':'COMPILATION ERROR','COMPILER_MISSING':'No compiler is provided','PERMISSION_DENIED':'Permission denied','SYSTEMD_UNIT_FAILURE':'Failed to start transient service unit','SYSTEMD_ACCESS_DENIED':'Access denied','OUT_OF_MEMORY':'OutOfMemoryError','CONNECTION_TIMEOUT':'Connection timed out','NAME_RESOLUTION':'Could not resolve host','ARTIFACT_TRANSFER':'Could not transfer artifact','NO_TESTS':'No tests were executed','MAVEN_WRAPPER_CHECKSUM':'distributionSha256Sum','MAVEN_POM':'Non-resolvable parent POM','UNSUPPORTED_JAVA':'invalid target release','NETWORK_UNREACHABLE':'Network is unreachable'}
+    events=[]
+    for number,line in enumerate(text.splitlines(),1):
+        codes=[key for key,value in patterns.items() if value in line]
+        if codes:events.append({'line':number,'codes':codes})
+    return {'exitCode':code,'signal':-code if code<0 else None,'events':events[-24:],'classification':'ATTRIBUTED_FIXED_CODES' if events else'UNKNOWN','rawTextIncluded':False}
+
 def stage(name,args,cwd,env,evidence,deadline):
     if name=='postgres-http-chromium':
         tls_readiness(evidence,deadline)
@@ -125,7 +135,9 @@ def stage(name,args,cwd,env,evidence,deadline):
     try:
         with os.fdopen(os.open(log,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as out:
             result=subprocess.run(command,env=env,cwd=cwd,stdout=out,stderr=subprocess.STDOUT,timeout=remaining+10)
-        if result.returncode:raise RuntimeError(name+' failed; private evidence retained')
+        if result.returncode:
+            diagnostics=stage_failure_diagnostics(log,result.returncode);utility.private_json(evidence/(name+'-failure.json'),diagnostics);print(json.dumps({'failedStage':name,'diagnostics':diagnostics}),flush=True)
+            raise RuntimeError(name+' failed; private evidence retained')
     finally:
         subprocess.run((['sudo','-n','systemctl'] if hosted_mode() else ['systemctl','--user'])+['stop',unit],capture_output=True,timeout=15)
         result=subprocess.run((['sudo','-n','systemctl'] if hosted_mode() else ['systemctl','--user'])+['show',unit,'--property=ActiveState','--value'],capture_output=True,text=True,timeout=10)
@@ -413,7 +425,7 @@ def hosted_source():
         if repo.get('private') is not False:raise RuntimeError('Free public repository required')
     with urllib.request.urlopen(request,timeout=20) as response:prior=json.load(response)
     if hosted_duplicate_run(prior.get('workflow_runs',[]),os.environ['GITHUB_SHA'],os.environ['GITHUB_RUN_ID']):raise RuntimeError('Prior dispatch for this exact source exists; no automatic retry')
-    hosted_save({'requestSha256':HOSTED_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':time.time(),'smoke':'NOT_RUN','smokeConsumed':False,'staffConsumed':False,'initialImages':{n:hosted_image_present(n) for n in ([utility.IMAGE] if native_staff_mode() else [HOSTED_IMAGE,utility.IMAGE])}})
+    hosted_save({'requestSha256':HOSTED_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':source_admission()['hostedQualification']['nativeStaffPlacement'].get('preparationStartedAtEpoch',time.time()) if native_staff_mode() else time.time(),'smoke':'NOT_RUN','smokeConsumed':False,'staffConsumed':False,'initialImages':{n:hosted_image_present(n) for n in ([utility.IMAGE] if native_staff_mode() else [HOSTED_IMAGE,utility.IMAGE])}})
     print('PASS exact hosted source/run admission; sandbox/capacity NOT_RUN')
 
 def hosted_smoke_inside():

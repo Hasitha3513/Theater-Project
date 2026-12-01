@@ -424,4 +424,9 @@ class StaffGuards(unittest.TestCase):
   import subprocess
   current=(R/'.github/workflows/foundation.yml').read_text();old=subprocess.check_output(['git','show','88f397935a35e7c9ca017a02cfe0eea3d044fa21:.github/workflows/foundation.yml'],cwd=R,text=True)
   self.assertEqual(current.split('\n  staff-oidc:\n')[0],old.split('\n  staff-oidc:\n')[0]);self.assertEqual(current.split('\n  staff-native-smoke:\n')[1],old.split('\n  staff-native-smoke:\n')[1]);self.assertIn('CINENEST_STAFF_NATIVE:',current)
+ def test_stage_failure_diagnostics_excludes_raw_secrets_and_preserves_codes(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp)/'log';p.write_text('PRIVATE token=hidden https://user:secret@private.invalid/\n[ERROR] Could not transfer artifact PRIVATE\n[ERROR] DependencyResolutionException\n')
+   result=m.stage_failure_diagnostics(p,1);self.assertEqual(result['exitCode'],1);self.assertIn('ARTIFACT_TRANSFER',result['events'][0]['codes']);self.assertNotIn('PRIVATE',json.dumps(result));self.assertNotIn('secret',json.dumps(result));self.assertFalse(result['rawTextIncluded'])
+   p.write_text('UNRECOGNIZED PRIVATE');result=m.stage_failure_diagnostics(p,-9);self.assertEqual(result['classification'],'UNKNOWN');self.assertEqual(result['signal'],9)
 if __name__=='__main__':unittest.main()
