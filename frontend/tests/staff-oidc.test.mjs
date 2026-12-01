@@ -271,3 +271,82 @@ test("internal Next listener URL never replaces the pinned public callback autho
 			),
 		);
 	}));
+
+test("native Staff parent proof rejects artifact, trust-home and cgroup drift", async () => {
+	const { readFile: read } = await import("node:fs/promises");
+	const source = await read(
+		new URL("./staff-oidc-e2e.mjs", import.meta.url),
+		"utf8",
+	);
+	const functions = source.slice(
+		source.indexOf("function nativeStatus("),
+		source.indexOf("async function nativeStaffRenderer("),
+	);
+	const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+	const binary =
+		"/tmp/cinenest-staff-tools-test/browsers/chromium-1234/chrome-linux64/chrome";
+	const run = "/tmp/cinenest-customer-credential-test",
+		unit = "cinenest-native-123";
+	const process = {
+		env: {
+			HOME: run + "/browser-home",
+			CINENEST_STAFF_NATIVE_HOME: run + "/browser-home",
+			CINENEST_STAFF_NATIVE_UNIT: unit,
+			CINENEST_STAFF_NATIVE_BINARY: binary,
+		},
+	};
+	const fixtures = {
+		"/proc/self/status":
+			"NoNewPrivs:\t1\nCapEff:\t0000000000000000\nSeccomp:\t2\n",
+		"/proc/self/cgroup": "0::/system.slice/" + unit + ".service\n",
+	};
+	const root = "/sys/fs/cgroup/system.slice/" + unit + ".service";
+	for (const [name, value] of [
+		["cpu.max", "100000 100000"],
+		["memory.max", "2147483648"],
+		["memory.swap.max", "0"],
+		["pids.max", "256"],
+	])
+		fixtures[root + "/" + name] = value;
+	const hash =
+		"0b20b130e7edd9dd51873be867761295fe0cfad490c2b9a64f95bd3cfc08fa71";
+	const hashFn = () => ({ update: () => ({ digest: () => hash }) });
+	const fn = new AsyncFunction(
+		"assert",
+		"readFile",
+		"createHash",
+		"join",
+		"run",
+		"process",
+		"chromium",
+		functions + ";await nativeStaffParent();",
+	);
+	const args = () => [
+		assert,
+		async (p) => (p === binary ? Buffer.from("pinned fixture") : fixtures[p]),
+		hashFn,
+		(...p) => p.join("/"),
+		run,
+		process,
+		{ executablePath: () => binary },
+	];
+	await fn(...args());
+	for (const [key, value] of [
+		[root + "/memory.max", "max"],
+		[root + "/memory.swap.max", "1"],
+		[root + "/pids.max", "257"],
+		["/proc/self/cgroup", "0::/other"],
+		["/proc/self/status", "NoNewPrivs: 0\nCapEff: 0\nSeccomp: 2"],
+	]) {
+		const prior = fixtures[key];
+		fixtures[key] = value;
+		await assert.rejects(() => fn(...args()));
+		fixtures[key] = prior;
+	}
+	process.env.HOME = "/home/runner";
+	await assert.rejects(() => fn(...args()));
+	process.env.HOME = run + "/browser-home";
+	const bad = args();
+	bad[2] = () => ({ update: () => ({ digest: () => "0".repeat(64) }) });
+	await assert.rejects(() => fn(...bad));
+});

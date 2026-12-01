@@ -113,7 +113,7 @@ class StaffGuards(unittest.TestCase):
   import subprocess
   s=(R/'.github/workflows/foundation.yml').read_text();normal=s.split('\n  staff-oidc:\n')[0];block="      staff_oidc:\n        description: Opt-in bounded staff browser smoke and exact-source qualification\n        type: boolean\n        default: false\n"
   normal=normal.replace('      native_staff_smoke:\n        description: Opt-in separately authorized native Ubuntu22 browser-only smoke\n        type: boolean\n        default: false\n','').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.staff_oidc || inputs.native_staff_smoke)) }}\n","    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n");normal=normal.replace(block,'').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n",'',1);old=subprocess.check_output(['git','show',m.source_admission()['baseline']+':.github/workflows/foundation.yml'],cwd=R,text=True);self.assertEqual(normal.rstrip(),old.rstrip())
-  job=s.split('\n  staff-oidc:\n')[1];self.assertLess(job.index('--hosted-smoke'),job.index('--hosted-execute'));self.assertIn('if: always()',job);self.assertNotIn('continue-on-error:',job);self.assertNotIn(': write',job);self.assertIn('timeout-minutes: 55',job)
+  job=s.split('\n  staff-oidc:\n')[1];self.assertLess(job.index('--hosted-native-tools'),job.index('--hosted-execute'));self.assertIn('if: always()',job);self.assertNotIn('continue-on-error:',job);self.assertNotIn(': write',job);self.assertIn('timeout-minutes: 47',job)
 
  def test_hosted_resource_pressure_fails_before_runtime(self):
   from types import SimpleNamespace
@@ -365,4 +365,63 @@ class StaffGuards(unittest.TestCase):
   node=__import__('shutil').which('node') or '/home/hasitha-wijerathna/.local/toolchains/node-v24.22.0-linux-x64/bin/node'
   subprocess.run([node,'--input-type=module'],input=js,text=True,capture_output=True,check=True)
   self.assertIn("assert.equal(item.availability,'PRESENT');assert.equal(item.resolution.status,'PASS');",m.HOSTED_SMOKE_JS)
+ def native_staff_good(self):
+  import copy
+  u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical'])
+  return u
+ def test_native_staff_approved_placement_preserves_original_reservation(self):
+  u=self.native_staff_good();a=m.native_staff_admission(u);self.assertEqual(a['sessionRequestSha256'],m.HOSTED_REQUEST);self.assertEqual(a['additionalStaffSessions'],0)
+ def test_native_staff_rejects_authority_limits_and_placement_drift(self):
+  import copy
+  u=self.native_staff_good()
+  for key,value in [('status','REQUESTED_NOT_APPROVED'),('requestSha256','0'*64),('source',''),('runner','ubuntu-24.04'),('placement','SANDBOXED_CONTAINER'),('sessionRequestSha256',m.NATIVE_STAFF_REQUEST),('maximumSecondsIncludingCleanup',901),('activeSeconds',661),('cleanupReserveSeconds',239),('preparationMaximumSeconds',1801),('additionalStaffSessions',1),('additionalSpending',1),('cloudSessions',1),('productionAuthorization','GO'),('qualifiedBrowserRunId',0)]:
+   bad=copy.deepcopy(u);bad['hostedQualification']['nativeStaffPlacement'][key]=value
+   with self.subTest(key=key),self.assertRaises(RuntimeError):m.native_staff_admission(bad)
+ def test_native_staff_rejects_consumed_missing_or_unqualified_browser(self):
+  import copy
+  u=self.native_staff_good()
+  for key,value in [('conditionalStaffSessionsConsumed',1),('nativeStaffPlacement',{}),('nativeBrowserQualification',{})]:
+   bad=copy.deepcopy(u);bad['hostedQualification'][key]=value
+   with self.subTest(key=key),self.assertRaises(RuntimeError):m.native_staff_admission(bad)
+ def test_native_staff_fingerprint_enforcement(self):
+  u=self.native_staff_good()
+  with patch.object(m,'digest',return_value='0'*64),self.assertRaises(RuntimeError):m.native_staff_admission(u)
+ def test_native_staff_cannot_rearm_browser_smoke(self):
+  e,u=self.hosted_good();e['CINENEST_STAFF_NATIVE']='true';u=self.native_staff_good()
+  self.assertEqual(m.hosted_context(e,'a'*40,u)['smokeSessionsConsumed'],1)
+  e['CINENEST_STAFF_NATIVE']='false'
+  with self.assertRaises(RuntimeError):m.hosted_context(e,'a'*40,u)
+ def test_native_staff_cleanup_rejects_foreign_unit_before_systemctl(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   path=Path(tmp);(path/'native-browser-unit.json').write_text(json.dumps({'unit':'unrelated','runId':'123','sha':'a'*40}))
+   with patch.object(m,'hosted_state',return_value={'runId':'123','sha':'a'*40}),patch.object(m.subprocess,'run') as command,self.assertRaises(RuntimeError):m.native_staff_browser_cleanup(path)
+   command.assert_not_called()
+ def test_native_staff_cleanup_unknown_error_fails_closed(self):
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory() as tmp:
+   path=Path(tmp);(path/'native-browser-unit.json').write_text(json.dumps({'unit':'cinenest-native-123','runId':'123','sha':'a'*40}))
+   with patch.object(m,'hosted_state',return_value={'runId':'123','sha':'a'*40}),patch.object(m.subprocess,'run',return_value=SimpleNamespace(returncode=1,stdout='',stderr='permission denied')),self.assertRaises(RuntimeError):m.native_staff_browser_cleanup(path)
+   self.assertTrue((path/'native-browser-unit.json').exists())
+ def test_native_staff_exact_absence_cleanup(self):
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory() as tmp:
+   path=Path(tmp);ref=path/'native-browser-unit.json';ref.write_text(json.dumps({'unit':'cinenest-native-123','runId':'123','sha':'a'*40}))
+   with patch.object(m,'hosted_state',return_value={'runId':'123','sha':'a'*40}),patch.object(m.subprocess,'run',return_value=SimpleNamespace(returncode=1,stdout='',stderr='Unit cinenest-native-123 could not be found.')):m.native_staff_browser_cleanup(path)
+   self.assertFalse(ref.exists())
+ def test_native_staff_command_security_env_and_clamp(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp);(p/'session-started.json').write_text(json.dumps({'epoch':1000}))
+   env={'CINENEST_CUSTOMER_CONTROL_KEY':'PRIVATE_SYNTHETIC_SECRET','CINENEST_STAFF_BROWSER_PLACEMENT':'NATIVE_NONROOT'}
+   with patch.dict(os.environ,{'GITHUB_RUN_ID':'123'}),patch.object(m,'native_staff_artifacts',return_value=(p,p/'chrome')),patch.object(m.shutil,'which',return_value='/pinned/node'),patch.object(m.time,'time',return_value=1000):args,active=m.native_staff_browser_args(p,{'runId':'123'},env,p/'browser-home')
+   self.assertEqual(active,450);text=' '.join(args);self.assertNotIn('PRIVATE_SYNTHETIC_SECRET',text);self.assertIn('--setenv=CINENEST_CUSTOMER_CONTROL_KEY',args)
+   for x in ['NoNewPrivileges=yes','CapabilityBoundingSet=','MemoryMax=2G','MemorySwapMax=0','TasksMax=256','IPAddressDeny=any','IPAddressAllow=localhost','ProtectSystem=strict']:self.assertIn('--property='+x,args)
+   self.assertEqual(args[-2:],['/pinned/node',str(R/'frontend/tests/staff-oidc-e2e.mjs')]);self.assertNotIn('--no-sandbox',text)
+ def test_native_staff_expired_active_time_rejects_before_browser(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp);(p/'session-started.json').write_text(json.dumps({'epoch':1000}))
+   with patch.object(m,'native_staff_artifacts',return_value=(p,p/'chrome')),patch.object(m.time,'time',return_value=1640),self.assertRaises(RuntimeError):m.native_staff_browser_args(p,{'runId':'123'},{},p/'browser-home')
+ def test_native_staff_scope_keeps_smoke_job_and_default_ci_unchanged(self):
+  import subprocess
+  current=(R/'.github/workflows/foundation.yml').read_text();old=subprocess.check_output(['git','show','88f397935a35e7c9ca017a02cfe0eea3d044fa21:.github/workflows/foundation.yml'],cwd=R,text=True)
+  self.assertEqual(current.split('\n  staff-oidc:\n')[0],old.split('\n  staff-oidc:\n')[0]);self.assertEqual(current.split('\n  staff-native-smoke:\n')[1],old.split('\n  staff-native-smoke:\n')[1]);self.assertIn('CINENEST_STAFF_NATIVE:',current)
 if __name__=='__main__':unittest.main()

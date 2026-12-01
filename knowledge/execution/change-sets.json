@@ -12943,17 +12943,17 @@
       "frontend/app/admin/login/page.tsx": "7b6ed23ab363e8e248a92e40ca239a0490664bef40c65c27acd2dd672b218141",
       "frontend/app/admin/page.tsx": "5c8047388c2a57b8fbbb241d16e34d9be5e1cc07d241f4add106274a8c4c2db1",
       "frontend/components/session-panel.tsx": "f021ce5d7a0c22622f01019abc8e24baa9c87c31bb93a65700043e5936c88bb5",
-      "frontend/tests/staff-oidc.test.mjs": "3d66c863530268cdde7b02acf2704ae359ec8a9b7e61e1b1ae4c4f93681e8fd1",
-      "frontend/tests/staff-oidc-e2e.mjs": "1a06ac29e96e7bd2dfa7b94a000f5079a021420e9cfc618ab06147d770615ac2",
+      "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444",
+      "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
-      "scripts/verify-staff-oidc-e2e.py": "a58784212a2eb144cf8717bc1402d98e89604379a31403c219975228af436ae7",
-      "scripts/test-staff-oidc-e2e.py": "039d6773268620a34a423ae1b54b8d3e11a84dfa0b5e236b75747e3005c81729",
+      "scripts/verify-staff-oidc-e2e.py": "3ab045793db46b0debf221f0c0c227e7455f3fe9a61c53d0dfa8006fee3da67d",
+      "scripts/test-staff-oidc-e2e.py": "e8c52096b9ad4daca794e5db969ab15168f098efc3b039f80ab47d76ff46f41d",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "3ac28c58ecdb50adb0a4024b447a14a0fcadfd7d41b228fed8a9c64e16f2e310",
+      "knowledge/PROGRESS.md": "a25481a10c7a56716cffff72febe9e21e87c21a05e28b15a8c953cf92456dc2f",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
-      ".github/workflows/foundation.yml": "9fada751050397d15fc94838f77b864c3b9b4374065666af2f741d288d74b8e7",
+      ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
       "deployment/testing/playwright-seccomp-1.62.1.json": "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849"
     },
     "completionSession": {
@@ -13553,6 +13553,52 @@
         "existingSqlByteVerification": "PASS",
         "adapterAndNativePlacementAdmissionRequired": true,
         "preparationRecordSha256": "393d1e18a21041c02302a8f55ced32945ed97872f2f6a0c18625dd925c84e09f"
+      },
+      "nativeStaffPlacement": {
+        "status": "APPROVED",
+        "source": "Owner explicit Native Staff Placement and Adapter approval in this conversation, 2026-12-01",
+        "requestSha256": "b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c",
+        "recordedAtUtc": "2026-12-01T07:23:35.391547+00:00",
+        "additionalStaffSessions": 0,
+        "additionalSpending": 0,
+        "sourcePaths": [
+          ".github/workflows/foundation.yml",
+          "scripts/verify-staff-oidc-e2e.py",
+          "scripts/test-staff-oidc-e2e.py",
+          "frontend/tests/staff-oidc-e2e.mjs",
+          "frontend/tests/staff-oidc.test.mjs",
+          "knowledge/PROGRESS.md",
+          "knowledge/execution/change-sets.json",
+          "knowledge/execution/status.json",
+          "knowledge/execution/validate_execution.py",
+          "knowledge/manifest.json"
+        ],
+        "runner": "ubuntu-22.04",
+        "placement": "NATIVE_NONROOT",
+        "maximumSecondsIncludingCleanup": 900,
+        "activeSeconds": 660,
+        "cleanupReserveSeconds": 240,
+        "preparationMaximumSeconds": 1800,
+        "sessionRequestSha256": "37ee4f951c787e709396c16cf2eb12ee1d836cfe791c4606cfdf6271d812872f",
+        "qualifiedBrowserRunId": 46590179533,
+        "qualifiedBrowserReceiptSha256": "90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c",
+        "sourceFilesSha256": {
+          ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
+          "scripts/verify-staff-oidc-e2e.py": "3ab045793db46b0debf221f0c0c227e7455f3fe9a61c53d0dfa8006fee3da67d",
+          "scripts/test-staff-oidc-e2e.py": "e8c52096b9ad4daca794e5db969ab15168f098efc3b039f80ab47d76ff46f41d",
+          "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
+          "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
+        },
+        "baselineCommit": "88f397935a35e7c9ca017a02cfe0eea3d044fa21",
+        "cloudSessions": 0,
+        "productionAuthorization": "NONE",
+        "admission": "READY",
+        "offline": {
+          "harnessTests": 79,
+          "staffTransportTests": 12,
+          "status": "PASS",
+          "runtime": "NOT_RUN"
+        }
       }
     }
   }

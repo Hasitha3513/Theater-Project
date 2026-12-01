@@ -2,6 +2,8 @@
 // The OIDC issuer is explicitly a controlled protocol fixture, not a live provider.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readdir } from "node:fs/promises";
 import { once } from "node:events";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
@@ -42,6 +44,95 @@ function failureCode(failure) {
 	if (message.includes("browserType.launch")) return "BROWSER_LAUNCH_FAILED";
 	return "UNCLASSIFIED";
 }
+// Native placement reuses the qualified environment; these verify its actual Staff process.
+function nativeStatus(text) {
+	return Object.fromEntries(
+		text
+			.split("\n")
+			.filter((x) => x.includes(":"))
+			.map((x) => [
+				x.slice(0, x.indexOf(":")),
+				x.slice(x.indexOf(":") + 1).trim(),
+			]),
+	);
+}
+async function nativeStaffParent() {
+	const home = process.env.CINENEST_STAFF_NATIVE_HOME;
+	assert.equal(home, join(run, "browser-home"));
+	assert.equal(process.env.HOME, home);
+	const unit = process.env.CINENEST_STAFF_NATIVE_UNIT;
+	assert.match(unit ?? "", /^cinenest-native-[0-9]+$/);
+	const binary = process.env.CINENEST_STAFF_NATIVE_BINARY;
+	assert.match(
+		binary ?? "",
+		/^\/tmp\/cinenest-staff-tools-[^/]+\/browsers\/chromium-1234\/chrome-linux64\/chrome$/,
+	);
+	assert.equal(chromium.executablePath(), binary);
+	assert.equal(
+		createHash("sha256")
+			.update(await readFile(binary))
+			.digest("hex"),
+		"0b20b130e7edd9dd51873be867761295fe0cfad490c2b9a64f95bd3cfc08fa71",
+	);
+	const status = nativeStatus(await readFile("/proc/self/status", "utf8"));
+	assert.equal(status.NoNewPrivs, "1");
+	assert.match(status.CapEff, /^0+$/);
+	assert.equal(status.Seccomp, "2");
+	const group = (await readFile("/proc/self/cgroup", "utf8")).trim();
+	assert.equal(group, "0::/system.slice/" + unit + ".service");
+	const root = "/sys/fs/cgroup/system.slice/" + unit + ".service";
+	const cpu = (await readFile(root + "/cpu.max", "utf8"))
+		.trim()
+		.split(/\s+/)
+		.map(Number);
+	assert.equal(cpu[0] / cpu[1], 1);
+	for (const [file, value] of [
+		["memory.max", "2147483648"],
+		["memory.swap.max", "0"],
+		["pids.max", "256"],
+	])
+		assert.equal((await readFile(root + "/" + file, "utf8")).trim(), value);
+}
+async function nativeStaffRenderer(browser) {
+	const context = await browser.newContext({ ignoreHTTPSErrors: false });
+	try {
+		const page = await context.newPage();
+		await page.goto("about:blank");
+		const parent = nativeStatus(await readFile("/proc/self/status", "utf8"));
+		const group = await readFile("/proc/self/cgroup", "utf8");
+		let verified = false;
+		for (const id of await readdir("/proc")) {
+			if (!/^\d+$/.test(id)) continue;
+			try {
+				if ((await readFile("/proc/" + id + "/cgroup", "utf8")) !== group)
+					continue;
+				const command = await readFile("/proc/" + id + "/cmdline", "utf8");
+				if (!command.includes("--type=renderer")) continue;
+				const child = nativeStatus(
+					await readFile("/proc/" + id + "/status", "utf8"),
+				);
+				assert.equal(child.NoNewPrivs, "1");
+				assert.match(child.CapEff, /^0+$/);
+				assert.equal(child.Seccomp, "2");
+				assert.ok(
+					Number(child.Seccomp_filters) > Number(parent.Seccomp_filters),
+				);
+				assert.ok(child.NSpid.split(/\s+/).length > 1);
+				verified = true;
+			} catch (error) {
+				if (error.code !== "ENOENT" && error.code !== "ESRCH") throw error;
+			}
+		}
+		assert.equal(
+			verified,
+			true,
+			"Actual native renderer sandbox proof required",
+		);
+	} finally {
+		await context.close();
+	}
+}
+
 const expected = [
 	"configured-realm-and-unauthenticated-denial",
 	"native-login-pkce-session-fixation",
@@ -229,14 +320,18 @@ try {
 	operation = "PRIVATE_TRUST_PREPARATION";
 	// The approved hosted wrapper supplies a private preseeded NSS home.
 	// No host library overlay, global CA edit, Bubblewrap fallback, or TLS bypass.
-	assert.equal(
-		process.env.CINENEST_STAFF_BROWSER_PLACEMENT,
-		"SANDBOXED_CONTAINER",
-	);
 	assert.ok(process.getuid() > 0);
-	assert.ok(["/home/pwuser", "/home/ubuntu"].includes(process.env.HOME));
-	const wrapper = "/ms-playwright/chromium-1234/chrome-linux64/chrome";
-	assert.equal(chromium.executablePath(), wrapper);
+	const placement = process.env.CINENEST_STAFF_BROWSER_PLACEMENT;
+	if (placement === "NATIVE_NONROOT") {
+		await nativeStaffParent();
+	} else {
+		assert.equal(placement, "SANDBOXED_CONTAINER");
+		assert.ok(["/home/pwuser", "/home/ubuntu"].includes(process.env.HOME));
+		assert.equal(
+			chromium.executablePath(),
+			"/ms-playwright/chromium-1234/chrome-linux64/chrome",
+		);
+	}
 	operation = "SANDBOXED_BROWSER_LAUNCH";
 	browser = await chromium.launch({
 		headless: true,
@@ -244,6 +339,7 @@ try {
 		chromiumSandbox: true,
 		args: ["--disable-dev-shm-usage", "--renderer-process-limit=2"],
 	});
+	if (placement === "NATIVE_NONROOT") await nativeStaffRenderer(browser);
 	operation = "FIRST_BROWSER_CONTEXT";
 	let c = await context();
 	let page = await c.newPage();

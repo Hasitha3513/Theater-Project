@@ -155,9 +155,9 @@ jobs:
           git diff --check
 
   staff-oidc:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.staff_oidc }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.v42_postgres }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 47
     permissions:
       contents: read
       actions: read
@@ -166,6 +166,7 @@ jobs:
       cancel-in-progress: false
     env:
       CINENEST_STAFF_HOSTED: 'true'
+      CINENEST_STAFF_NATIVE: 'true'
       CINENEST_STAFF_EXPECTED_SHA: ${{ inputs.expected_sha }}
       CINENEST_STAFF_CONFLICTING_MODE: ${{ inputs.v42_postgres }}
       NEXT_TELEMETRY_DISABLED: '1'
@@ -182,9 +183,9 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version-file: frontend/.node-version
-      - name: Browser-only sandbox and CA smoke before Java/PostgreSQL/application
+      - name: Reuse qualified native browser and verify pinned placement before Java/PostgreSQL/application
         id: browser_smoke
-        run: python3 scripts/verify-staff-oidc-e2e.py --hosted-smoke
+        run: timeout --signal=TERM --kill-after=5s 450s python3 scripts/verify-staff-oidc-e2e.py --hosted-native-tools
       - name: Fetch exact Temurin archive (setup-java v5 cannot parse four-part patch strings)
         if: steps.browser_smoke.outputs.staff_allowed == 'true'
         run: |

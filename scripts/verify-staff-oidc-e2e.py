@@ -181,7 +181,7 @@ HOSTED_IMAGE='mcr.microsoft.com/playwright:v1.62.1-noble@sha256:c091b21d9fae78c7
 HOSTED_POLICY='deployment/testing/playwright-seccomp-1.62.1.json'
 HOSTED_POLICY_SHA='cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849'
 HOSTED_STATE=ROOT/'.cache/staff-hosted-state.json'
-HOSTED_PUBLIC_ENV=['GITHUB_ACTIONS','GITHUB_REPOSITORY','GITHUB_EVENT_NAME','GITHUB_SHA','GITHUB_REF','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR','RUNNER_ENVIRONMENT','GITHUB_STEP_SUMMARY','CINENEST_STAFF_HOSTED','CINENEST_STAFF_EXPECTED_SHA','CINENEST_STAFF_CONFLICTING_MODE']
+HOSTED_PUBLIC_ENV=['GITHUB_ACTIONS','GITHUB_REPOSITORY','GITHUB_EVENT_NAME','GITHUB_SHA','GITHUB_REF','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR','RUNNER_ENVIRONMENT','GITHUB_STEP_SUMMARY','CINENEST_STAFF_HOSTED','CINENEST_STAFF_EXPECTED_SHA','CINENEST_STAFF_CONFLICTING_MODE','CINENEST_STAFF_NATIVE']
 HOSTED_PACKAGES={
  'playwright':('https://registry.npmjs.org/playwright/-/playwright-1.62.1.tgz','sha512-0M+L3LAD8/nm554LOla9Ayx0j0tmFZ0FBcoQ7F1VuVHpM/XpiC8RcDzBQB8W5+hA8L22THxELzeF+2WcUzvcLg=='),
  'playwright-core':('https://registry.npmjs.org/playwright-core/-/playwright-core-1.62.1.tgz','sha512-wPYSwEBJY9GHraISXqyqtx0na0LpO3XEX7jNDhntbex7tzUS7kLnZsOlFruFJB4Hi/rhDMjXGqHewDZ68nYZVw==')}
@@ -211,6 +211,9 @@ def hosted_context(env=None,head=None,unit=None):
         or h.get('additionalStaffSessions')!=0 or h.get('cloudSessions')!=0 or h.get('additionalSpending')!=0
         or h.get('productionAuthorization')!='NONE' or h.get('sameSqlHostedPlacementApproved') is not True):raise RuntimeError('Hosted exact placement authority missing')
     if h.get('conditionalStaffSessionsConsumed',0)!=0:raise RuntimeError('Transferred Staff session already consumed')
+    if e.get('CINENEST_STAFF_NATIVE')=='true':
+        native_staff_admission(u)
+        return h
     if h.get('smokeSessionsConsumed',0)==1:
         c=h.get('smokeCompletion',{})
         if (c.get('status')!='APPROVED' or not c.get('source') or c.get('parentRequestSha256')!=HOSTED_REQUEST
@@ -233,6 +236,7 @@ def hosted_state():
     return s
 
 def hosted_staff_allowed(unit):
+    if native_staff_mode():native_staff_admission(unit);return True
     return unit.get('hostedQualification',{}).get('smokeCompletion',{}).get('staffExecutionAllowed',True) is True
 
 def hosted_session_authority(unit):
@@ -336,6 +340,7 @@ def hosted_run_browser(command,env,path,timeout,log=None):
         if sink:sink.close()
 
 def hosted_browser_cleanup(path):
+    if native_staff_mode():native_staff_browser_cleanup(path)
     ref=path/'browser-container.json'
     if ref.is_file():
         a=json.loads(ref.read_text());r=subprocess.run(['docker','container','inspect',a['name']],capture_output=True,text=True,env=utility.local_docker_environment(),timeout=15)
@@ -402,9 +407,13 @@ def hosted_source():
     token=os.environ.get('GH_TOKEN','')
     if not token:raise RuntimeError('Read-only hosted run guard credential missing')
     request=__import__('urllib.request',fromlist=['Request']).Request('https://api.github.com/repos/Hasitha3513/Theater-Project/actions/runs?event=workflow_dispatch&head_sha='+os.environ['GITHUB_SHA']+'&per_page=100',headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'})
+    if native_staff_mode():
+        meta=__import__('urllib.request',fromlist=['Request']).Request('https://api.github.com/repos/Hasitha3513/Theater-Project',headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'})
+        with urllib.request.urlopen(meta,timeout=20) as response:repo=json.load(response)
+        if repo.get('private') is not False:raise RuntimeError('Free public repository required')
     with urllib.request.urlopen(request,timeout=20) as response:prior=json.load(response)
     if hosted_duplicate_run(prior.get('workflow_runs',[]),os.environ['GITHUB_SHA'],os.environ['GITHUB_RUN_ID']):raise RuntimeError('Prior dispatch for this exact source exists; no automatic retry')
-    hosted_save({'requestSha256':HOSTED_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':time.time(),'smoke':'NOT_RUN','smokeConsumed':False,'staffConsumed':False,'initialImages':{n:hosted_image_present(n) for n in [HOSTED_IMAGE,utility.IMAGE]}})
+    hosted_save({'requestSha256':HOSTED_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':time.time(),'smoke':'NOT_RUN','smokeConsumed':False,'staffConsumed':False,'initialImages':{n:hosted_image_present(n) for n in ([utility.IMAGE] if native_staff_mode() else [HOSTED_IMAGE,utility.IMAGE])}})
     print('PASS exact hosted source/run admission; sandbox/capacity NOT_RUN')
 
 def hosted_smoke_inside():
@@ -460,18 +469,20 @@ def hosted_toolchain():
     java=Path(os.environ.get('JAVA_HOME',''))/'bin/java';version=subprocess.run([str(java),'-version'],capture_output=True,text=True,check=True).stderr
     if '25.0.4.1' not in version or utility.run(['node','--version'])!='v24.22.0' or utility.run(['npm','--version'])!='11.19.1':raise RuntimeError('Hosted approved Java/Node/npm required')
     if json.loads((Path(os.environ['PLAYWRIGHT_MODULE_PATH'])/'package.json').read_text())['version']!='1.62.1':raise RuntimeError('Hosted Playwright pin differs')
-    if not hosted_image_present(utility.IMAGE) or not hosted_image_present(HOSTED_IMAGE):raise RuntimeError('Hosted qualified images absent')
-    return {'java':'25.0.4.1','javaBinarySha256':digest(java),'node':'24.22.0','npm':'11.19.1','playwright':'1.62.1','chromium':'151.0.7922.34','maven':'3.9.16','image':utility.IMAGE,'browserImage':HOSTED_IMAGE}
+    if not hosted_image_present(utility.IMAGE) or (not native_staff_mode() and not hosted_image_present(HOSTED_IMAGE)):raise RuntimeError('Hosted qualified images absent')
+    if native_staff_mode():native_staff_artifacts(s)
+    return {'java':'25.0.4.1','javaBinarySha256':digest(java),'node':'24.22.0','npm':'11.19.1','playwright':'1.62.1','chromium':'151.0.7922.34','maven':'3.9.16','image':utility.IMAGE,'browserImage':NATIVE_BINARY_SHA if native_staff_mode() else HOSTED_IMAGE}
 
 def hosted_runtime_browser(path,env):
     s=hosted_state()
     if s.get('smoke')!='PASS':raise RuntimeError('Qualified browser smoke missing')
     home=hosted_nss(path,path/'tls/ca.crt');wrapper=path/'node-browser-container.py'
-    # Java invokes this one exact browser script. The real Node remains inside the approved container.
-    wrapper.write_text('#!'+sys.executable+'\nimport os,runpy,sys\nif sys.argv[1:]!=["tests/staff-oidc-e2e.mjs"]:raise SystemExit("Exact staff browser command required")\nm=runpy.run_path('+repr(str(Path(__file__).resolve()))+',run_name="staff_browser_helper")\nraise SystemExit(m["hosted_browser_child"]())\n');wrapper.chmod(0o700);env['CINENEST_NODE']=str(wrapper);env['CINENEST_STAFF_BROWSER_PLACEMENT']='SANDBOXED_CONTAINER'
+    # Java invokes only this script; the admitted placement supplies the bounded browser service.
+    wrapper.write_text('#!'+sys.executable+'\nimport os,runpy,sys\nif sys.argv[1:]!=["tests/staff-oidc-e2e.mjs"]:raise SystemExit("Exact staff browser command required")\nm=runpy.run_path('+repr(str(Path(__file__).resolve()))+',run_name="staff_browser_helper")\nraise SystemExit(m["hosted_browser_child"]())\n');wrapper.chmod(0o700);env['CINENEST_NODE']=str(wrapper);env['CINENEST_STAFF_BROWSER_PLACEMENT']='NATIVE_NONROOT' if native_staff_mode() else 'SANDBOXED_CONTAINER'
 
 def hosted_browser_child():
     path=utility.owned_path(os.environ['CINENEST_STAFF_OIDC_RUN']);hosted_state();env=dict(os.environ);home=path/'browser-home'
+    if native_staff_mode():return native_staff_browser_child(path,env,home)
     command=hosted_browser_command(path,'tests/staff-oidc-e2e.mjs',[],'host',env,home)
     return hosted_run_browser(command,env,path,240)
 
@@ -494,6 +505,12 @@ def hosted_cleanup():
         if not existed and hosted_image_present(image):
             try:utility.run(['docker','image','rm',image.rsplit('@',1)[0].rsplit(':',1)[0]+'@'+image.rsplit('@',1)[1]],timeout=45)
             except Exception as e:errors.append(type(e).__name__)
+    if native_staff_mode() and s.get('nativeTools'):
+        try:
+            tools=native_staff_tools_path(s)
+            shutil.rmtree(tools)
+            if tools.exists():raise RuntimeError('Native artifacts cleanup incomplete')
+        except Exception as e:errors.append(type(e).__name__)
     s['cleanup']='FAIL' if errors else'PASS';s['cleanupErrors']=errors;hosted_save(s)
     summary={'sourceSha':s['sha'],'runId':s['runId'],'smoke':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':'PASS' if s.get('staffResult')=='PASS'else'FAIL'if s.get('staffConsumed')else'NOT_RUN','cleanup':s['cleanup'],'privateLogsUploaded':False,'production':'NONE_NO_GO'}
     print(json.dumps(summary))
@@ -505,6 +522,9 @@ def hosted_cleanup():
 def hosted_main(argument):
     hosted_context()
     if argument=='--hosted-source':hosted_source();return 0
+    if argument=='--hosted-native-tools':
+        if not native_staff_mode():raise RuntimeError('Exact native Staff mode required')
+        native_staff_tools();return 0
     if argument=='--hosted-inside-smoke':hosted_smoke_inside();return 0
     if argument=='--hosted-smoke':
         hosted_transient('smoke',480)
@@ -513,18 +533,19 @@ def hosted_main(argument):
         return 0
     if argument=='--hosted-cleanup':hosted_cleanup();return 0
     s=hosted_state()
+    if native_staff_mode() and time.time()-s['createdAtEpoch']>1800:raise RuntimeError('Native Staff preparation window expired')
     if s.get('smoke')!='PASS':raise RuntimeError('Hosted smoke gate failed; no integration allowed')
     os.environ['PLAYWRIGHT_MODULE_PATH']=s['playwrightModule'];os.environ['DOCKER_HOST']='unix:///var/run/docker.sock'
     if argument=='--hosted-prepare':
         if not hosted_staff_allowed(source_admission()):raise RuntimeError('Browser-only completion forbids application preparation')
-        hosted_resource_gate(1);hosted_pull(utility.IMAGE,time.monotonic()+180)
+        (native_resource_gate() if native_staff_mode() else hosted_resource_gate(1));hosted_pull(utility.IMAGE,time.monotonic()+180)
         subprocess.run(['npm','ci','--ignore-scripts'],cwd=ROOT/'frontend',check=True,timeout=180)
         path=utility.new_evidence();s['evidence']=str(path);hosted_save(s)
         utility.supervise('prepare',path,None);return 0
     if argument=='--hosted-execute':
         if not hosted_staff_allowed(source_admission()):raise RuntimeError('Browser-only completion forbids Staff execution')
         if s.get('staffConsumed') or time.time()-s['createdAtEpoch']>40*60:raise RuntimeError('Unused session and enough hosted job time required')
-        hosted_resource_gate(1);path=utility.owned_path(s['evidence']);u=source_admission();sql=u['sqlAdmission'];receipt=path/'sql-approved.json'
+        (native_resource_gate() if native_staff_mode() else hosted_resource_gate(1));path=utility.owned_path(s['evidence']);u=source_admission();sql=u['sqlAdmission'];receipt=path/'sql-approved.json'
         utility.private_json(receipt,{'status':'APPROVED','source':sql['source'],'requestSha256':sql['requestSha256'],'inputs':sql['inputs'],'migrations':u['preservation']['migrations'],'scope':'DISPOSABLE_LOCAL_ONLY','cloudExecution':False})
         utility.MAX_SECONDS=900;utility.ACTIVE_SECONDS=660
         utility.supervise('execute',path,str(receipt));s=hosted_state();s['staffResult']='PASS';s['runtimeSourceSha256']=source_pin();hosted_save(s);return 0
@@ -752,6 +773,97 @@ def native_supervise():
     args+=['--setenv='+k+'='+os.environ[k] for k in keys if os.environ.get(k)];args+=[sys.executable,str(Path(__file__).resolve()),'--native-inside-smoke']
     result=subprocess.run(args,timeout=active+20)
     if result.returncode:raise RuntimeError('Native bounded supervisor failed; no retry')
+
+
+# Exact Owner-approved transfer of the existing, unused Staff reservation; not a new session.
+NATIVE_STAFF_REQUEST='b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c'
+def native_staff_mode():return os.environ.get('CINENEST_STAFF_NATIVE')=='true'
+
+def native_staff_admission(unit):
+    h=unit.get('hostedQualification',{});a=h.get('nativeStaffPlacement',{});q=h.get('nativeBrowserQualification',{})
+    if (a.get('status')!='APPROVED' or not a.get('source') or a.get('requestSha256')!=NATIVE_STAFF_REQUEST
+        or a.get('runner')!='ubuntu-22.04' or a.get('placement')!='NATIVE_NONROOT' or a.get('sessionRequestSha256')!=HOSTED_REQUEST
+        or a.get('maximumSecondsIncludingCleanup')!=900 or a.get('activeSeconds')!=660 or a.get('cleanupReserveSeconds')!=240
+        or a.get('preparationMaximumSeconds')!=1800 or a.get('additionalStaffSessions')!=0 or a.get('additionalSpending')!=0
+        or a.get('cloudSessions')!=0 or a.get('productionAuthorization')!='NONE' or h.get('conditionalStaffSessionsConsumed')!=0
+        or a.get('qualifiedBrowserRunId')!=46590179533 or q.get('status')!='PASS' or q.get('runId')!=46590179533
+        or q.get('receiptSha256')!='90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c'):
+        raise RuntimeError('Exact qualified native Staff placement and unused original session required')
+    pins=a.get('sourceFilesSha256',{})
+    if set(pins)!={'.github/workflows/foundation.yml','scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','frontend/tests/staff-oidc-e2e.mjs','frontend/tests/staff-oidc.test.mjs'} or any(digest(ROOT/n)!=v for n,v in pins.items()):raise RuntimeError('Native Staff source drift')
+    return a
+
+def native_staff_tools_path(s):
+    p=Path(s['nativeTools'])
+    if p.parent!=Path('/tmp') or not p.name.startswith('cinenest-staff-tools-') or p.is_symlink() or p.stat().st_uid!=os.getuid() or p.stat().st_mode&0o077:raise RuntimeError('Unsafe native Staff artifact ownership')
+    a=json.loads((p/'native-staff-owner.json').read_text())
+    if a!={'runId':s['runId'],'sha':s['sha'],'requestSha256':NATIVE_STAFF_REQUEST}:raise RuntimeError('Native Staff artifact identity differs')
+    return p
+
+def native_staff_artifacts(s):
+    p=native_staff_tools_path(s);b=p/'browsers/chromium-1234/chrome-linux64/chrome'
+    if b.is_symlink() or digest(b)!=NATIVE_BINARY_SHA:raise RuntimeError('Native Staff pinned Chromium differs')
+    if json.loads((p/'tools/node_modules/playwright/package.json').read_text())['version']!='1.62.1':raise RuntimeError('Native Staff Playwright differs')
+    return p,b
+
+def native_staff_tools():
+    import tempfile
+    s=hosted_state();native_staff_admission(source_admission())
+    if s.get('nativeTools') or s.get('staffConsumed'):raise RuntimeError('Native Staff preparation cannot be repeated')
+    resources=native_resource_gate()
+    if os.environ.get('ImageVersion')!='20261122.372.1' or resources['kernel']!='6.8.0-1073-azure':raise RuntimeError('Qualified Ubuntu22 image/kernel drift; no runtime authorized')
+    unit='cinenest-native-'+s['runId']
+    check=subprocess.run(['systemctl','show',unit+'.service','-p','LoadState','-p','ActiveState','-p','SubState'],capture_output=True,text=True,timeout=10)
+    before=dict(x.split('=',1) for x in check.stdout.splitlines() if '=' in x)
+    if before!={'LoadState':'not-found','ActiveState':'inactive','SubState':'dead'}:raise RuntimeError('Native Staff unit name not verified unused')
+    s['nativeBeforeUnit']=before
+    p=Path(tempfile.mkdtemp(prefix='cinenest-staff-tools-',dir='/tmp'));p.chmod(0o700)
+    utility.private_json(p/'native-staff-owner.json',{'runId':s['runId'],'sha':s['sha'],'requestSha256':NATIVE_STAFF_REQUEST})
+    s['nativeTools']=str(p);hosted_save(s);deadline=time.monotonic()+400
+    if utility.run(['node','--version'])!='v24.22.0':raise RuntimeError('Native Node differs')
+    if not shutil.which('certutil'):
+        utility.run(['sudo','-n','apt-get','update','-qq'],timeout=60)
+        utility.run(['sudo','-n','apt-get','install','-y','--no-install-recommends','libnss3-tools'],timeout=90)
+    module=hosted_packages(p/'tools/node_modules');native_archive(p,NATIVE_ARCHIVE['url'],NATIVE_ARCHIVE['sha256'],deadline)
+    s['playwrightModule']=str(module);s['smoke']='PASS';s['smokeResult']={'status':'PASS_REUSED','qualifiedRunId':46590179533,'newSmokeExecuted':False};s['nativeResources']=resources
+    native_staff_artifacts(s);hosted_save(s)
+    with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('staff_allowed=true\n')
+    print('PASS pinned native Staff preparation; qualified browser evidence reused; Staff session UNUSED')
+
+def native_staff_browser_args(path,s,env,home):
+    p,b=native_staff_artifacts(s);active=min(450,660-int(time.time()-json.loads((path/'session-started.json').read_text())['epoch']))
+    if active<30:raise RuntimeError('Insufficient Staff browser time; cleanup reserved')
+    args=native_unit_args(path,active)
+    args=[x.replace('--working-directory='+str(path),'--working-directory='+str(ROOT/'frontend')) for x in args]
+    args=[x for x in args if not x.startswith('--property=ReadOnlyPaths=') and not x.startswith('--setenv=PLAYWRIGHT_BROWSERS_PATH=')]
+    args=[x.replace('--setenv=PATH=/usr/bin:/bin','--setenv=PATH='+os.environ['PATH']) for x in args]
+    args[-3:]=[shutil.which('node'),str(ROOT/'frontend/tests/staff-oidc-e2e.mjs')]
+    args.insert(args.index(shutil.which('node')),'--property=ReadOnlyPaths='+str(p)+' '+str(ROOT/'frontend'))
+    allowed=['CINENEST_CUSTOMER_CONTROL_KEY','CINENEST_CUSTOMER_CA','CINENEST_CUSTOMER_TLS_CERT','CINENEST_CUSTOMER_TLS_KEY','CINENEST_STAFF_BROWSER_CONFIG','CINENEST_STAFF_OIDC_RUN','PLAYWRIGHT_MODULE_PATH','NODE_EXTRA_CA_CERTS','CINENEST_STAFF_BROWSER_PLACEMENT']
+    env.update(PLAYWRIGHT_BROWSERS_PATH=str(p/'browsers'),CINENEST_STAFF_NATIVE_BINARY=str(b),CINENEST_STAFF_NATIVE_UNIT='cinenest-native-'+s['runId'],CINENEST_STAFF_NATIVE_HOME=str(home))
+    allowed+=['PLAYWRIGHT_BROWSERS_PATH','CINENEST_STAFF_NATIVE_BINARY','CINENEST_STAFF_NATIVE_UNIT','CINENEST_STAFF_NATIVE_HOME']
+    args.insert(2,'--preserve-env='+','.join(k for k in allowed if env.get(k)))
+    at=args.index(shutil.which('node'));args[at:at]=['--setenv='+k for k in allowed if env.get(k)]
+    return args,active
+
+def native_staff_browser_child(path,env,home):
+    s=hosted_state();args,active=native_staff_browser_args(path,s,env,home)
+    ref=path/'native-browser-unit.json'
+    utility.private_json(ref,{'unit':'cinenest-native-'+s['runId'],'runId':s['runId'],'sha':s['sha']})
+    try:return subprocess.run(args,env=env,timeout=active+20).returncode
+    finally:native_staff_browser_cleanup(path)
+
+def native_staff_browser_cleanup(path):
+    ref=path/'native-browser-unit.json'
+    if not ref.exists():return
+    a=json.loads(ref.read_text());s=hosted_state();unit='cinenest-native-'+s['runId']
+    if a!={'unit':unit,'runId':s['runId'],'sha':s['sha']}:raise RuntimeError('Native Staff cleanup identity differs')
+    subprocess.run(['sudo','-n','systemctl','stop',unit],capture_output=True,timeout=20)
+    state=subprocess.run(['sudo','-n','systemctl','show',unit,'--property=ActiveState','--value'],capture_output=True,text=True,timeout=10)
+    if state.returncode==0 and state.stdout.strip() in ('inactive','failed'):pass
+    elif state.returncode!=0 and ('could not be found' in state.stderr or 'not found' in state.stderr):pass
+    else:raise RuntimeError('Native Staff browser absence unverified')
+    ref.unlink()
 
 def native_main(argument):
     native_context()

@@ -21354,12 +21354,12 @@ STAFF_BASE = '898c3eb562c16276e8bac9cd1687b5a3fdee8c0d'
 STAFF_REQUEST = '3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e'
 STAFF_PATHS = ['backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java', 'backend/src/main/java/com/cinenest/identity/internal/StaffOidcContract.java', 'backend/src/test/java/com/cinenest/identity/internal/StaffOidcContractTest.java', 'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java', 'backend/src/test/java/com/cinenest/IdentityIntegrationTest.java', 'backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java', 'backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java', 'frontend/lib/staff-oidc-backend.ts', 'frontend/lib/backend.ts', 'frontend/app/oauth2/authorization/cinenest/route.ts', 'frontend/app/login/oauth2/code/cinenest/route.ts', 'frontend/app/admin/login/page.tsx', 'frontend/app/admin/page.tsx', 'frontend/components/session-panel.tsx', 'frontend/tests/staff-oidc.test.mjs', 'frontend/tests/staff-oidc-e2e.mjs', 'frontend/tests/transport.test.mjs', 'scripts/verify-staff-oidc-e2e.py', 'scripts/test-staff-oidc-e2e.py', 'deployment/cloud-run/production.template.yaml', 'knowledge/ARCHITECTURE.md', 'knowledge/PROGRESS.md', 'knowledge/execution/change-sets.json', 'knowledge/execution/status.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json', 'knowledge/product/FEATURE_CATALOG.md', 'knowledge/guides/USER_GUIDE.md']
 STAFF_PREFIX_SHA = 'b8502df46f1728b1128f9d52495c7be1a520e32832dcf8c7bf6e8310cf235fcc'
-STAFF_STATE_SHA = '8294e516a56632932ec568d20eb4e2c9cf72ae5fdc6f0c0c2e9a0f97ca8fa9c2'
-STAFF_SUFFIX_SHA = '1cdef494222f59afe5edd7f3d488e3395db2aef573f9ee13c1c9fda9581ccc26'
+STAFF_STATE_SHA = '45d0ac8186c1be7422e920d902073994365af23f12102ea0f23456e945d2e034'
+STAFF_SUFFIX_SHA = 'e82b70244cb3db755095accc4cb33172d2e3ad759b893b4a3cc8a035c7625164'
 STAFF_HOSTED_REQUEST = '37ee4f951c787e709396c16cf2eb12ee1d836cfe791c4606cfdf6271d812872f'
 STAFF_HOSTED_EXTRA = ['.github/workflows/foundation.yml','deployment/testing/playwright-seccomp-1.62.1.json']
 STAFF_HOSTED_SUPPLEMENT_PATHS = ['.github/workflows/foundation.yml','deployment/testing/playwright-seccomp-1.62.1.json','scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','frontend/tests/staff-oidc-e2e.mjs','frontend/tests/staff-oidc.test.mjs','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
-STAFF_HOSTED_WORKFLOW_SHA = '9fada751050397d15fc94838f77b864c3b9b4374065666af2f741d288d74b8e7'
+STAFF_HOSTED_WORKFLOW_SHA = 'eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274'
 def STAFF_extra_paths(state):
     hosted=state.get('hostedQualification')
     if hosted is None:return []
@@ -21374,6 +21374,18 @@ def STAFF_extra_paths(state):
     native=hosted.get('nativeUbuntu22')
     if native is not None and (native.get('status')!='APPROVED' or not native.get('source') or not re.fullmatch('[a-f0-9]{64}',native.get('requestSha256','')) or native.get('runner')!='ubuntu-22.04' or native.get('placement')!='NATIVE_NONROOT' or native.get('sessionsAuthorized')!=1 or native.get('sessionsConsumed') not in (0,1) or native.get('maximumSecondsIncludingCleanup')!=600 or native.get('cleanupReserveSeconds')!=120 or native.get('staffExecutionAllowed') is not False or native.get('additionalStaffSessions')!=0 or native.get('cloudSessions')!=0 or native.get('additionalSpending')!=0 or native.get('productionAuthorization')!='NONE'):
         raise ValueError('Native Ubuntu22 exact approval missing or expanded')
+    placement=hosted.get('nativeStaffPlacement')
+    if placement is not None:
+        expected=['.github/workflows/foundation.yml','scripts/verify-staff-oidc-e2e.py','scripts/test-staff-oidc-e2e.py','frontend/tests/staff-oidc-e2e.mjs','frontend/tests/staff-oidc.test.mjs','knowledge/PROGRESS.md','knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/validate_execution.py','knowledge/manifest.json']
+        if (placement.get('status')!='APPROVED' or not placement.get('source') or placement.get('requestSha256')!='b19eec3739c905a2b2acebe5632ea8d8efe5e94f57b857548c9bbad33f93a18c'
+            or placement.get('sourcePaths')!=expected or placement.get('runner')!='ubuntu-22.04' or placement.get('placement')!='NATIVE_NONROOT'
+            or placement.get('maximumSecondsIncludingCleanup')!=900 or placement.get('activeSeconds')!=660 or placement.get('cleanupReserveSeconds')!=240
+            or placement.get('preparationMaximumSeconds')!=1800 or placement.get('sessionRequestSha256')!=STAFF_HOSTED_REQUEST
+            or placement.get('additionalStaffSessions')!=0 or placement.get('additionalSpending')!=0 or placement.get('cloudSessions')!=0 or placement.get('productionAuthorization')!='NONE'
+            or placement.get('qualifiedBrowserRunId')!=46590179533 or placement.get('qualifiedBrowserReceiptSha256')!='90ff0ddc58b486db1dedc247e0051abe8dc0e8494886f40e0d9df096dc0aaa3c'):
+            raise ValueError('Native Staff exact placement admission drift')
+        pins=placement.get('sourceFilesSha256',{})
+        if set(pins)!=set(expected[:5]) or any(hashlib.sha256((R/n).read_bytes()).hexdigest()!=v for n,v in pins.items()):raise ValueError('Native Staff source fingerprints differ')
     return STAFF_HOSTED_EXTRA
 def STAFF_errors(publication=False):
     try:
