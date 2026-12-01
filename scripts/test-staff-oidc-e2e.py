@@ -66,7 +66,8 @@ class StaffGuards(unittest.TestCase):
   import subprocess
   s=(R/'frontend/tests/staff-oidc-e2e.mjs').read_text();function=s[s.index('function failureCode('):s.index('const expected =')]
   js=function+"\nimport assert from 'node:assert/strict';assert.equal(failureCode({message:'PRIVATE token=secret ERR_CERT_AUTHORITY_INVALID'}),'ERR_CERT_AUTHORITY_INVALID');assert.equal(failureCode({message:'PRIVATE token=secret'}),'UNCLASSIFIED');assert.equal(failureCode({message:'browserType.launch: PRIVATE'}),'BROWSER_LAUNCH_FAILED');"
-  node='/home/hasitha-wijerathna/.local/toolchains/node-v24.22.0-linux-x64/bin/node'
+  node=__import__('shutil').which('node');self.assertIsNotNone(node,'Pinned Node must be available on PATH')
+  self.assertEqual(subprocess.run([node,'--version'],check=True,capture_output=True,text=True).stdout.strip(),'v24.22.0')
   subprocess.run([node,'--input-type=module','-e',js],check=True,capture_output=True)
   catch=s[s.index('} catch (failure) {'):];self.assertNotIn('failure.message',catch);self.assertNotIn('failure.stack',catch);self.assertIn('failureCode: failureCode(failure)',catch)
  def hosted_good(self):

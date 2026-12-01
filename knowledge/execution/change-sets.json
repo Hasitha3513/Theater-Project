@@ -12938,8 +12938,16 @@
       ],
       "staffRuntimeReceiptSha256": "f34ee0711ab48c7880c0edcaaac3f2a6f2b705492818d9c2fbf18c33e069a681",
       "historicalReplay": "PENDING_HOSTED_BEFORE_MERGE",
-      "prCi": "PENDING",
-      "mainCi": "PENDING"
+      "prCi": "FAILED_TEST_HOST_PATH_CORRECTED_PENDING_RECHECK",
+      "mainCi": "PENDING",
+      "ciCompatibility": {
+        "runId": 46639971098,
+        "scope": "Offline test executable lookup only",
+        "defect": "Local absolute Node path absent on hosted runner",
+        "correction": "Use PATH-resolved Node and assert exact24.22.0 version",
+        "functionalRuntimeHarnessOrSqlChanged": false,
+        "qualifiedSourceStillValid": true
+      }
     },
     "preservation": {
       "migrations": {
@@ -13011,10 +13019,10 @@
       "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
       "scripts/verify-staff-oidc-e2e.py": "1b171858b0c7d7b305bb231c59482f1d5e75f002bc55e31e37034e338cdaa64b",
-      "scripts/test-staff-oidc-e2e.py": "176d843ecff3dde86ac36e5869012d41d0172502f0a04ac43b4134e9114ca49b",
+      "scripts/test-staff-oidc-e2e.py": "76cc75fa58683249e6099b7ed3cb7536bde3f359355932e8fe3603bb693aca3e",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "1944aea6c5fd672c84260b63573983fe94258de6e47d093f2d7342056ea42a56",
+      "knowledge/PROGRESS.md": "02877218cf7f1fb630ba0ce9c256cf942ae725cc721659ace7621b03e67e3e2b",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
@@ -13649,7 +13657,7 @@
         "sourceFilesSha256": {
           ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
           "scripts/verify-staff-oidc-e2e.py": "1b171858b0c7d7b305bb231c59482f1d5e75f002bc55e31e37034e338cdaa64b",
-          "scripts/test-staff-oidc-e2e.py": "176d843ecff3dde86ac36e5869012d41d0172502f0a04ac43b4134e9114ca49b",
+          "scripts/test-staff-oidc-e2e.py": "76cc75fa58683249e6099b7ed3cb7536bde3f359355932e8fe3603bb693aca3e",
           "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
           "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
         },
