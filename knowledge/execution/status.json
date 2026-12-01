@@ -37423,10 +37423,10 @@
       "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
       "frontend/tests/transport.test.mjs": "773a46ecdef6bb75d0a9523f754c00c40d0394affaf0ddc0b384d743a8d4ada2",
       "scripts/verify-staff-oidc-e2e.py": "74e74405f5d45ebad174cf36725b1e962e28465bcd32a852fbae793a1abebb28",
-      "scripts/test-staff-oidc-e2e.py": "6a80f4c1de0559c3d5585c7f44ea8aeb92167d2c05af0ec04e4584c9d4d5fef3",
+      "scripts/test-staff-oidc-e2e.py": "7aaab89801ced80282d513bafe67ab87e10e56e312e63c11bdd5df103581b7bc",
       "deployment/cloud-run/production.template.yaml": "ece35dc34e22087297f0f7722c1a239ab5926b5fca75d0b41b2bca1a05be4adb",
       "knowledge/ARCHITECTURE.md": "f5ffbc0b0f3834b89ae9e26b3a5866c36cda899b9752372ddf9b7566c296fa7a",
-      "knowledge/PROGRESS.md": "fb3d91640398658e9e0b6ac3229a0292a28a22d59481957ea63e7ad1aa30e427",
+      "knowledge/PROGRESS.md": "853680d45ccf3d1fc87253b88d032b432101b35f0a9aaffb8eb4bca100684bb3",
       "knowledge/product/FEATURE_CATALOG.md": "52d8d030b333dbc616d0ca4e86667cfa2f2623453e1bf17b60fcea6084b6ebb6",
       "knowledge/guides/USER_GUIDE.md": "ed739d2a38861cdab84ffe0662f8a50a8e2d8c1a6b851db05026f8aba3844ac4",
       ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
@@ -38061,7 +38061,7 @@
         "sourceFilesSha256": {
           ".github/workflows/foundation.yml": "eec671dc0eda465a2d7a409fe6b6aeec21a6dadbeeb070e9f4f0549054215274",
           "scripts/verify-staff-oidc-e2e.py": "74e74405f5d45ebad174cf36725b1e962e28465bcd32a852fbae793a1abebb28",
-          "scripts/test-staff-oidc-e2e.py": "6a80f4c1de0559c3d5585c7f44ea8aeb92167d2c05af0ec04e4584c9d4d5fef3",
+          "scripts/test-staff-oidc-e2e.py": "7aaab89801ced80282d513bafe67ab87e10e56e312e63c11bdd5df103581b7bc",
           "frontend/tests/staff-oidc-e2e.mjs": "6194dcea33b7639ecfc6ecdef47ce35d9d509f67aefa58ab1f7df1cb99609bb6",
           "frontend/tests/staff-oidc.test.mjs": "64dc3ba4a64a44ed831edf702c305260d219842b9a9af971e636046e53f36444"
         },
@@ -38070,7 +38070,7 @@
         "productionAuthorization": "NONE",
         "admission": "READY",
         "offline": {
-          "harnessTests": 86,
+          "harnessTests": 89,
           "staffTransportTests": 12,
           "status": "PASS",
           "runtime": "FAIL_SESSION_CONSUMED"
@@ -38130,7 +38130,20 @@
           "production": "NONE_NO_GO",
           "receiptSha256": "450f804af2125fdf963851d102631d02379166082e19bb78fa1798512071b299"
         },
-        "postFailureAttribution": "Implemented sanitized browser-group/protocol/JUnit-frame extraction with offline tests; new diagnostics NOT_RUNTIME_QUALIFIED; no further session authorized"
+        "postFailureAttribution": "Implemented sanitized browser-group/protocol/JUnit-frame extraction with offline tests; new diagnostics NOT_RUNTIME_QUALIFIED; no further session authorized",
+        "failureReportingVerification": {
+          "status": "PASS_OFFLINE_ONLY",
+          "candidateBase": "b861ba2aec62622e51629498434f9f5b9768cb9c",
+          "regressions": [
+            "nonzero worker publishes expected/actual and sanitized browser failure before raising",
+            "worker stop/finally still runs",
+            "GitHub stdout and step summary preserve failed result with runId/sourceSha correlation",
+            "cleanup exception publishes result and remains FAIL"
+          ],
+          "oldAssertion": "UNKNOWN_NO_ARTIFACTS",
+          "newRuntime": "NOT_RUN_NOT_AUTHORIZED",
+          "realHostedPublication": "NOT_VERIFIED_REQUIRES_FRESH_SESSION"
+        }
       }
     }
   }

@@ -456,4 +456,30 @@ class StaffGuards(unittest.TestCase):
    with patch.object(m,'ROOT',p):self.assertEqual(m.staff_result_diagnostics(p)['browser'],'UNKNOWN')
    (p/'browser-results.json').write_text('INVALID PRIVATE')
    with patch.object(m,'ROOT',p):self.assertEqual(m.staff_result_diagnostics(p)['browser'],'UNKNOWN')
+ def test_failed_worker_publishes_sanitized_browser_result_before_raising_and_stops_unit(self):
+  import io,contextlib
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory(prefix='cinenest-customer-credential-') as tmp:
+   path=Path(tmp);(path/'browser-results.json').write_text(json.dumps({'status':'FAIL','groups':[],'failedGroup':m.GROUPS[0],'operation':'FIRST_HTTPS_NAVIGATION','failureCode':'ERR_CERT_AUTHORITY_INVALID','actualStatus':401,'expectedStatus':200,'secret':'PRIVATE_SECRET'}))
+   calls=[]
+   def command(args,**kw):
+    calls.append(args)
+    if 'stdout' in kw and hasattr(kw['stdout'],'write'):kw['stdout'].write('[ERROR] MojoFailureException PRIVATE_SECRET\n');return SimpleNamespace(returncode=1)
+    return SimpleNamespace(returncode=0,stdout='inactive\n',stderr='')
+   output=io.StringIO()
+   with patch.object(m,'ROOT',path),patch.object(m,'hosted_mode',return_value=True),patch.object(m,'tls_readiness'),patch.object(m,'hosted_runtime_browser'),patch.object(m.subprocess,'run',side_effect=command),contextlib.redirect_stdout(output),self.assertRaisesRegex(RuntimeError,'postgres-http-chromium failed'):
+    m.stage('postgres-http-chromium',['./mvnw','test'],path,dict(os.environ),path,m.time.monotonic()+60)
+   summary=json.loads(output.getvalue());self.assertEqual(summary['diagnostics']['staffResult']['actualStatus'],401);self.assertEqual(summary['diagnostics']['staffResult']['expectedStatus'],200);self.assertNotIn('PRIVATE_SECRET',output.getvalue());self.assertTrue((path/'postgres-http-chromium-failure.json').exists());self.assertFalse((path/'active-worker.json').exists());self.assertTrue(any('stop'in call for call in calls))
+ def hosted_failure_report_fixture(self,cleanup_failure):
+  import io,contextlib
+  with tempfile.TemporaryDirectory(prefix='cinenest-customer-credential-') as tmp:
+   path=Path(tmp);(path/'tls').mkdir();(path/'browser-results.json').write_text(json.dumps({'status':'FAIL','groups':[],'failedGroup':m.GROUPS[0],'operation':'FIRST_HTTPS_NAVIGATION','failureCode':'ERR_CERT_AUTHORITY_INVALID','actualStatus':401,'expectedStatus':200,'secret':'PRIVATE_SECRET'}));report=path/'summary.md';state={'runId':'12345','sha':'a'*40,'evidence':str(path),'staffConsumed':True,'initialImages':{}}
+   output=io.StringIO()
+   with patch.object(m,'ROOT',path),patch.object(m,'HOSTED_STATE',path/'browser-results.json'),patch.object(m,'hosted_state',return_value=state),patch.object(m,'native_staff_mode',return_value=False),patch.object(m,'hosted_save'),patch.object(m.subprocess,'run'),patch.object(m,'cleanup',side_effect=RuntimeError('PRIVATE_SECRET')if cleanup_failure else None),patch.dict(os.environ,{'GITHUB_STEP_SUMMARY':str(report)}),contextlib.redirect_stdout(output):
+    if cleanup_failure:
+     with self.assertRaisesRegex(RuntimeError,'Hosted cleanup incomplete'):m.hosted_cleanup()
+    else:m.hosted_cleanup()
+   value=json.loads(output.getvalue());self.assertEqual(value['staff'],'FAIL');self.assertEqual(value['runId'],'12345');self.assertEqual(value['sourceSha'],'a'*40);self.assertEqual(value['staffDiagnostics']['failureCode'],'ERR_CERT_AUTHORITY_INVALID');self.assertEqual(value['staffDiagnostics']['actualStatus'],401);self.assertEqual(value['staffDiagnostics']['expectedStatus'],200);self.assertEqual(value['cleanup'],'FAIL'if cleanup_failure else'PASS');self.assertIn('ERR_CERT_AUTHORITY_INVALID',report.read_text());self.assertNotIn('PRIVATE_SECRET',output.getvalue()+report.read_text());return value
+ def test_unsuccessful_staff_result_is_published_to_stdout_and_step_summary(self):self.hosted_failure_report_fixture(False)
+ def test_result_is_published_even_if_cleanup_raises_without_hiding_cleanup_failure(self):self.hosted_failure_report_fixture(True)
 if __name__=='__main__':unittest.main()
