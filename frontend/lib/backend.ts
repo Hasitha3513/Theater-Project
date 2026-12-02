@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 import { staffTransport } from "./staff-oidc-backend";
 
 // Transport adapter for three existing CN-AUTH-001 routes; no policy or second session store.
@@ -61,7 +62,7 @@ export async function forwardSession(
 			if (!token) return new Response(null, { status: 403 });
 			headers.set("X-CSRF-TOKEN", token);
 		}
-		const upstream = await fetch(new URL(path, target), {
+		const upstream = await originFetch(new URL(path, target), {
 			method: request.method,
 			headers,
 			cache: "no-store",

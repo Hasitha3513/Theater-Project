@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 // Native staff transport. No token exchange, identity decision, or live-provider activation here.
 export function staffTransport(request: Request) {
 	if (
@@ -122,7 +123,7 @@ export async function forwardStaffOidc(
 			.filter((x) => x.startsWith("CINENEST_SESSION="));
 		if (cookies.length > 1) return empty(400);
 		if (cookies[0]) forwarded.set("Cookie", cookies[0]);
-		const response = await fetch(target, {
+		const response = await originFetch(target, {
 			headers: forwarded,
 			cache: "no-store",
 			redirect: "manual",

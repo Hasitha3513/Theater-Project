@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 import {
 	cancellationCommand,
 	cancellationResult,
@@ -113,7 +114,7 @@ export async function forwardCancellation(request: Request): Promise<Response> {
 			)
 		)
 			return fail(503);
-		const response = await fetch(new URL(url.pathname, origin), {
+		const response = await originFetch(new URL(url.pathname, origin), {
 			method: request.method,
 			headers: upstream,
 			body,

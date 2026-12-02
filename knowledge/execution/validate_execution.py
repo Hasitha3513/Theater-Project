@@ -21627,5 +21627,122 @@ def SLS_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=SLS_errors
 inert_ci_main=SLS_main
+# Exact Owner-approved origin authentication successor. Frozen predecessor is replayed unchanged.
+ORIGIN_BASE = 'a7221e380ebe7592aeda60a1a6418a9b8f398007'
+ORIGIN_REQUEST = 'b09806be053266b1c91d814f3ec4dc53a327f7ffa932c22b90f65f141a5d3a80'
+ORIGIN_AMENDMENT = '7483762abca72b2b7d663f92f521e856808da12c07022018759a77f8bc599065'
+ORIGIN_PREFIX_SHA = 'fcbd7268b155af4886e8e263a70bd424edebef39b013962e997276da9c710174'
+ORIGIN_GUARD_SHA = 'e5194e9611a621b24119f61983d52c04c2d78fd22c9de00622e9f543dbe74bad'
+ORIGIN_STATE_SHA = 'ab1e387022bba36b62472b7f60bd6d7272d99f78621e6ef3bc410ac6913cecb4'
+
+def ORIGIN_errors(publication=False):
+    try:
+        current=json.loads((K/'execution/status.json').read_text())
+        state=current.pop('originAuthentication')
+        sibling=json.loads((K/'execution/change-sets.json').read_text())
+        if state!=sibling.pop('originAuthentication'):return ['Origin registries disagree']
+        if hashlib.sha256(json.dumps(state,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=ORIGIN_STATE_SHA:return ['Origin state fingerprint drift']
+        if state['status']!='READY' or state['baseline']!=ORIGIN_BASE or state['authority']['status']!='APPROVED':return ['Origin READY Owner authority missing']
+        a=state['authority'];request=json.loads(a['requestRaw']);amendment=json.loads(a['amendmentRaw'])
+        if not a['ownerSource'] or hashlib.sha256(a['requestRaw'].encode()).hexdigest()!=ORIGIN_REQUEST or a['requestSha256']!=ORIGIN_REQUEST or hashlib.sha256(a['amendmentRaw'].encode()).hexdigest()!=ORIGIN_AMENDMENT or a['amendmentSha256']!=ORIGIN_AMENDMENT:return ['Origin exact Owner packet missing']
+        paths=[n.replace('/_workload/','/%5Fworkload/') for n in request['sourceAdmission']['orderedPaths']]+['knowledge/execution/validate_execution.py']
+        if len(paths)!=32 or paths!=state['orderedPaths'] or amendment['resultingAuthorizedPathCount']!=32:return ['Origin path scope expansion']
+        if state['runtimeSessions']!=0 or state['cloudMutations'] or state['additionalSpending']!=0 or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7} or state['providerExecution']!='BLOCKED_NOT_READY_NOT_APPROVED' or state['neon']!='BLOCKED_SUPPORT_01091324':return ['Origin authority expansion']
+        for n,obj in [('status.json',current),('change-sets.json',sibling)]:
+            old=json.loads(v41_git('show',ORIGIN_BASE+':knowledge/execution/'+n,text=True))
+            active=obj['serverlessImplementation']['ciSqlQualification']
+            previous=old['serverlessImplementation']['ciSqlQualification']
+            if state['normalCiPredecessor']!=previous or active.get('originSourceParentRequestSha256')!=previous['requestSha256']:return ['Origin normal CI authority history changed']
+            before=json.loads(previous['requestRaw']);after=json.loads(active['requestRaw'])
+            expected=dict(before['sourceSha256'])
+            for source in set(expected)&set(paths):expected[source]=hashlib.sha256((R/source).read_bytes()).hexdigest()
+            if after.pop('sourceSha256')!=expected or before.pop('sourceSha256') is None or after!=before:return ['Origin SQL/CI scope changed']
+            if hashlib.sha256(active['requestRaw'].encode()).hexdigest()!=active['requestSha256'] or active['requestSha256']!=state['normalCiDerivedSha256'] or active.get('status')!='APPROVED' or not active.get('ownerSource'):return ['Origin derived CI fingerprint missing']
+            projected=dict(obj);projected['serverlessImplementation']=dict(obj['serverlessImplementation']);projected['serverlessImplementation']['ciSqlQualification']=previous
+            if projected!=old:return ['Origin historical registry drift']
+        for n,h in state['baselineSha256'].items():
+            old=v41_git('show',ORIGIN_BASE+':'+n) if h is not None else None
+            if (hashlib.sha256(old).hexdigest() if old is not None else None)!=h:return ['Origin baseline fingerprint drift']
+        for row in v41_git('ls-tree','-rz',ORIGIN_BASE,text=True).split('\0'):
+            if not row:continue
+            meta,n=row.split('\t',1);mode,kind,h=meta.split()
+            if kind!='blob' or n in paths:continue
+            f=R/n
+            if not f.is_file() or f.is_symlink():return ['Origin protected source missing']
+            raw=f.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!=h:
+                if n!='.gitignore' or hashlib.sha256(raw).hexdigest()!=state['workspacePreserved']['tracked'].get(n):return ['Origin protected source drift: '+n]
+        changed=set(v41_git('diff','--name-only','-z',ORIGIN_BASE,text=True).split('\0'))-{''}
+        if changed-set(paths)-set(state['workspacePreserved']['tracked']):return ['Origin unauthorized tracked path']
+        new=set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-{''}
+        for n in new-set(paths):
+            if n.startswith('frontend/.open-next/') and '..' not in Path(n).parts and '\\' not in n and not (R/'frontend/.open-next').is_symlink():continue
+            if n.startswith('scripts/__pycache__/') and n.endswith('.pyc'):continue
+            f=R/n
+            if n not in state['workspacePreserved']['untracked'] or f.is_symlink() or hashlib.sha256(f.read_bytes()).hexdigest()!=state['workspacePreserved']['untracked'][n]:return ['Origin unauthorized new path']
+        staged=set(v41_git('diff','--cached','--name-only','-z',text=True).split('\0'))-{''}
+        if staged-set(paths):return ['Origin unrelated staged path']
+        for n,h in state['sourceSha256'].items():
+            f=R/n
+            if n not in paths or f.is_symlink() or not f.is_file() or hashlib.sha256(f.read_bytes()).hexdigest()!=h:return ['Origin source fingerprint drift']
+        migrations={str(f.relative_to(R)) for f in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}
+        prior=json.loads(v41_git('show',ORIGIN_BASE+':knowledge/execution/status.json',text=True))['serverlessImplementation']
+        if migrations!=set(prior['preservation'])|{'backend/src/main/resources/db/migration/V49__durable_serverless_wakeups.sql'}:return ['Origin unadmitted migration inventory']
+        code=(K/'execution/validate_execution.py').read_text();prefix,suffix=code.split('# Exact Owner-approved origin authentication successor.',1)
+        if hashlib.sha256(prefix.encode()).hexdigest()!=ORIGIN_PREFIX_SHA:return ['Origin historical validator changed']
+        for key in ['ORIGIN_GUARD_SHA','ORIGIN_STATE_SHA']:
+            suffix=re.sub(r"(?m)^"+key+r" = '[a-f0-9]{64}'$",key+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=ORIGIN_GUARD_SHA:return ['Origin validator guard changed']
+        if publication and (state['phase']!='LOCAL_QUALIFIED' or state['qualification']['offline']!='PASS'):return ['Origin offline qualification incomplete']
+    except (KeyError,OSError,ValueError,TypeError,subprocess.SubprocessError):return ['Origin admission inputs unavailable']
+    return []
+
+def ORIGIN_negative_controls():
+    from unittest.mock import patch
+    load=json.loads
+    for field,value in [('status','BLOCKED'),('authority',{}),('orderedPaths',[]),('runtimeSessions',1),('cloudMutations',True),('additionalSpending',1),('productionAuthorization','GO'),('part1',{'completed':7,'total':7}),('neon','PASS'),('providerExecution','READY')]:
+        def forged(raw,*args,**kwargs):
+            obj=load(raw,*args,**kwargs)
+            if isinstance(obj,dict) and 'originAuthentication' in obj:obj['originAuthentication'][field]=value
+            return obj
+        with patch.object(json,'loads',side_effect=forged):
+            if not ORIGIN_errors():raise ValueError('Origin negative accepted '+field)
+    glob=Path.glob;folder=R/'backend/src/main/resources/db/migration'
+    with patch.object(Path,'glob',lambda path,*a,**kw:iter([*glob(path,*a,**kw),folder/'V27__unapproved.sql']) if path==folder else glob(path,*a,**kw)):
+        if not ORIGIN_errors():raise ValueError('Origin unapproved migration accepted')
+    output=subprocess.check_output
+    for mode in ['diff','ls-files']:
+        def unknown(argv,*args,**kwargs):
+            result=output(argv,*args,**kwargs)
+            if mode in argv and (mode=='ls-files' and '--others' in argv or mode=='diff' and '--name-only' in argv):
+                addition='\0backend/unadmitted-origin.java\0'
+                return result+addition if isinstance(result,str) else result+addition.encode()
+            return result
+        with patch.object(subprocess,'check_output',side_effect=unknown):
+            if not ORIGIN_errors():raise ValueError('Origin unauthorized source accepted '+mode)
+    original=Path.read_bytes;target=R/'backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java'
+    with patch.object(Path,'read_bytes',lambda path,*a,**kw:original(path,*a,**kw)+b'\nUNAPPROVED' if path==target else original(path,*a,**kw)):
+        if not ORIGIN_errors():raise ValueError('Origin protected backend drift accepted')
+    print('PASS origin exact authority/realm/provider/runtime/spending/path/migration negative controls')
+
+def ORIGIN_main():
+    import sys,tempfile,os
+    admission=sys.argv[1:]==['--serverless-admission-only']
+    errors=ORIGIN_errors(publication=not admission)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    ORIGIN_negative_controls()
+    if admission:print('PASS origin32path source admission; full replay NOT_RUN');return 0
+    if sys.argv[1:]:print('FAIL unknown origin arguments');return 1
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-origin-replay-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',ORIGIN_BASE],check=True,env=env)
+        if (R/'frontend/package-lock.json').read_bytes()!=(target/'frontend/package-lock.json').read_bytes():raise ValueError('Origin dependency lock drift')
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=ORIGIN_errors
+inert_ci_main=ORIGIN_main
 if __name__ == '__main__':
-    raise SystemExit(SLS_main())
+    raise SystemExit(ORIGIN_main())

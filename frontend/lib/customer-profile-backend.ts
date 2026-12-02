@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 import { profileEdit, profileRecord } from "./customer-profile";
 export async function forwardCustomerProfile(
 	request: Request,
@@ -76,7 +77,7 @@ export async function forwardCustomerProfile(
 			headers.set("Content-Type", "application/json");
 			headers.set("X-CSRF-TOKEN", request.headers.get("x-csrf-token") ?? "");
 		}
-		const upstream = await fetch(new URL("/api/accounts/me/profile", target), {
+		const upstream = await originFetch(new URL("/api/accounts/me/profile", target), {
 			method: request.method,
 			headers,
 			body,

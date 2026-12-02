@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 // S1: isolated protocol qualification only. Never an arbitrary redirect or live-provider activation.
 export async function forwardFacebookSso(
 	request: Request,
@@ -115,7 +116,7 @@ export async function forwardFacebookSso(
 			.map((x) => x.trim())
 			.find((x) => x.startsWith("CINENEST_SESSION="));
 		if (cookie) forwarded.set("Cookie", cookie);
-		const response = await fetch(target, {
+		const response = await originFetch(target, {
 			headers: forwarded,
 			cache: "no-store",
 			redirect: "manual",
