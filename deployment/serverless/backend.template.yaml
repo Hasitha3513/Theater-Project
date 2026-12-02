@@ -5,7 +5,8 @@ kind: Service
 metadata:
   name: cinenest-customer-serverless-qualification
   annotations:
-    run.googleapis.com/ingress: internal
+    run.googleapis.com/ingress: all # Worker reachability; IAM checks remain mandatory.
+    run.googleapis.com/invoker-iam-disabled: 'false'
 spec:
   template:
     metadata:
@@ -51,3 +52,8 @@ spec:
 # No allUsers policy. Staff requires a distinct admitted service and pinned staff origin.
 # Neon direct endpoint for migration; transaction pooling requires independent SQL/session-lock qualification.
 # Database URL must retain sslmode=verify-full with the approved CA. No production secrets occur here.
+
+# Separate realm WIF subjects -> matching invoker SA only (Workload Identity User).
+# Run Invoker on only matching service; no SA keys or public IAM grants.
+# STS access token -> projects/-/serviceAccounts/SA:generateIdToken -> X-Serverless-Authorization.
+# Pin generated Run audience; preserve application Authorization/cookies/CSRF.

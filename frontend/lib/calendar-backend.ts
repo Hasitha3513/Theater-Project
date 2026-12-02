@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 // Dedicated read-only calendar transport; no changes to other proxy routes.
 export function calendarQuery(url: URL) {
 	if (
@@ -56,7 +57,7 @@ export async function forwardCalendar(request: Request) {
 				.map((c) => c.trim())
 				.find((c) => c.startsWith("CINENEST_SESSION="));
 		if (cookie) upstream.set("Cookie", cookie);
-		const r = await fetch(new URL(url.pathname + url.search, origin), {
+		const r = await originFetch(new URL(url.pathname + url.search, origin), {
 			method: "GET",
 			headers: upstream,
 			cache: "no-store",

@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 // Exact Identity transport. The backend selects the mode; no credentials or tokens are retained here.
 const actions = new Set([
 	"csrf",
@@ -115,7 +116,7 @@ export async function forwardManualAuth(
 			headers.set("Content-Type", "application/json");
 			headers.set("X-CSRF-TOKEN", request.headers.get("x-csrf-token") ?? "");
 		}
-		const upstream = await fetch(new URL(`/api/auth/${action}`, origin), {
+		const upstream = await originFetch(new URL(`/api/auth/${action}`, origin), {
 			method: request.method,
 			headers,
 			body,

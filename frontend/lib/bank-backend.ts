@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 import { trustedBankRoute } from "./trusted-bank";
 // Dedicated bounded binary transport. Existing JSON adapters remain unchanged.
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -374,7 +375,7 @@ export async function forwardBank(request: Request): Promise<Response> {
 						: 65536,
 			);
 		}
-		const response = await fetch(new URL(url.pathname + url.search, origin), {
+		const response = await originFetch(new URL(url.pathname + url.search, origin), {
 			method: request.method,
 			headers: upstream,
 			body: body as BodyInit | undefined,

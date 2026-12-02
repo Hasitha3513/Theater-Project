@@ -170,6 +170,16 @@ def validate_consolidation(check):
     missing = {name for name in removal_tree if not (repo / name).is_file()}
     check(missing == expected, 'Unlisted deletion or incomplete approved removal')
     current_md = {name for name in subprocess.check_output(['git', '-C', str(repo), 'ls-files', '--cached', '--others', '--exclude-standard'], text=True).splitlines() if name.endswith('.md') and (repo / name).is_file() and name not in {'knowledge/' + name for name in UNMANAGED_WORKSPACE_ASSETS} and name not in {'knowledge/' + name for name in export_paths}}
+    # Existing Owner-installed local skills are not new project narratives. Match
+    # only the exact pre-existing, untracked source-admission fingerprints; no
+    # blanket .agents exclusion and no staged/changed installation is accepted.
+    origin = json.loads((ROOT/'execution/status.json').read_text()).get('originAuthentication')
+    if origin:
+        tracked = set(subprocess.check_output(['git','-C',str(repo),'ls-files'],text=True).splitlines())
+        for name, digest in origin['workspacePreserved']['untracked'].items():
+            path = repo/name
+            if name.startswith(('.agents/skills/neon-postgres/', '.agents/skills/neon/')) and name.endswith('.md') and name not in tracked and path.is_file() and not path.is_symlink() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+                current_md.discard(name)
     supplement = 'knowledge/backlog/FUTURE_FEATURES.md'
     check(manifest.get('futureFeatureBacklog') == {
         'path': 'backlog/FUTURE_FEATURES.md',
@@ -396,6 +406,11 @@ def main():
         ratio = (b + 0.05) / (a + 0.05)
         print(f'Contrast {fg}/{bg}: {ratio:.2f}:1 (target {threshold})')
         check(ratio >= threshold, f'Contrast below target: {fg}/{bg} {ratio:.2f}')
+    if 'originAuthentication' in json.loads((ROOT/'execution/status.json').read_text()):
+        import runpy
+        guard = runpy.run_path(str(ROOT/'execution/validate_execution.py'))
+        for error in guard['ORIGIN_errors']():
+            check(False, error)
     validate_expansion(check, tokens, specs)
     migrated_count = validate_consolidation(check)
     if errors:

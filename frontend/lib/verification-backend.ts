@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 // Dedicated bounded binary transport. Existing JSON adapters remain unchanged.
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 export function verificationRoute(path: string, method: string) {
@@ -108,7 +109,7 @@ export async function forwardVerification(request: Request): Promise<Response> {
 			upstream.set("Content-Type", binary ? content : "application/json");
 			body = await bounded(request.body, binary ? 5 * 1024 * 1024 : 65536);
 		}
-		const response = await fetch(new URL(url.pathname, origin), {
+		const response = await originFetch(new URL(url.pathname, origin), {
 			method: request.method,
 			headers: upstream,
 			body: body as BodyInit | undefined,

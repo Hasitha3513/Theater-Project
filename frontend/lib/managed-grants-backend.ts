@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 import { grantCursor, grantUuid, parseManagedGrants } from "./managed-grants";
 
 export async function forwardManagedGrants(
@@ -60,7 +61,7 @@ export async function forwardManagedGrants(
 			)
 		)
 			return fail(503);
-		const upstream = await fetch(new URL(url.pathname + url.search, origin), {
+		const upstream = await originFetch(new URL(url.pathname + url.search, origin), {
 			method: "GET",
 			headers: { Accept: "application/json", Cookie: cookies[0] },
 			cache: "no-store",

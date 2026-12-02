@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 import { confirmationUuid } from "./booking-confirmations";
 import { popularPath, parsePopular } from "./popular-slots";
 
@@ -75,7 +76,7 @@ export async function forwardPopularSlots(request: Request): Promise<Response> {
 			)
 		)
 			return fail(503);
-		const upstream = await fetch(new URL(url.pathname + url.search, origin), {
+		const upstream = await originFetch(new URL(url.pathname + url.search, origin), {
 			method: "GET",
 			headers: { Accept: "application/json", Cookie: cookies[0] },
 			cache: "no-store",

@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 export function adminRoute(path: string) {
 	return new RegExp(
@@ -71,7 +72,7 @@ async function forwardAdminRead(
 			.map((v) => v.trim())
 			.find((v) => v.startsWith("CINENEST_SESSION="));
 		if (cookie) upstream.set("Cookie", cookie);
-		const response = await fetch(new URL(url.pathname + url.search, origin), {
+		const response = await originFetch(new URL(url.pathname + url.search, origin), {
 			headers: upstream,
 			cache: "no-store",
 			redirect: "manual",

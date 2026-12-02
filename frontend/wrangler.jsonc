@@ -29,5 +29,29 @@
   "vars": {
     "CINENEST_FRONTEND_REALM": "customer",
     "CINENEST_STAFF_OIDC_ENABLED": "false"
+  },
+  "env": {
+    "origin_qualification": {
+      "name": "cinenest-customer-origin-qualification",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [],
+      "vars": {
+        "CINENEST_FRONTEND_REALM": "customer",
+        "CINENEST_STAFF_OIDC_ENABLED": "false",
+        "CINENEST_ORIGIN_AUTH_MODE": "DISABLED",
+        "CINENEST_RUNTIME_TARGET": "serverless"
+      },
+      "secrets": {
+        "required": [
+          "CINENEST_ORIGIN_SIGNING_JWK"
+        ]
+      }
+    }
+  },
+  "secrets": {
+    "required": [
+      "CINENEST_ORIGIN_SIGNING_JWK"
+    ]
   }
 }

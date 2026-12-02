@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 // Explicit eleven-route adapter; no arbitrary upstream proxy.
 const id = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 export function roomRoute(path: string, method: string) {
@@ -135,7 +136,7 @@ async function forwardConfigured(
 		])
 			if (url.searchParams.has(key))
 				query.set(key, url.searchParams.get(key) ?? "");
-		const response = await fetch(
+		const response = await originFetch(
 			new URL(`${url.pathname}${query.size ? `?${query}` : ""}`, target),
 			{
 				method: request.method,

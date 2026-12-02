@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 import {
 	extensionCommand,
 	extensionResult,
@@ -103,7 +104,7 @@ export async function forwardExtension(request: Request): Promise<Response> {
 			)
 		)
 			return fail(503);
-		const response = await fetch(new URL(url.pathname, origin), {
+		const response = await originFetch(new URL(url.pathname, origin), {
 			method: request.method,
 			headers: upstream,
 			body,

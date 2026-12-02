@@ -1,3 +1,4 @@
+import { originFetch } from "./serverless-origin";
 import { impactUuid, impactPath, parseImpact } from "./maintenance-impact";
 
 export async function forwardMaintenanceImpact(
@@ -76,7 +77,7 @@ export async function forwardMaintenanceImpact(
 			)
 		)
 			return fail(503);
-		const upstream = await fetch(new URL(url.pathname + url.search, origin), {
+		const upstream = await originFetch(new URL(url.pathname + url.search, origin), {
 			method: "GET",
 			headers: { Accept: "application/json", Cookie: cookies[0] },
 			cache: "no-store",
