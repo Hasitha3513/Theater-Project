@@ -100,4 +100,31 @@ class ProductionRuntimeConfigurationTest {
         assertThat(s).doesNotContain("com.cinenest.identity.internal","com.cinenest.payments.internal","CREATE ROLE","GRANT ","ALTER ROLE","pg_authid","rolpassword");
         assertThat(s).contains("pg_has_role","elevated.oid,current_database()","pg_stat_ssl","current_user<>session_user");
     }
+    MockEnvironment eventDriven()throws Exception{
+        var e=valid().withProperty("CINENEST_WORKER_MODEL","EVENT_DRIVEN").withProperty("cinenest.deferred.enabled","true")
+            .withProperty("CINENEST_TASK_QUEUE","projects/project-cinenest/locations/us-east1/queues/qualification")
+            .withProperty("CINENEST_TASK_ORIGIN","https://cinenest-123.us-east1.run.app")
+            .withProperty("CINENEST_TASK_IDENTITY","queue-worker@project-cinenest.iam.gserviceaccount.com");
+        for(String key:List.of("cinenest.pricing.publication-worker.enabled","cinenest.booking.worker.enabled","cinenest.booking.extension-reservations.worker-enabled","cinenest.verification.worker-enabled","cinenest.identity.customer.delivery-worker.enabled","cinenest.notifications.worker-enabled","cinenest.bank.worker-enabled","cinenest.bank.ledger.worker-enabled","cinenest.access.worker-enabled","cinenest.iot.worker-enabled"))e.setProperty(key,"false");
+        for(String key:List.of("CINENEST_SERVERLESS_QUALIFICATION_REF","CINENEST_DB_NETWORK_APPROVAL_REF","CINENEST_ORIGIN_SECURITY_APPROVAL_REF"))e.setProperty(key,"SYNTHETIC_REFERENCE_NOT_RELEASE_AUTHORITY");
+        return e;
+    }
+    @Test void explicitEventModeRequiresEveryPollingFlagOff()throws Exception{
+        assertThatCode(()->ProductionRuntimeConfiguration.validate(eventDriven())).doesNotThrowAnyException();
+        for(String key:List.of("cinenest.pricing.publication-worker.enabled","cinenest.booking.worker.enabled","cinenest.booking.extension-reservations.worker-enabled","cinenest.verification.worker-enabled","cinenest.identity.customer.delivery-worker.enabled","cinenest.notifications.worker-enabled","cinenest.bank.worker-enabled","cinenest.bank.ledger.worker-enabled","cinenest.access.worker-enabled","cinenest.iot.worker-enabled"))denied(eventDriven().withProperty(key,"true"));
+    }
+    @Test void refusesImplicitEventModeAndMissingProviderSecurityReferences()throws Exception{
+        denied(valid().withProperty("cinenest.deferred.enabled","true"));
+        denied(eventDriven().withProperty("cinenest.deferred.enabled","false"));
+        denied(eventDriven().withProperty("CINENEST_DB_POOL_MAX","3"));
+        for(String ref:List.of("CINENEST_SERVERLESS_QUALIFICATION_REF","CINENEST_DB_NETWORK_APPROVAL_REF","CINENEST_ORIGIN_SECURITY_APPROVAL_REF"))denied(eventDriven().withProperty(ref,""));
+        denied(eventDriven().withProperty("CINENEST_TASK_IDENTITY","queue-worker@other-project.iam.gserviceaccount.com"));
+    }
+    @Test void exactV49IsSeparateFromPreservedLegacySchemaAndNeverMigrates(){
+        var f=schema("49",48,0);ProductionRuntimeConfiguration.schema(f,true);
+        verify(f).validate();verify(f,never()).migrate();verify(f,never()).clean();verify(f,never()).repair();
+        for(var bad:List.of(schema("48",47,0),schema("49",47,0),schema("49",48,1),schema("50",49,0)))assertThatThrownBy(()->ProductionRuntimeConfiguration.schema(bad,true)).hasMessage(ProductionRuntimeConfiguration.DENIED);
+        assertThatThrownBy(()->ProductionRuntimeConfiguration.schema(f)).hasMessage(ProductionRuntimeConfiguration.DENIED);
+    }
+
 }

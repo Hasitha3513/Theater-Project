@@ -12,6 +12,8 @@ import static com.cinenest.identity.internal.CustomerCredentialLifecycle.*;
 
 /** No SQL crosses Identity ownership. This adapter never creates databases, roles or grants. */
 final class JdbcCustomerCredentialRepository implements CustomerCredentialRepository {
+
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private IdentityDeferredWork wakeups;
     final JdbcClient jdbc;final TransactionTemplate tx,independent;
     JdbcCustomerCredentialRepository(JdbcClient jdbc,PlatformTransactionManager manager){this.jdbc=jdbc;tx=new TransactionTemplate(manager);independent=new TransactionTemplate(manager);independent.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);}
     public <T>T transaction(Supplier<T> work){return tx.execute(s->work.get());}
@@ -60,6 +62,7 @@ final class JdbcCustomerCredentialRepository implements CustomerCredentialReposi
         jdbc.sql("UPDATE cinenest_identity.customer_capability SET revoked_at=clock_timestamp() WHERE account_id=:id AND purpose='VERIFY' AND consumed_at IS NULL AND revoked_at IS NULL").param("id",head.account()).update();
         jdbc.sql("INSERT INTO cinenest_identity.customer_capability(capability_id,account_id,purpose,token_digest,account_revision,credential_epoch,policy_revision,privacy_revision,delivery_revision,issued_at,expires_at) VALUES(:id,:account,'VERIFY',:digest,:revision,:epoch,:policy,:privacy,:delivery,clock_timestamp(),:expires)").param("id",issue.capability()).param("account",head.account()).param("digest",issue.digest()).param("revision",head.revision()).param("epoch",head.epoch()).param("policy",head.policy()).param("privacy",head.privacy()).param("delivery",head.delivery()).param("expires",Timestamp.from(issue.expires())).update();
         jdbc.sql("INSERT INTO cinenest_identity.customer_outbox(outbox_id,command_id,account_id,capability_id,purpose,sealed_payload,key_version,policy_revision,expires_at,state) VALUES(:id,:command,:account,:cap,'VERIFY',:payload,:key,:policy,:expires,'PENDING')").param("id",issue.outbox()).param("command",command).param("account",head.account()).param("cap",issue.capability()).param("payload",issue.sealedPayload()).param("key",issue.keyVersion()).param("policy",head.policy()).param("expires",Timestamp.from(issue.expires())).update();
+        if(wakeups!=null)wakeups.schedule(issue.outbox(),now().plusSeconds(30));
         record(command,digest,head.account(),"REGISTER",202,head.epoch(),UUID.randomUUID(),head.revision());if(jdbc.sql("UPDATE cinenest_identity.customer_lease SET consumed_at=clock_timestamp() WHERE lease_id=:id AND consumed_at IS NULL AND expires_at>clock_timestamp()").param("id",lease).update()!=1)throw new CustomerCredentialService.Refused(429);
     }
     public CustomerCredentialPorts.CommitReceipt commit(Plan plan,Head before,String digest,UUID lease,Issue issue){
@@ -88,6 +91,7 @@ final class JdbcCustomerCredentialRepository implements CustomerCredentialReposi
             jdbc.sql("UPDATE cinenest_identity.customer_capability SET revoked_at=clock_timestamp() WHERE account_id=:account AND purpose=:purpose AND consumed_at IS NULL AND revoked_at IS NULL").param("account",plan.account()).param("purpose",issue.purpose()).update();
             jdbc.sql("INSERT INTO cinenest_identity.customer_capability(capability_id,account_id,purpose,token_digest,account_revision,credential_epoch,policy_revision,privacy_revision,delivery_revision,issued_at,expires_at) VALUES(:id,:account,:purpose,:digest,:revision,:epoch,:policy,:privacy,:delivery,:issued,:expires)").param("id",issue.capability()).param("account",plan.account()).param("purpose",issue.purpose()).param("digest",issue.digest()).param("revision",plan.nextAccountRevision()).param("epoch",plan.nextEpoch()).param("policy",plan.policyRevision()).param("privacy",plan.privacyRevision()).param("delivery",plan.deliveryRevision()).param("issued",Timestamp.from(at)).param("expires",Timestamp.from(issue.expires())).update();
             jdbc.sql("INSERT INTO cinenest_identity.customer_outbox(outbox_id,command_id,account_id,capability_id,purpose,sealed_payload,key_version,policy_revision,expires_at,state) VALUES(:id,:command,:account,:cap,:purpose,:payload,:key,:policy,:expires,'PENDING')").param("id",issue.outbox()).param("command",plan.command()).param("account",plan.account()).param("cap",issue.capability()).param("purpose",issue.purpose()).param("payload",issue.sealedPayload()).param("key",issue.keyVersion()).param("policy",plan.policyRevision()).param("expires",Timestamp.from(issue.expires())).update();
+        if(wakeups!=null)wakeups.schedule(issue.outbox(),now().plusSeconds(30));
         }
         int status=plan.action()==Action.REGISTER||plan.action()==Action.RECOVERY_REQUEST?202:204;
         record(plan.command(),digest,plan.account(),plan.action().name(),status,plan.nextEpoch(),plan.audit(),plan.nextAccountRevision());

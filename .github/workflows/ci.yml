@@ -1,0 +1,93 @@
+name: CineNest serverless qualification
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  source-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch exact Temurin archive (setup-java v5 cannot parse four-part patch strings)
+        run: |
+          archive="$RUNNER_TEMP/cinenest-jdk.tar.gz"
+          partial="$(mktemp "$RUNNER_TEMP/cinenest-jdk.XXXXXXXX")"
+          trap 'rm -f -- "$partial"' EXIT
+          download() {
+            local host status
+            if host="$(curl --fail --silent --show-error --location --retry 3 \
+                --connect-timeout 10 --max-time 90 --retry-max-time 120 \
+                --proto '=https' --proto-redir '=https' --write-out '%{urle.host}' \
+                --output "$partial" "$@")"; then
+              test -s "$partial" || return 1
+              printf 'Archive received from %s\n' "$host"
+            else
+              status=$?
+              printf 'Download failed (curl %s, final host %s)\n' "$status" "$host" >&2
+              return "$status"
+            fi
+          }
+          if ! download 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4.1%2B1/OpenJDK25U-jdk_x64_linux_hotspot_25.0.4.1_1.tar.gz'; then
+            echo 'Trying the official GitHub Releases API for asset 523665086'
+            download --header 'Accept: application/octet-stream' \
+              'https://api.github.com/repos/adoptium/temurin25-binaries/releases/assets/523665086'
+          fi
+          echo 'dbb698396d478e7fa2b1e50f4103324b2a99b90569ee27c33f2261f9215cf41e  '"$partial" | sha256sum --check --strict
+          mv -- "$partial" "$archive"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: jdkfile
+          java-version: '25' # Cache label only: archive URL/checksum pins 25.0.4.1+1 exactly
+          jdkFile: ${{ runner.temp }}/cinenest-jdk.tar.gz
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version-file: frontend/.node-version
+      - name: Source-only serverless controls
+        run: |
+          python3 -B scripts/test-serverless.py
+          python3 -B scripts/verify-serverless.py
+          python3 -B knowledge/execution/validate_execution.py --serverless-admission-only
+          git diff --check
+      - name: Exact dependency installation without lifecycle scripts
+        working-directory: frontend
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Dependency security and source contracts
+        working-directory: frontend
+        run: |
+          npm audit --audit-level=high
+          npm run test:serverless
+      - name: Build the current-source Workers artifact without deployment
+        working-directory: frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npm run build:cloudflare
+          npm run typecheck
+          WRANGLER_LOG_PATH="$RUNNER_TEMP/cinenest-wrangler.log" ./node_modules/.bin/wrangler deploy --dry-run --outdir "$RUNNER_TEMP/cinenest-serverless-dry-run"
+      - name: Prepare the exact PostgreSQL-only qualification inputs
+        run: |
+          ./backend/mvnw -f backend/pom.xml -B -Dtest=PublicationTimeTest test
+          docker pull postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
+      - name: Exact-admitted bounded PostgreSQL repair qualification
+        run: python3 -B scripts/verify-serverless.py --qualify-mandatory-ci-sql
+      - name: Publish sanitized SQL results including failures
+        if: always()
+        shell: python
+        run: |
+          import json,os,pathlib
+          root=pathlib.Path('.cache/serverless-sql-qualification-20261201')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as summary:
+              for name in ['result.json','tls-result.json','cleanup.json','completion.json']:
+                  for path in root.glob('cinenest-serverless-sql-*/'+name):
+                      result=json.loads(path.read_text());result.pop('evidencePath',None)
+                      summary.write('### '+name+'\n\n```json\n'+json.dumps(result,indent=2)+'\n```\n')
+      # Existing foundation.yml remains mandatory and unchanged.
+      # No workflow dispatch, provider credentials, browser, deployment or cloud session.
+      # SQL phase requires its separately recorded exact CI admission; no consumed local session is reused.

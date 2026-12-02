@@ -15,6 +15,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** Synthetic coverage only. Admission commits independently; business transitions remain atomic. */
 @Service
 class ExtensionReservationService implements ExtensionReservationContext {
+ @org.springframework.beans.factory.annotation.Autowired(required=false) private BookingDeferredWork wakeups;
+
  static final String POLICY="SYNTHETIC_EXTENSION_RESERVATION_V1";
  private final JdbcClient jdbc;private final BookingAccess bookings;private final AmendmentGuards.Access access;private final ScopedAuthorization identity;
  private final InventoryConstraints rooms;private final ExtensionPricing pricing;private final Environment environment;private final TransactionTemplate tx,admissionTx;
@@ -95,6 +97,7 @@ class ExtensionReservationService implements ExtensionReservationContext {
     INSERT INTO cinenest_booking.booking_extension_reservation(reservation_id,booking_id,owner_id,venue_id,room_id,purchased_revision,lifecycle_version,original_block,tail_block,purchase_snapshot,quotation,configuration,timezone,guests,buffer_minutes,original_start,original_end,original_until,proposed_end,proposed_until,created_at,expires_at,policy_version,approval_reference,state)
     VALUES(:id,:b,:o,:v,:r,1,0,:original,:tail,CAST(:purchase AS jsonb),CAST(:q AS jsonb),:cfg,:tz,:guests,:buffer,:start,:end,:until,:newend,:newuntil,:created,:expires,:policy,:approval,'ACTIVE')
     """).param("id",reservation).param("b",booking).param("o",actor).param("v",b.venue()).param("r",b.room()).param("original",original.get("block_id")).param("tail",tail).param("purchase",json(purchase)).param("q",json(quotation)).param("cfg",f.configuration()).param("tz",f.timezone()).param("guests",purchase.get("guests")).param("buffer",f.bufferMinutes()).param("start",b.start().atOffset(ZoneOffset.UTC)).param("end",b.end().atOffset(ZoneOffset.UTC)).param("until",until.atOffset(ZoneOffset.UTC)).param("newend",c.end().atOffset(ZoneOffset.UTC)).param("newuntil",c.blockedUntil().atOffset(ZoneOffset.UTC)).param("created",created.atOffset(ZoneOffset.UTC)).param("expires",expires.atOffset(ZoneOffset.UTC)).param("policy",POLICY).param("approval",approval).update();
+   if(wakeups!=null)wakeups.scheduleExtension(reservation,expires);
    audit(actor,booking,reservation,"CREATE","ALLOW",0L);var result=view(row(booking,reservation),f,now());command(actor,key,reservation,"CREATE",digest,result);
    if(!now().isBefore(expires)||!identity.eligible(actor,false)||!access.neverIssued(booking))throw new InventoryFailure(409,"Reservation eligibility changed");return result;
   });

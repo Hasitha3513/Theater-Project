@@ -69,7 +69,7 @@ class StaffOidcJourneyIT {
         Path evidence=Path.of(System.getenv("CINENEST_STAFF_OIDC_RUN"));assertThat(evidence.getParent()).isEqualTo(Path.of("/tmp"));assertThat(Files.isSymbolicLink(evidence)).isFalse();
         String url=System.getenv("CINENEST_DB_URL");assertThat(url).startsWith("jdbc:postgresql://127.0.0.1:").contains("/cinenest_test?sslmode=verify-full&sslrootcert=/tmp/");
         String ownerUser=System.getenv("CINENEST_DB_USER"),ownerPassword=System.getenv("CINENEST_DB_PASSWORD"),password=System.getenv("CINENEST_STAFF_RUNTIME_PASSWORD");assertThat(ownerUser).isEqualTo("cinenest_test");assertThat(password).matches("[a-f0-9]{48}");
-        var ownerSource=new DriverManagerDataSource(url,ownerUser,ownerPassword);var owner=JdbcClient.create(ownerSource);var flyway=Flyway.configure().dataSource(ownerSource).cleanDisabled(true).load();assertThat(flyway.migrate().migrationsExecuted).isEqualTo(47);assertThat(flyway.info().current().getVersion().toString()).isEqualTo("48");
+        var ownerSource=new DriverManagerDataSource(url,ownerUser,ownerPassword);var owner=JdbcClient.create(ownerSource);var flyway=Flyway.configure().dataSource(ownerSource).cleanDisabled(true).load();assertThat(flyway.migrate().migrationsExecuted).isEqualTo(48);assertThat(flyway.info().current().getVersion().toString()).isEqualTo("49");
         owner.sql("CREATE ROLE staff_oidc_runtime LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '"+password+"'").update();
         owner.sql("REVOKE ALL ON DATABASE cinenest_test FROM PUBLIC").update();owner.sql("GRANT CONNECT ON DATABASE cinenest_test TO staff_oidc_runtime").update();
         owner.sql("GRANT USAGE ON SCHEMA cinenest_identity,cinenest_rooms,public TO staff_oidc_runtime").update();
@@ -113,6 +113,6 @@ class StaffOidcJourneyIT {
                 try{assertThat(child.waitFor(240,java.util.concurrent.TimeUnit.SECONDS)).isTrue();assertThat(child.exitValue()).isZero();}finally{if(child.isAlive()){child.destroy();if(!child.waitFor(5,java.util.concurrent.TimeUnit.SECONDS))child.destroyForcibly();}}
             }finally{control.stop(0);context.close();}
         }
-        flyway.validate();assertThat(flyway.info().applied()).hasSize(47);assertThat(runtime.sql("SELECT count(*) FROM cinenest_identity.http_session WHERE principal_name IS NOT NULL AND expiry_time>floor(extract(epoch FROM clock_timestamp())*1000)").query(Long.class).single()).isZero();
+        flyway.validate();assertThat(flyway.info().applied()).hasSize(48);assertThat(runtime.sql("SELECT count(*) FROM cinenest_identity.http_session WHERE principal_name IS NOT NULL AND expiry_time>floor(extract(epoch FROM clock_timestamp())*1000)").query(Long.class).single()).isZero();
     }
 }

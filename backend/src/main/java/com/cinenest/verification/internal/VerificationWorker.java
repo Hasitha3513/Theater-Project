@@ -3,6 +3,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("!${cinenest.deferred.enabled:false}")
 @ConditionalOnProperty(name="cinenest.verification.worker-enabled",havingValue="true")
 class VerificationWorker {
     private final VerificationService service;

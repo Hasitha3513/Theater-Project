@@ -56,7 +56,7 @@ public class CustomerCredentialConfiguration {
             ||Arrays.stream(env.getActiveProfiles()).anyMatch(x->x.equals("local-synthetic")||x.equals("synthetic-quotation"))
             ||!gateway.qualified())throw new IllegalStateException("Qualified isolated customer configuration required");
         if(gateway.qualificationOnly()&&!env.acceptsProfiles(org.springframework.core.env.Profiles.of("customer-qualification")))throw new IllegalStateException("Test delivery requires isolated qualification profile");
-        if(!gateway.qualificationOnly()&&!env.getProperty("cinenest.identity.customer.delivery-worker.enabled",Boolean.class,false))throw new IllegalStateException("Durable delivery worker configuration required");
+        if(!gateway.qualificationOnly()&&!env.getProperty("cinenest.identity.customer.delivery-worker.enabled",Boolean.class,false)&&!env.getProperty("cinenest.deferred.enabled",Boolean.class,false))throw new IllegalStateException("Durable delivery worker configuration required");
         return new Settings(env.getRequiredProperty("cinenest.identity.customer.policy-revision"),env.getRequiredProperty("cinenest.identity.customer.privacy-revision"),env.getRequiredProperty("cinenest.identity.customer.delivery-revision"),env.getRequiredProperty("cinenest.identity.customer.address-policy"),
             env.getRequiredProperty("cinenest.identity.customer.capability-seconds",Integer.class),env.getRequiredProperty("cinenest.identity.customer.attempt-limit",Integer.class),
             env.getRequiredProperty("cinenest.identity.customer.window-seconds",Integer.class),env.getRequiredProperty("cinenest.identity.customer.hash-concurrency",Integer.class),env.getRequiredProperty("cinenest.identity.customer.registration-seconds",Integer.class),env.getRequiredProperty("cinenest.identity.customer.resend-cooldown-seconds",Integer.class),gateway.qualificationOnly());
@@ -64,20 +64,21 @@ public class CustomerCredentialConfiguration {
     /** Read-only schema inspection bean: automatic Flyway migration remains disabled. */
     @Bean
     @org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean(org.flywaydb.core.Flyway.class)
-    org.flywaydb.core.Flyway customerCredentialSchema(javax.sql.DataSource dataSource,Settings settings){
+    org.flywaydb.core.Flyway customerCredentialSchema(javax.sql.DataSource dataSource,Settings settings,Environment env){
         var flyway=schemaInspector(dataSource);
-        validateExistingSchema(flyway);
+        validateExistingSchema(flyway,env.getProperty("cinenest.deferred.enabled",Boolean.class,false));
         return flyway;
     }
     static org.flywaydb.core.Flyway schemaInspector(javax.sql.DataSource dataSource){
         return org.flywaydb.core.Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
             .ignoreMigrationPatterns(new String[0]).createSchemas(false).cleanDisabled(true).load();
     }
-    static void validateExistingSchema(org.flywaydb.core.Flyway flyway){
+    static void validateExistingSchema(org.flywaydb.core.Flyway flyway){validateExistingSchema(flyway,false);}
+    static void validateExistingSchema(org.flywaydb.core.Flyway flyway,boolean deferred){
         flyway.validate();
         var info=flyway.info();
-        if(info.current()==null||!org.flywaydb.core.api.MigrationVersion.fromVersion("48").equals(info.current().getVersion())
-                ||info.applied().length!=47||info.pending().length!=0)throw new IllegalStateException("Pre-migrated customer schema required");
+        if(info.current()==null||!org.flywaydb.core.api.MigrationVersion.fromVersion(deferred?"49":"48").equals(info.current().getVersion())
+                ||info.applied().length!=(deferred?48:47)||info.pending().length!=0)throw new IllegalStateException("Pre-migrated customer schema required");
     }
     @Bean Crypto customerCredentialCrypto(KeySource source){return new Crypto(source.keys());}
     @Bean CustomerCredentialRepository customerCredentialRepository(JdbcClient jdbc,PlatformTransactionManager manager){return new JdbcCustomerCredentialRepository(jdbc,manager);}
@@ -86,6 +87,7 @@ public class CustomerCredentialConfiguration {
 
     @Bean
     @ConditionalOnProperty(name="cinenest.identity.customer.delivery-worker.enabled",havingValue="true")
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("!${cinenest.deferred.enabled:false}")
     DeliveryPoller customerCredentialPoller(CustomerCredentialDeliveryDispatcher dispatcher,Environment env){int ms=env.getRequiredProperty("cinenest.identity.customer.delivery-worker.poll-ms",Integer.class);if(ms<1000||ms>60000)throw new IllegalStateException("Bounded delivery poll required");return new DeliveryPoller(dispatcher);}
     static final class DeliveryPoller {final CustomerCredentialDeliveryDispatcher dispatcher;DeliveryPoller(CustomerCredentialDeliveryDispatcher dispatcher){this.dispatcher=dispatcher;}
         @org.springframework.scheduling.annotation.Scheduled(fixedDelayString="${cinenest.identity.customer.delivery-worker.poll-ms}") void tick(){try{dispatcher.dispatchPending(4);}catch(RuntimeException unavailable){/* Durable pending/uncertain states remain; no payload diagnostics. */}}}

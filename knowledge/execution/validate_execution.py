@@ -21490,5 +21490,131 @@ def STAFF_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=STAFF_errors
 inert_ci_main=STAFF_main
+
+# Exact Owner-approved serverless source successor.
+SLS_BASE = '33b5626e5f8522b8528be10255ad0865d4962525'
+SLS_REQUEST = '7556ceda49cc000cd6e5c2e6764ed1b2d35bc3b91350ee1a9ac25a2791cf8af2'
+SLS_AMENDMENT = 'f36c28605706554fa49a4ab0e17c54a5d297fcb073d55c9630adeeffce375aea'
+SLS_PREFIX_SHA = '19859a047bf8c47462a5fc1420fd5682c4ced445d8a7aa18db16353f7140f157'
+SLS_STATE_SHA = 'daa3360eb845bfbac44b6bfa8e48e2473dfb78e6056bca2e7e988987ff85d409'
+SLS_PATHS = ['backend/src/main/java/com/cinenest/foundation/DeferredWakeups.java', 'backend/src/main/java/com/cinenest/foundation/internal/GoogleTaskWakeupGateway.java', 'backend/src/main/java/com/cinenest/foundation/internal/DeferredWorkSecurity.java', 'backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java', 'backend/src/main/resources/application-production.properties', 'backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java', 'backend/src/main/java/com/cinenest/identity/internal/CustomerCredentialConfiguration.java', 'backend/src/main/java/com/cinenest/identity/internal/CustomerCredentialService.java', 'backend/src/main/java/com/cinenest/identity/internal/CustomerCredentialDeliveryDispatcher.java', 'backend/src/main/java/com/cinenest/identity/internal/JdbcCustomerCredentialRepository.java', 'backend/src/main/java/com/cinenest/identity/internal/IdentityDeferredWork.java', 'backend/src/main/java/com/cinenest/booking/internal/InventoryWorker.java', 'backend/src/main/java/com/cinenest/booking/internal/InventoryService.java', 'backend/src/main/java/com/cinenest/booking/internal/ExtensionReservationWorker.java', 'backend/src/main/java/com/cinenest/booking/internal/ExtensionReservationService.java', 'backend/src/main/java/com/cinenest/booking/internal/BookingDeferredWork.java', 'backend/src/main/java/com/cinenest/pricing/internal/PublicationWorker.java', 'backend/src/main/java/com/cinenest/pricing/internal/PublicationService.java', 'backend/src/main/java/com/cinenest/pricing/internal/PricingDeferredWork.java', 'backend/src/main/java/com/cinenest/verification/internal/VerificationWorker.java', 'backend/src/main/java/com/cinenest/verification/internal/VerificationService.java', 'backend/src/main/java/com/cinenest/verification/internal/VerificationDeferredWork.java', 'backend/src/main/java/com/cinenest/notifications/internal/NotificationWorker.java', 'backend/src/main/java/com/cinenest/notifications/internal/NotificationService.java', 'backend/src/main/java/com/cinenest/notifications/internal/NotificationDeferredWork.java', 'backend/src/main/java/com/cinenest/payments/internal/BankWorker.java', 'backend/src/main/java/com/cinenest/payments/internal/LedgerWorker.java', 'backend/src/main/java/com/cinenest/payments/internal/TrustedBankConfiguration.java', 'backend/src/main/java/com/cinenest/access/internal/AccessWorker.java', 'backend/src/main/java/com/cinenest/iot/internal/IotWorker.java', 'backend/src/main/resources/db/migration/V49__durable_serverless_wakeups.sql', 'backend/src/test/java/com/cinenest/ServerlessDeferredWorkIT.java', 'backend/src/test/java/com/cinenest/ServerlessNeonQualificationIT.java', 'backend/src/test/java/com/cinenest/DeferredWorkSecurityTest.java', 'backend/src/test/java/com/cinenest/ProductionRuntimeConfigurationTest.java', 'backend/src/test/java/com/cinenest/FoundationArchitectureTest.java', 'frontend/package.json', 'frontend/package-lock.json', 'frontend/open-next.config.ts', 'frontend/wrangler.jsonc', 'frontend/lib/backend.ts', 'frontend/lib/staff-oidc-backend.ts', 'frontend/tests/serverless-transport.test.mjs', 'frontend/tests/serverless-e2e.mjs', 'deployment/serverless/backend.template.yaml', 'deployment/serverless/queues.template.json', 'scripts/verify-serverless.py', 'scripts/test-serverless.py', 'scripts/serverless-cost-model.py', '.github/workflows/ci.yml', 'knowledge/ARCHITECTURE.md', 'knowledge/PROJECT.md', 'knowledge/PROGRESS.md', 'knowledge/execution/change-sets.json', 'knowledge/execution/status.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json', 'knowledge/product/FEATURE_CATALOG.md', 'knowledge/guides/USER_GUIDE.md', 'backend/src/test/java/com/cinenest/BankIntegrationTest.java', 'backend/src/test/java/com/cinenest/BookingCinemaArchitectureTest.java', 'backend/src/test/java/com/cinenest/BookingCinemaIntegrationTest.java', 'backend/src/test/java/com/cinenest/CinemaFixtureReset.java', 'backend/src/test/java/com/cinenest/CinemaFixtureResetTest.java', 'backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java', 'backend/src/test/java/com/cinenest/RoomBlockingIntegrationTest.java', 'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java', 'backend/src/test/java/com/cinenest/TrustedBankPostgresTest.java', 'backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialPostgresTest.java', 'backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialServiceTest.java', 'backend/src/main/java/com/cinenest/identity/package-info.java', 'backend/src/main/java/com/cinenest/booking/package-info.java', 'backend/src/main/java/com/cinenest/pricing/package-info.java', 'backend/src/main/java/com/cinenest/verification/package-info.java', 'backend/src/main/java/com/cinenest/notifications/package-info.java', 'frontend/components/bank.tsx', 'frontend/components/verification.tsx']
+def SLS_source_path_errors(changed,new):
+    # Generated output is not source. Staged/tracked build output is still forbidden.
+    from pathlib import PurePosixPath
+    def generated(name):
+        parts=PurePosixPath(name).parts
+        return len(parts)>2 and parts[:2]==('frontend','.open-next') and '..' not in parts and '\\' not in name and not (R/'frontend/.open-next').is_symlink()
+    invalid=(set(changed)|{name for name in new if not generated(name)})-set(SLS_PATHS)
+    return ['Serverless unauthorized source path: '+', '.join(sorted(invalid)[:5])] if invalid else []
+def SLS_errors(publication=False):
+    try:
+        state=json.loads((K/'execution/status.json').read_text())['serverlessImplementation']
+        if state!=json.loads((K/'execution/change-sets.json').read_text())['serverlessImplementation']:return ['Serverless registry disagreement']
+        if hashlib.sha256(json.dumps(state,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=SLS_STATE_SHA:return ['Serverless state fingerprint drift']
+        if state['status']!='READY' or state['baseline']!=SLS_BASE or state['orderedPaths']!=SLS_PATHS:return ['Serverless exact READY scope missing']
+        if state['authority']['status']!='APPROVED' or state['authority']['requestSha256']!=SLS_REQUEST or state['authority']['amendmentSha256']!=SLS_AMENDMENT or not state['authority']['source']:return ['Serverless Owner authority missing']
+        if state['authority'].get('lintAmendmentSha256')!='fadb1cba29fcd68b30a3358d810503e25be5f42db12e21e7ae32ba8a161c819b':return ['Serverless lint amendment authority missing']
+        if state['runtimeSessions']!=0 or state['cloudMutations'] or state['additionalSpending']!=0 or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7}:return ['Serverless authority expansion']
+        for name in ['status.json','change-sets.json']:
+            old=json.loads((K/'execution'/name).read_text());old.pop('serverlessImplementation')
+            if old!=json.loads(v41_git('show',SLS_BASE+':knowledge/execution/'+name,text=True)):return ['Serverless historical registry changed']
+        changed=set(v41_git('diff','--name-only','-z',SLS_BASE,text=True).split('\0'))-{''};new=set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-{''}
+        path_errors=SLS_source_path_errors(changed,new)
+        if path_errors:return path_errors
+        for row in v41_git('ls-tree','-rz',SLS_BASE,text=True).split('\0'):
+            if not row:continue
+            meta,name=row.split('\t',1);mode,kind,h=meta.split()
+            if name in SLS_PATHS or kind!='blob':continue
+            p=R/name
+            if not p.is_file() or p.is_symlink() or hashlib.sha1(b'blob '+str(len(p.read_bytes())).encode()+b'\0'+p.read_bytes()).hexdigest()!=h:return ['Serverless protected source drift: '+name]
+        for name,h in state['sourceSha256'].items():
+            p=R/name
+            if name not in SLS_PATHS or not p.is_file() or p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest()!=h:return ['Serverless source fingerprint drift']
+        for name,h in state['preservation'].items():
+            if hashlib.sha256((R/name).read_bytes()).hexdigest()!=h:return ['Serverless historical migration drift']
+        expected_migrations=set(state['preservation'])|{'backend/src/main/resources/db/migration/V49__durable_serverless_wakeups.sql'}
+        if {str(path.relative_to(R)) for path in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}!=expected_migrations:return ['Serverless unadmitted migration inventory']
+        for name in ['knowledge/PROJECT.md','knowledge/ARCHITECTURE.md','knowledge/PROGRESS.md','knowledge/product/FEATURE_CATALOG.md','knowledge/guides/USER_GUIDE.md']:
+            if not (R/name).read_bytes().startswith(v41_git('show',SLS_BASE+':'+name)):return ['Serverless historical prose rewritten']
+        code=(K/'execution/validate_execution.py').read_text().split('\n# Exact Owner-approved serverless source successor.\n',1)[0]
+        if hashlib.sha256(code.encode()).hexdigest()!=SLS_PREFIX_SHA:return ['Serverless historical validator changed']
+        if publication and state['qualification']['offline']!='PASS':return ['Serverless offline qualification incomplete']
+        if publication and (state.get('ciSqlQualification',{}).get('status')!='APPROVED' or state['ciSqlQualification'].get('requestSha256')!='3a18d24e11544d279c6d6afe6a681a135e4907110d939318dd8125a16b093640' or not state['ciSqlQualification'].get('ownerSource')):return ['Exact corrected CI SQL authority missing']
+        if publication and (state['localSqlQualification'].get('result')!='PASS' or state['localSqlQualification'].get('consumed')!=1 or state['localSqlQualification'].get('tests')!=13):return ['Serverless real SQL qualification incomplete']
+    except (KeyError,OSError,ValueError,TypeError,subprocess.SubprocessError):return ['Serverless admission unavailable']
+    return []
+# Frozen traceability is projected only across the exact five Owner-approved descriptor bytes.
+# No historical record or validator prefix is rewritten; all other matrix checks still run.
+SLS_MODULE_PROJECTION = {'backend/src/main/java/com/cinenest/identity/package-info.java': {'historicalDeclaration': '@org.springframework.modulith.ApplicationModule(allowedDependencies = {})\npackage com.cinenest.identity;', 'approvedSha256': 'd078058a3c0527342607e2426a4bb3ffda4a257dccaad67c27a89ffc4e304193'}, 'backend/src/main/java/com/cinenest/booking/package-info.java': {'historicalDeclaration': '@org.springframework.modulith.ApplicationModule(allowedDependencies = {"identity", "rooms", "notifications"})\npackage com.cinenest.booking;', 'approvedSha256': '3173fd60682a00049a67ee8d55c5d661765a3c1f3da75221e7f6a9b6afea4e16'}, 'backend/src/main/java/com/cinenest/pricing/package-info.java': {'historicalDeclaration': '@org.springframework.modulith.ApplicationModule(allowedDependencies={"identity","rooms","booking"})\npackage com.cinenest.pricing;', 'approvedSha256': '50917274707ee1c236a9fe4c74a5841773ebc3449b2af66d965903f9920ea82d'}, 'backend/src/main/java/com/cinenest/verification/package-info.java': {'historicalDeclaration': '@org.springframework.modulith.ApplicationModule(allowedDependencies={"identity","pricing"})\npackage com.cinenest.verification;', 'approvedSha256': '3903d600f1222b1325e43ffe280b8cb405963c2a11b1f0ccb3cef48622f0ac7f'}, 'backend/src/main/java/com/cinenest/notifications/package-info.java': {'historicalDeclaration': '@org.springframework.modulith.ApplicationModule(allowedDependencies={"identity"})\npackage com.cinenest.notifications;', 'approvedSha256': '1925f90e9b7665931214aacb694ba051f5d7d19728c7e5a5e84fa839cb7b671e'}}
+SLS_traceability_prior = traceability_matrix_errors
+def traceability_matrix_errors(matrix=None):
+    import copy
+    original=json.loads((K/'execution/requirements.json').read_text())['mvpKnowledgeTraceability'] if matrix is None else matrix
+    projected=copy.deepcopy(original)
+    for module in projected.get('moduleIndex',[]):
+        approved=SLS_MODULE_PROJECTION.get(module.get('path'))
+        if approved and module.get('declaration')==approved['historicalDeclaration']:
+            path=R/module['path'];raw=path.read_bytes()
+            if not path.is_symlink() and hashlib.sha256(raw).hexdigest()==approved['approvedSha256']:
+                module['declaration']=raw.decode().strip()
+    return SLS_traceability_prior(projected)
+
+def SLS_negative_controls():
+    from unittest.mock import patch
+    load=json.loads
+    for field,value in [('status','BLOCKED'),('authority',{}),('orderedPaths',[]),('runtimeSessions',1),('cloudMutations',True),('additionalSpending',1),('productionAuthorization','GO'),('part1',{'completed':7,'total':7}),('preservation',{})]:
+        def forged(raw,*args,**kwargs):
+            obj=load(raw,*args,**kwargs)
+            if isinstance(obj,dict) and 'serverlessImplementation' in obj:obj['serverlessImplementation'][field]=value
+            return obj
+        with patch.object(json,'loads',side_effect=forged):
+            if not SLS_errors():raise ValueError('Serverless negative accepted '+field)
+    if SLS_source_path_errors(set(),{'frontend/.open-next/worker.js'}):raise ValueError('Untracked generated output treated as source')
+    for changed,new in [({'frontend/.open-next/worker.js'},set()),(set(),{'frontend/.open-next-evil/source.ts'}),(set(),{'frontend/.open-next/../source.ts'}),(set(),{'backend/unadmitted.java'})]:
+        if not SLS_source_path_errors(changed,new):raise ValueError('Generated namespace bypass accepted')
+    import copy
+    matrix=json.loads((K/'execution/requirements.json').read_text())['mvpKnowledgeTraceability']
+    untouched=copy.deepcopy(matrix)
+    if traceability_matrix_errors(matrix) or matrix!=untouched:raise ValueError('Exact historical descriptor projection failed or mutated history')
+    for name,approved in SLS_MODULE_PROJECTION.items():
+        bad=copy.deepcopy(matrix)
+        next(m for m in bad['moduleIndex'] if m['path']==name)['declaration']+=' unauthorized'
+        if not traceability_matrix_errors(bad):raise ValueError('Forged descriptor declaration accepted')
+        read=Path.read_bytes;target=R/name
+        with patch.object(Path,'read_bytes',lambda path,*a,**kw:read(path,*a,**kw)+b'\n// unauthorized' if path==target else read(path,*a,**kw)):
+            if not traceability_matrix_errors(matrix):raise ValueError('Unapproved descriptor bytes projected')
+    glob=Path.glob;folder=R/'backend/src/main/resources/db/migration'
+    with patch.object(Path,'glob',lambda path,*a,**kw:iter([*glob(path,*a,**kw),folder/'V27__unapproved.sql']) if path==folder else glob(path,*a,**kw)):
+        if not SLS_errors():raise ValueError('Unapproved migration inventory accepted')
+    print('PASS unapproved migration inventory rejected')
+    print('PASS exact five-module historical projection; forged declarations/source drift denied; frozen matrix unchanged')
+    print('PASS generated output isolation: staged/tracked/traversal/unadmitted paths remain denied')
+    print('PASS serverless exact authority/path/preservation negative controls')
+def SLS_main():
+    import sys,tempfile,os
+    admission=sys.argv[1:]==['--serverless-admission-only']
+    errors=SLS_errors(publication=not admission)
+    if errors:print('\n'.join('FAIL '+x for x in errors));return 1
+    SLS_negative_controls()
+    if admission:print('PASS serverless source admission; full replay NOT_RUN');return 0
+    if sys.argv[1:]:print('FAIL unknown serverless arguments');return 1
+    result=subprocess.run([sys.executable,'-B','scripts/test-serverless.py'],cwd=R)
+    if result.returncode:return result.returncode
+    TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-serverless-replay-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',SLS_BASE],check=True,env=env)
+        deps=R/'frontend/node_modules'
+        if deps.is_dir() and all((R/'frontend'/n).read_bytes()==(target/'frontend'/n).read_bytes() for n in ['package.json','package-lock.json']):
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        if not (target/'frontend/node_modules').exists():
+            if os.environ.get('GITHUB_ACTIONS')!='true' or os.environ.get('GITHUB_REPOSITORY')!='Hasitha3513/Theater-Project':
+                print('FAIL predecessor requires its exact dependency installation; local replay remains incomplete');return 1
+            # The serverless adapter changes dependencies. Never claim the new tree is the frozen predecessor's tree.
+            subprocess.run(['npm','ci','--ignore-scripts','--no-audit','--no-fund'],cwd=target/'frontend',env=env,check=True,timeout=240)
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=SLS_errors
+inert_ci_main=SLS_main
 if __name__ == '__main__':
-    raise SystemExit(STAFF_main())
+    raise SystemExit(SLS_main())

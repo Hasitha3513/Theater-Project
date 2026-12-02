@@ -1,0 +1,53 @@
+# OFFLINE TEMPLATE. No deployment, IAM binding, credential installation or production authority.
+# Resolve every placeholder and qualify the protected Cloudflare-to-Run origin before admission.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: cinenest-customer-serverless-qualification
+  annotations:
+    run.googleapis.com/ingress: internal
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '2'
+        run.googleapis.com/cpu-throttling: 'true'
+        run.googleapis.com/startup-cpu-boost: 'false'
+    spec:
+      serviceAccountName: REQUIRES_EXACT_APPROVED_RUNTIME_IDENTITY
+      containerConcurrency: 4
+      timeoutSeconds: 60
+      containers:
+        - image: REQUIRES_CURRENT_SOURCE_IMAGE_AT_SHA256
+          ports:
+            - containerPort: 8081
+          resources:
+            limits:
+              cpu: '1'
+              memory: 2Gi
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: production
+            - name: CINENEST_WORKER_MODEL
+              value: EVENT_DRIVEN
+            - name: CINENEST_DB_POOL_MAX
+              value: '2'
+            - name: CINENEST_PRODUCTION_REALM
+              value: customer
+            - name: CINENEST_DEFERRED_ENABLED
+              value: 'false' # Remains closed until V49, provider transport and protected origin qualify.
+          startupProbe:
+            httpGet:
+              path: /health/ready
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              path: /health/live
+            periodSeconds: 30
+            timeoutSeconds: 5
+# No allUsers policy. Staff requires a distinct admitted service and pinned staff origin.
+# Neon direct endpoint for migration; transaction pooling requires independent SQL/session-lock qualification.
+# Database URL must retain sslmode=verify-full with the approved CA. No production secrets occur here.

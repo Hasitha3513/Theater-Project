@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 @EnableScheduling
 class PublicationScheduling {}
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("!${cinenest.deferred.enabled:false}")
 @ConditionalOnProperty(name="cinenest.pricing.publication-worker.enabled",havingValue="true",matchIfMissing=true)
 class PublicationWorker {
  private final PublicationService service;

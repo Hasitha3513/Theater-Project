@@ -144,4 +144,15 @@ class FoundationArchitectureTest {
         var source=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/cinenest/payments/internal/JdbcInstructionRepository.java"));assertThat(source).doesNotContain("cinenest_identity.","cinenest_booking.","cinenest_pricing.");
         var resolver=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/cinenest/payments/internal/FixedInstructionResolver.java"));assertThat(resolver).doesNotContain("java.net.","java.nio.file.","HttpClient");
     }
+ @Test void dormantSyntheticModulesAreNotRequiredByEventModeAdapters()throws Exception{
+  Class<?>[] adapters=new Class<?>[5];String[] owners={"identity","booking","pricing","verification","notifications"};String[] names={"Identity","Booking","Pricing","Verification","Notification"};
+  for(int i=0;i<owners.length;i++)adapters[i]=Class.forName("com.cinenest."+owners[i]+".internal."+names[i]+"DeferredWork");
+  var jdbc=org.mockito.Mockito.mock(org.springframework.jdbc.core.simple.JdbcClient.class);var gateway=org.mockito.Mockito.mock(com.cinenest.foundation.DeferredWakeups.class);
+  new org.springframework.boot.test.context.runner.ApplicationContextRunner().withPropertyValues("cinenest.deferred.enabled=true")
+   .withBean(org.springframework.jdbc.core.simple.JdbcClient.class,()->jdbc)
+   .withBean(org.springframework.transaction.PlatformTransactionManager.class,()->org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class))
+   .withBean(com.cinenest.foundation.DeferredWakeups.class,()->gateway).withUserConfiguration(adapters)
+   .run(context->{assertThat(context).hasNotFailed();assertThat(context.getBeansOfType(com.cinenest.foundation.DeferredWakeups.Handler.class)).hasSize(5);org.mockito.Mockito.verifyNoInteractions(jdbc,gateway);});
+ }
+
 }
