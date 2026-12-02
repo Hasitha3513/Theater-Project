@@ -82,6 +82,10 @@ function publicKeys(raw: string | undefined): JsonWebKey[] {
 			ids.has(key.kid)
 		)
 			throw failure();
+		// JWK octet-string length alone is insufficient: leading zero padding
+		// must not disguise a smaller RSA modulus. Exactly2048 significant bits.
+		if (atob(key.n.replace(/-/g, "+").replace(/_/g, "/")).charCodeAt(0) < 128)
+			throw failure();
 		ids.add(key.kid);
 	}
 	return jwks.keys;
@@ -210,6 +214,8 @@ async function mint(config: Config): Promise<string> {
 		false,
 		["sign"],
 	);
+	if ((key.algorithm as RsaKeyAlgorithm).modulusLength !== 2048)
+		throw failure();
 	const signed = `${header}.${payload}`;
 	const signature = new Uint8Array(
 		await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, encoder.encode(signed)),

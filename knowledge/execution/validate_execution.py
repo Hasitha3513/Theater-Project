@@ -21632,8 +21632,8 @@ ORIGIN_BASE = 'a7221e380ebe7592aeda60a1a6418a9b8f398007'
 ORIGIN_REQUEST = 'b09806be053266b1c91d814f3ec4dc53a327f7ffa932c22b90f65f141a5d3a80'
 ORIGIN_AMENDMENT = '7483762abca72b2b7d663f92f521e856808da12c07022018759a77f8bc599065'
 ORIGIN_PREFIX_SHA = 'fcbd7268b155af4886e8e263a70bd424edebef39b013962e997276da9c710174'
-ORIGIN_GUARD_SHA = 'e5194e9611a621b24119f61983d52c04c2d78fd22c9de00622e9f543dbe74bad'
-ORIGIN_STATE_SHA = 'ab1e387022bba36b62472b7f60bd6d7272d99f78621e6ef3bc410ac6913cecb4'
+ORIGIN_GUARD_SHA = '658d5e0ae2bf050535d192a16e59f9f2dfbf6f0f9395958236a790e0b029391d'
+ORIGIN_STATE_SHA = '417252fb41b67c94ad7a93f5c31c42f9c27ddbf32d6442cf4c7f2b17085c0d68'
 
 def ORIGIN_errors(publication=False):
     try:
@@ -21733,6 +21733,9 @@ def ORIGIN_main():
     ORIGIN_negative_controls()
     if admission:print('PASS origin32path source admission; full replay NOT_RUN');return 0
     if sys.argv[1:]:print('FAIL unknown origin arguments');return 1
+    # Carry only the existing checksum-verified JDBC artifact into the frozen replay.
+    # The predecessor has no Maven cache of its own; no network/fallback is allowed.
+    TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()
     common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
     with tempfile.TemporaryDirectory(prefix='cinenest-origin-replay-') as tmp:
         target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',ORIGIN_BASE],check=True,env=env)

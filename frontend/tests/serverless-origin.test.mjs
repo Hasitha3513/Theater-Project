@@ -514,3 +514,38 @@ test("pinned regional Run service host is accepted without broadening the target
 		originFetch(new URL("https://other-abc-ue.a.run.app/api"), init()),
 	);
 });
+test("padded weak RSA material is rejected before a credential exchange", async () => {
+	const weak = await crypto.subtle.generateKey(
+		{
+			name: "RSASSA-PKCS1-v1_5",
+			hash: "SHA-256",
+			modulusLength: 1024,
+			publicExponent: new Uint8Array([1, 0, 1]),
+		},
+		true,
+		["sign", "verify"],
+	);
+	const priv = await crypto.subtle.exportKey("jwk", weak.privateKey);
+	const pub = await crypto.subtle.exportKey("jwk", weak.publicKey);
+	const padded = Buffer.concat([
+		Buffer.alloc(128),
+		Buffer.from(pub.n, "base64url"),
+	]).toString("base64url");
+	priv.n = padded;
+	pub.n = padded;
+	delete pub.key_ops;
+	delete pub.ext;
+	process.env.CINENEST_ORIGIN_SIGNING_JWK = JSON.stringify(priv);
+	process.env.CINENEST_ORIGIN_PUBLIC_JWKS = JSON.stringify({
+		keys: [
+			{
+				...pub,
+				kid: process.env.CINENEST_ORIGIN_KEY_ID,
+				alg: "RS256",
+				use: "sig",
+			},
+		],
+	});
+	await assert.rejects(originFetch(target(), init()));
+	assert.equal(calls.length, 0);
+});

@@ -39605,15 +39605,15 @@
       "frontend/lib/room-backend.ts": "943715e2b43dea690a93a12408783368e2d0cfd7f72ef01b2d77024c171a057e",
       "frontend/lib/staff-oidc-backend.ts": "bc87febe8f82d5e4252bb769ec86a061e26c94645fe81916275c2efcb458bef1",
       "frontend/lib/verification-backend.ts": "95111ca7dfa903a7c8f1c6c25e261df2f5c8833dbc8dd3cedc9b9be93db9758f",
-      "frontend/lib/serverless-origin.ts": "33e53e064301e6fbcb1c0adf622557733e9f0d7c48a35da6e8a8b247262bcf55",
-      "frontend/tests/serverless-origin.test.mjs": "c662716eece7e576944a99c45cb607b4c4078897e1505cd8c9f470735d174d49",
+      "frontend/lib/serverless-origin.ts": "83030200a03c9df8dbd4aaee0dbcf0a2ceec2347cafeb051b33234b1d6160ed1",
+      "frontend/tests/serverless-origin.test.mjs": "f5df31ff7e0be6d879be4673e289368a0d222fedee2bf9ce96d92b303485342a",
       "frontend/app/%5Fworkload/[realm]/.well-known/openid-configuration/route.ts": "7ebaa36e1963e559e6fdc52733f25961db141e95931088791de2ae5a75060364",
       "frontend/app/%5Fworkload/[realm]/jwks/route.ts": "b4d2365c90652271adadf1e89c80e549926880d984032245b0024843a75d9ffa",
       "frontend/package.json": "4e038385127121c6551ad81b1156b965f90b4acb2f33d89d1889b9c78c9a56da",
       "frontend/wrangler.jsonc": "fd86898d22a3b98c80a9caf0c6b9e6cea3c1b6d569f699a5822e742e5f80d5eb",
       "deployment/serverless/backend.template.yaml": "31beee492ad8745fd2e5b592695b7704e003ed9bdedf791921fcbbd84e36cf1a",
       "knowledge/ARCHITECTURE.md": "4643f3ab8da4b390a450a20e2c92cf85cd3bfd26d5438c96f823c813d8dbf45d",
-      "knowledge/PROGRESS.md": "6dc180d6c21a3043a174bae4cfde42ddbbf27e6b58172450fea175f089cb75fe",
+      "knowledge/PROGRESS.md": "3e811b18c21580868cdfe32654499d260d5d997dac725f87281431faea6b21af",
       "knowledge/validate_design_kb.py": "d8e9ea459654a6cc20af236b627960c157bf03bba23de444669321fe2a0c7d5f"
     },
     "review": {
@@ -39761,7 +39761,7 @@
     "qualification": {
       "offline": "PASS",
       "originProtocolSecurity": {
-        "tests": 48,
+        "tests": 49,
         "failures": 0,
         "skipped": 0,
         "kind": "OFFLINE_WEBCRYPTO_AND_MOCKED_HTTP_NOT_PROVIDER"
