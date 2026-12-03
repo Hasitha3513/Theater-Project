@@ -342,4 +342,50 @@ class JavaMavenRecovery(unittest.TestCase):
     def test_database_tests_reuse_guarded_environment(self):
         self.assertIn('env = dict(self.toolchain_env, CINENEST_CLOUD_RUN_DB_TEST=',Path(m.__file__).read_text())
 
+class HttpDiagnosticRecovery(unittest.TestCase):
+    def test_original_expectations_preserved(self):
+        self.assertEqual(m.HTTP_EXPECTATIONS,{'FRONTEND_ROOT':{'customer':(200,),'staff':(200,)},'BACKEND_ANONYMOUS':{'customer':(401,403),'staff':(401,403)},'FRONTEND_SESSION':{'customer':(401,403),'staff':(503,)},'FRONTEND_CSRF':{'customer':(403,),'staff':(503,)},'BACKEND_INVALID_ORIGIN_TOKEN':{'customer':(401,403),'staff':(401,403)}})
+    def test_each_expected_status_passes(self):
+        for check,realms in m.HTTP_EXPECTATIONS.items():
+            for realm,statuses in realms.items():
+                for status in statuses:m.check_http_status(realm,check,status)
+    def test_exact_staff_expected_actual_recorded(self):
+        with self.assertRaises(m.HttpAssertion) as caught:m.check_http_status('staff','BACKEND_ANONYMOUS',503)
+        self.assertEqual(caught.exception.details,{'realm':'staff','check':'BACKEND_ANONYMOUS','expected':[401,403],'actual':503})
+        self.assertEqual(str(caught.exception),'HTTP_STATUS_MISMATCH')
+    def test_wrong_status_never_passes(self):
+        for check,realms in m.HTTP_EXPECTATIONS.items():
+            for realm in realms:
+                with self.assertRaises(m.HttpAssertion):m.check_http_status(realm,check,599)
+    def test_untrusted_actual_never_logged(self):
+        for actual in ['secret-body',{'Authorization':'secret-value'},True,None,600,99]:
+            with self.assertRaises(m.HttpAssertion) as caught:m.check_http_status('staff','FRONTEND_SESSION',actual)
+            self.assertIsNone(caught.exception.details['actual']);self.assertNotIn('secret',json.dumps(caught.exception.details))
+    def test_unknown_realm_check_rejected(self):
+        for realm,check in [('other','FRONTEND_ROOT'),('staff','secret-check')]:
+            with self.assertRaisesRegex(ValueError,'UNKNOWN_HTTP_CHECK'):m.check_http_status(realm,check,200)
+    def test_sanitized_controller_frame_numeric(self):
+        try:m.check_http_status('staff','FRONTEND_ROOT',503)
+        except m.HttpAssertion as error:
+            self.assertIsInstance(m.controller_failure_line(error),int)
+    def test_no_external_frame_leak(self):
+        try:raise ValueError('secret')
+        except ValueError as error:self.assertIsNone(m.controller_failure_line(error))
+    def test_image_receipts_exclude_raw_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);(p/'backend-identity.json').write_text(json.dumps({'id':'sha256:'+'a'*64,'sourceCommit':'b'*40,'snapshot':'c'*64,'size':42,'password':'never-publish'}))
+            rows=m.published_image_receipts(p);self.assertEqual(rows[0]['role'],'backend');self.assertNotIn('password',json.dumps(rows))
+    def test_bad_image_identity_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);(p/'frontend-identity.json').write_text(json.dumps({'id':'unverified'}))
+            self.assertEqual(m.published_image_receipts(p),[{'role':'frontend','status':'INVALID_RECEIPT'}])
+    def test_malformed_receipt_never_masks_original_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);(p/'backend-identity.json').write_text('raw-secret-invalid-json')
+            self.assertEqual(m.published_image_receipts(p),[{'role':'backend','status':'INVALID_RECEIPT'}])
+    def test_missing_image_is_not_fabricated(self):
+        with tempfile.TemporaryDirectory() as tmp:self.assertEqual(m.published_image_receipts(Path(tmp)),[])
+    def test_publication_and_failed_group_are_bound(self):
+        source=Path(m.__file__).read_text();self.assertIn("result['httpFailure'] = error.details",source);self.assertIn("result['builtImages'] = published_image_receipts(evidence)",source);self.assertIn("x['id'] == q.stage",source)
+
 if __name__=='__main__':unittest.main()

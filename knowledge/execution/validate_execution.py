@@ -22156,5 +22156,109 @@ def JVM_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=JVM_errors
 inert_ci_main=JVM_main
+# Exact Owner-approved Staff HTTP hosted V49 completion successor.
+HTTPG_BASE = '93266b259134e7387efbf914e23b5626efd49613'
+HTTPG_REQUEST = 'c4d0ad7fa82f784a13c02e80b8c43f3ba734083f10433c91b82d3e3b5e7cdd1a'
+HTTPG_STATE_SHA = 'deeafb8115c2930b3d289066c49c6fb2f0762841491f280349992c3dce5d1c28'
+HTTPG_GUARD_SHA = '710c592c386830dc68499be254a06c8341a7673926cf6e28853f010b8e0bb9b0'
+
+def HTTPG_errors(publication=False):
+    try:
+        canonical=lambda x:hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        first=json.loads((K/'execution/status.json').read_text());state=first.pop('hostedV49StaffHttpCompletion')
+        second=json.loads((K/'execution/change-sets.json').read_text())
+        if state!=second.pop('hostedV49StaffHttpCompletion') or canonical(state)!=HTTPG_STATE_SHA:return ['Staff HTTP registry/state drift']
+        request=json.loads(state['authority']['requestRaw']);scope=request['sourceAdmission'];paths=set(scope['exactPaths'])
+        if state['status']!='READY' or state['baseline']!=HTTPG_BASE or state['authority']['status']!='APPROVED' or not state['authority']['ownerSource']:return ['Staff HTTP READY authority missing']
+        if hashlib.sha256(state['authority']['requestRaw'].encode()).hexdigest()!=HTTPG_REQUEST or state['authority']['requestSha256']!=HTTPG_REQUEST:return ['Staff HTTP exact Owner request missing']
+        if len(paths)!=7 or state['orderedPaths']!=list(scope['exactPaths']):return ['Staff HTTP path scope changed']
+        if state['runtime']!={'sessions':1,'maximumSeconds':2700,'cleanupSeconds':600,'additionalSpending':0}:return ['Staff HTTP runtime expansion']
+        if state['providerMutations'] or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7} or state['neon']!='BLOCKED_SUPPORT_01091324':return ['Staff HTTP acceptance invented']
+        parent=first['hostedV49JavaMavenCompletion']
+        if canonical(parent)!=request['consumedHistory']['parentStateSha256']:return ['Staff HTTP parent history drift']
+        for key,run in [('hostedV49Containers',47033665493),('hostedV49Completion',47051654368),('hostedV49JavaMavenCompletion',47063278598)]:
+            old=first[key]['qualification']
+            if old['sessionsConsumed']!=1 or old['runtimeRunId']!=run or old['cleanup']!='PASS':return ['Staff HTTP consumed history drift']
+        for registry,current in [('status.json',first),('change-sets.json',second)]:
+            if current!=json.loads(v41_git('show',HTTPG_BASE+':knowledge/execution/'+registry,text=True)):return ['Staff HTTP historical registry rewritten']
+        for n,h in scope['exactPaths'].items():
+            if hashlib.sha256(v41_git('show',HTTPG_BASE+':'+n)).hexdigest()!=h:return ['Staff HTTP source baseline mismatch']
+        if set(state['sourceSha256'])!=set(scope['proposedSourceSha256']):return ['Staff HTTP source fingerprint coverage incomplete']
+        for n,h in state['sourceSha256'].items():
+            p=R/n
+            if p.is_symlink() or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=h:return ['Staff HTTP source drift: '+n]
+            raw=p.read_bytes()
+            if n=='scripts/verify-hosted-containers.py':
+                actual=b"REQUEST = '"+HTTPG_REQUEST.encode()+b"'";zero=b"REQUEST = '"+b'0'*64+b"'"
+                if raw.count(actual)!=1:return ['Staff HTTP request binding drift']
+                raw=raw.replace(actual,zero,1)
+            if hashlib.sha256(raw).hexdigest()!=scope['proposedSourceSha256'][n]:return ['Staff HTTP reviewed candidate drift']
+        pins={**first['hostedV49Containers']['buildSourceSha256'],**request['sql']['migrationFingerprints'],**request['sql']['fixture'],**request['sql']['sqlOwningController']}
+        for n,h in pins.items():
+            if hashlib.sha256((R/n).read_bytes()).hexdigest()!=h:return ['Staff HTTP application/SQL drift: '+n]
+        actual={str(p.relative_to(R)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}
+        if actual!=request['sql']['migrationFingerprints'] or len(actual)!=48:return ['Staff HTTP migration inventory changed']
+        for row in v41_git('ls-tree','-rz',HTTPG_BASE,text=True).split('\0'):
+            if not row:continue
+            meta,n=row.split('\t',1);mode,kind,blob=meta.split()
+            if kind!='blob' or n in paths:continue
+            p=R/n
+            if not p.is_file() or p.is_symlink():return ['Staff HTTP protected source missing']
+            raw=p.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!=blob:
+                if n!='.gitignore' or hashlib.sha256(raw).hexdigest()!=state['workspacePreserved']['tracked'].get(n):return ['Staff HTTP protected source changed: '+n]
+        changed=set(v41_git('diff','--name-only','-z',HTTPG_BASE,text=True).split('\0'))-{''};staged=set(v41_git('diff','--cached','--name-only','-z',text=True).split('\0'))-{''}
+        if changed-paths-set(state['workspacePreserved']['tracked']) or staged-paths:return ['Staff HTTP unauthorized tracked/staged source']
+        for n in set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-paths-{''}:
+            if n.startswith('scripts/__pycache__/') and n.endswith('.pyc'):continue
+            if n.startswith('frontend/.open-next/') and not (R/'frontend/.open-next').is_symlink():continue
+            if n not in state['workspacePreserved']['untracked'] or (R/n).is_symlink() or hashlib.sha256((R/n).read_bytes()).hexdigest()!=state['workspacePreserved']['untracked'][n]:return ['Staff HTTP unauthorized new source']
+        code=(K/'execution/validate_execution.py').read_text();prefix,suffix=code.split('# Exact Owner-approved Staff HTTP hosted V49 completion successor.',1)
+        previous=v41_git('show',HTTPG_BASE+':knowledge/execution/validate_execution.py',text=True).rsplit("\nif __name__ == '__main__':",1)[0]+'\n'
+        if prefix!=previous:return ['Staff HTTP predecessor guard modified']
+        for field in ['HTTPG_STATE_SHA','HTTPG_GUARD_SHA']:suffix=re.sub(r"(?m)^"+field+r" = '[a-f0-9]{64}'$",field+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=HTTPG_GUARD_SHA:return ['Staff HTTP successor guard drift']
+        if not (K/'PROGRESS.md').read_bytes().startswith(v41_git('show',HTTPG_BASE+':knowledge/PROGRESS.md')):return ['Staff HTTP history rewritten']
+        if publication and state['qualification']['offline']!='PASS':return ['Staff HTTP offline controls incomplete']
+    except (KeyError,TypeError,ValueError,OSError,subprocess.SubprocessError):return ['Staff HTTP admission unavailable']
+    return []
+
+def HTTPG_negative_controls():
+    files=[K/'execution/status.json',K/'execution/change-sets.json'];original={p:p.read_bytes() for p in files}
+    try:
+        for field,value in [('status','BLOCKED'),('runtime',{'sessions':2}),('productionAuthorization','GO'),('sourceSha256',{})]:
+            for p in files:
+                obj=json.loads(original[p]);obj['hostedV49StaffHttpCompletion'][field]=value;p.write_text(json.dumps(obj))
+            if not HTTPG_errors():raise ValueError('Staff HTTP negative accepted '+field)
+            for p,raw in original.items():p.write_bytes(raw)
+        p=R/'scripts/verify-hosted-containers.py';raw=p.read_bytes()
+        try:
+            p.write_bytes(raw+b'\n# unapproved mutation\n')
+            if not HTTPG_errors():raise ValueError('Staff HTTP source drift accepted')
+        finally:p.write_bytes(raw)
+    finally:
+        for p,raw in original.items():p.write_bytes(raw)
+    print('PASS Staff HTTP exact source/authority/runtime/consumed-history negative controls')
+
+def HTTPG_main():
+    import sys,tempfile,os
+    admission=sys.argv[1:] in (['--hosted-container-admission-only'],['--serverless-admission-only'])
+    errors=HTTPG_errors(publication=not admission)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    HTTPG_negative_controls()
+    if admission:print('PASS Staff HTTP seven-path admission; no runtime/replay executed by this mode');return 0
+    if sys.argv[1:]:print('FAIL unknown Staff HTTP arguments');return 1
+    TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-java-maven-replay-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',HTTPG_BASE],check=True,env=env)
+        if (R/'frontend/package-lock.json').read_bytes()!=(target/'frontend/package-lock.json').read_bytes():raise ValueError('Staff HTTP lock changed')
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=HTTPG_errors
+inert_ci_main=HTTPG_main
 if __name__ == '__main__':
-    raise SystemExit(JVM_main())
+    raise SystemExit(HTTPG_main())

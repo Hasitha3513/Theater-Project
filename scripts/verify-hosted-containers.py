@@ -26,7 +26,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-REQUEST = 'c562b81c3aa9d9776e434443e73b96c518d798b2770c2cdadc1dc9186c8dd491'
+REQUEST = 'c4d0ad7fa82f784a13c02e80b8c43f3ba734083f10433c91b82d3e3b5e7cdd1a'
 BASE = '7988d4483bb0ca914714fa8b0cc0eebad7ac7ba5'
 LABEL = 'com.cinenest.hosted-v49'
 GIB = 1024**3
@@ -62,6 +62,52 @@ class ChildFailure(RuntimeError):
         if allow_preparation_tail and operation == 'mvnw':
             self.details['preparationTail'] = sanitized_preparation_tail(output)
         self.details['sqlStates'] = sorted(set(re.findall(r'(?:SQLState|SQLSTATE)[^A-Z0-9]{0,8}([A-Z0-9]{5})', output)))
+
+
+HTTP_EXPECTATIONS = {
+    'FRONTEND_ROOT': {'customer': (200,), 'staff': (200,)},
+    'BACKEND_ANONYMOUS': {'customer': (401,403), 'staff': (401,403)},
+    'FRONTEND_SESSION': {'customer': (401,403), 'staff': (503,)},
+    'FRONTEND_CSRF': {'customer': (403,), 'staff': (503,)},
+    'BACKEND_INVALID_ORIGIN_TOKEN': {'customer': (401,403), 'staff': (401,403)},
+}
+
+class HttpAssertion(AssertionError):
+    def __init__(self, realm, check, actual):
+        super().__init__('HTTP_STATUS_MISMATCH')
+        if realm not in ('customer','staff') or check not in HTTP_EXPECTATIONS:
+            raise ValueError('UNKNOWN_HTTP_CHECK')
+        self.details = {'realm':realm,'check':check,'expected':list(HTTP_EXPECTATIONS[check][realm]),'actual':actual if type(actual) is int and 100 <= actual <= 599 else None}
+
+
+def check_http_status(realm, check, actual):
+    error = HttpAssertion(realm,check,actual)
+    if error.details['actual'] not in error.details['expected']:
+        raise error
+
+
+def controller_failure_line(error):
+    line = None; frame = error.__traceback__
+    while frame:
+        if Path(frame.tb_frame.f_code.co_filename).resolve() == Path(__file__).resolve():
+            line = frame.tb_lineno
+        frame = frame.tb_next
+    return line
+
+
+def published_image_receipts(evidence):
+    rows=[]
+    for role in ('backend','frontend'):
+        path=evidence/(role+'-identity.json')
+        if not path.is_file(): continue
+        try:
+            value=json.loads(path.read_text())
+            if not re.fullmatch(r'sha256:[a-f0-9]{64}',value.get('id','')) or not re.fullmatch(r'[a-f0-9]{40}',value.get('sourceCommit','')) or not re.fullmatch(r'[a-f0-9]{64}',value.get('snapshot','')) or type(value.get('size')) is not int or value['size'] < 0:
+                raise ValueError('IMAGE_RECEIPT_IDENTITY_INVALID')
+            rows.append({'role':role,'status':'PASS',**{key:value[key] for key in ('id','sourceCommit','snapshot','size')}})
+        except (OSError,ValueError,KeyError,TypeError):
+            rows.append({'role':role,'status':'INVALID_RECEIPT'})
+    return rows
 
 
 def pinned_java_environment(environment):
@@ -548,16 +594,18 @@ class Qualification:
                          '-e', 'CINENEST_FRONTEND_REALM='+realm, '-e', 'CINENEST_AUTH_ORIGIN=http://127.0.0.1:8081'], self.images[1][0], 512)
             addr = json.loads(self.docker('inspect', backend))[0]['NetworkSettings']['Networks'][network]['IPAddress']
             app_relay = self.legacy.InternalNetworkRelay(addr).start(); self.relays.append(app_relay)
+            self.stage = realm+'-connectivity-denials'
             for port, endpoint in [(app_relay.ports[8081], '/health/ready'), (app_relay.ports[8081], '/health/live'), (app_relay.ports[8080], '/healthz')]:
                 self.wait_http(port, endpoint, 200)
-            assert self.legacy.http(app_relay.ports[8080], '/')[0] == 200
-            assert self.legacy.http(app_relay.ports[8081], '/api/accounts/me')[0] in (401, 403)
+            check_http_status(realm, 'FRONTEND_ROOT', self.legacy.http(app_relay.ports[8080], '/')[0])
+            check_http_status(realm, 'BACKEND_ANONYMOUS', self.legacy.http(app_relay.ports[8081], '/api/accounts/me')[0])
             # Staff provider configuration remains disabled: its adapter must fail closed (503).
-            assert self.legacy.http(app_relay.ports[8080], '/api/accounts/me')[0] in ((503,) if realm == 'staff' else (401,403))
-            assert self.legacy.http(app_relay.ports[8080], '/api/session/logout', 'POST', {'Origin': 'https://wrong.example'})[0] == (503 if realm == 'staff' else 403)
-            assert self.legacy.http(app_relay.ports[8081], '/api/accounts/me', headers={'X-Serverless-Authorization': 'Bearer invalid', 'Authorization': 'Bearer invalid'})[0] in (401, 403)
+            check_http_status(realm, 'FRONTEND_SESSION', self.legacy.http(app_relay.ports[8080], '/api/accounts/me')[0])
+            check_http_status(realm, 'FRONTEND_CSRF', self.legacy.http(app_relay.ports[8080], '/api/session/logout', 'POST', {'Origin': 'https://wrong.example'})[0])
+            check_http_status(realm, 'BACKEND_INVALID_ORIGIN_TOKEN', self.legacy.http(app_relay.ports[8081], '/api/accounts/me', headers={'X-Serverless-Authorization': 'Bearer invalid', 'Authorization': 'Bearer invalid'})[0])
             self.record(realm+'-connectivity-denials'); apps.extend([frontend, backend])
         assert len(apps) == 4 and all(json.loads(self.docker('inspect', c))[0]['State']['Running'] for c in apps)
+        self.stage = 'four-service-startup'
         self.record('four-service-startup')
         for realm, network in zip(['customer', 'staff'], self.networks):
             backend = self.owner+'-'+realm+'-backend'
@@ -701,7 +749,7 @@ def main():
         return 0
     if not args.execute:
         print('NOT_RUN: exact hosted approval and --execute required'); return 2
-    state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49JavaMavenCompletion']
+    state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49StaffHttpCompletion']
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     authority(os.environ, state, sha, github_run_history(os.environ['GH_TOKEN']))
     # Offline exact successor gate runs BEFORE unit creation, images or SQL.
@@ -726,8 +774,11 @@ def main():
             result['childFailure'] = {'operation':Path(error.cmd[0]).name,'exitCode':None,'category':'TIMEOUT','timedOut':True}
         if isinstance(error, ChildFailure):
             result['childFailure'] = error.details
+        if isinstance(error, HttpAssertion):
+            result['httpFailure'] = error.details
+        result['controllerFailureLine'] = controller_failure_line(error)
         result['failure'] = {'stage': q.stage, 'kind': type(error).__name__, 'code': str(error) if re.fullmatch(r'[A-Z0-9_]+', str(error)) else 'UNCLASSIFIED_REDACTED'}
-        row = next((x for x in q.rows if x['status'] == 'NOT_RUN'), None)
+        row = next((x for x in q.rows if x['id'] == q.stage and x['status'] == 'NOT_RUN'), None) or next((x for x in q.rows if x['status'] == 'NOT_RUN'), None)
         if row:
             row['status'] = 'FAIL'
     finally:
@@ -735,6 +786,9 @@ def main():
         result['cleanupErrors'] = q.cleanup(); result['cleanup'] = 'FAIL' if result['cleanupErrors'] else 'PASS'
         result['secondsIncludingCleanup'] = round(time.time()-started, 3); result['measuredContainerSample'] = q.sampling; result['samplingErrors'] = q.sample_errors; result['capacityObserved'] = q.capacity_observed; result['baselineInventoryCaptured'] = q.before is not None; result['observedSampledPeaks'] = q.peaks; result['minimumObservedBackingDiskFreeBytes'] = q.minimum_disk_free; result['metricsLimit'] = 'Two-second observations are sampled peaks, not continuous maxima; cgroup/quota bounds independently enforced'
         result['status'] = 'PASS' if complete(q.rows) and result['cleanup'] == 'PASS' and time.time() <= q.deadline else 'FAIL'
+        result['builtImages'] = published_image_receipts(evidence)
+        if result['status'] == 'PASS' and (len(result['builtImages']) != 2 or any(row['status'] != 'PASS' for row in result['builtImages'])):
+            result['status'] = 'FAIL'; result['imageEvidenceStatus'] = 'INCOMPLETE'
         raw = json.dumps(result, indent=2)
         if any(s in raw for s in q.passwords):
             raise RuntimeError('EVIDENCE_SECRET_SCAN')
