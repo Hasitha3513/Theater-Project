@@ -17061,7 +17061,7 @@
   "hostedV49StaffHttpCompletion": {
     "id": "CN-HOSTED-V49-STAFF-HTTP-DIAGNOSTIC-COMPLETION-20261203",
     "status": "READY",
-    "phase": "IMPLEMENTING",
+    "phase": "RUNTIME_FAILED_CONSUMED",
     "baseline": "93266b259134e7387efbf914e23b5626efd49613",
     "authority": {
       "status": "APPROVED",
@@ -17101,12 +17101,124 @@
       "architectureSecurityTestsRetained": 71,
       "ciClassificationTests": 8,
       "serverlessTests": 33,
-      "runtime": "NOT_RUN",
-      "sessionsConsumed": 0,
-      "sessionsRemaining": 1,
-      "fullReplay": "PENDING_EXACT_HEAD_HOSTED",
-      "prCi": "NOT_RUN",
-      "mainCi": "NOT_RUN_UNMERGED"
+      "runtime": "FAIL",
+      "sessionsConsumed": 1,
+      "sessionsRemaining": 0,
+      "fullReplay": "PASS_HOSTED_47067028697",
+      "prCi": "SUCCESS_47067028697_47067028748",
+      "mainCi": "NOT_RUN_UNMERGED",
+      "runtimeRunId": 47071933038,
+      "runtimeJobId": 144133285114,
+      "runtimeSourceSha": "08e8bb53d88803eac1397708c0651ebe6a18c175",
+      "cleanup": "PASS",
+      "secondsIncludingCleanup": 261.096,
+      "resultSha256": "c698c8cc10548e7167b08f2043eb9633b60d52f7eb2b65b818efeffc52afea98",
+      "groups": [
+        {
+          "id": "capacity-and-quota",
+          "status": "PASS"
+        },
+        {
+          "id": "dependency-preparation",
+          "status": "PASS"
+        },
+        {
+          "id": "image-build-and-identity",
+          "status": "PASS"
+        },
+        {
+          "id": "postgres-v49-tls-restricted-role",
+          "status": "FAIL"
+        },
+        {
+          "id": "strict-tls-negative",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "startup-failure-denials",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "four-service-startup",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "customer-connectivity-denials",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "staff-connectivity-denials",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "realm-network-isolation",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "resource-limits",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "failure-recovery",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "graceful-shutdown",
+          "status": "NOT_RUN"
+        }
+      ],
+      "junit": [
+        {
+          "suite": "com.cinenest.pricing.internal.PublicationTimeTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "fixtureLines": []
+        }
+      ],
+      "failure": {
+        "stage": "postgres-v49-tls-restricted-role",
+        "kind": "ChildFailure",
+        "code": "CHILD_FAILURE"
+      },
+      "childFailure": {
+        "operation": "docker",
+        "exitCode": 2,
+        "category": "UNKNOWN",
+        "failureCodes": [],
+        "errorLineCount": 0,
+        "mavenGoals": [],
+        "sqlStates": []
+      },
+      "controllerFailureLine": 356,
+      "builtImages": [
+        {
+          "role": "backend",
+          "status": "PASS",
+          "id": "sha256:aea7dac65f44536ab7dee89b634cd1225e5fe6531c6e15b66ee73e6feddea2d0",
+          "sourceCommit": "08e8bb53d88803eac1397708c0651ebe6a18c175",
+          "snapshot": "d1c07d1ca3a35756be564f1ddc7737bd3dd3434510b3cb033f56ddc1d76a937d",
+          "size": 262626293
+        },
+        {
+          "role": "frontend",
+          "status": "PASS",
+          "id": "sha256:362b393dba2bfe272f8b4c49ea58b48a4938eaa6ba4992ced14d3c2b19631230",
+          "sourceCommit": "08e8bb53d88803eac1397708c0651ebe6a18c175",
+          "snapshot": "d1c07d1ca3a35756be564f1ddc7737bd3dd3434510b3cb033f56ddc1d76a937d",
+          "size": 229353424
+        }
+      ],
+      "staffHttpFailure": "NOT_RUN_CURRENT; prior exact assertion UNKNOWN",
+      "postgresFailureCause": "UNKNOWN Docker childexit2 atgeneric commandline356; Unixsocketreadiness/initrace and exhaustionfallthrough verifiedoffline defects, notproven exactruntimecause",
+      "googleIam": "NOT_RUN_LOCAL_SCOPE",
+      "providerE2E": "NOT_RUN",
+      "githubUsage": {
+        "runDurationMs": 272000,
+        "billableUbuntuMs": 0,
+        "invoice": "NOT_VERIFIED"
+      }
     },
     "workspacePreserved": {
       "tracked": {
