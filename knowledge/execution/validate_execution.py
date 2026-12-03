@@ -22534,7 +22534,7 @@ inert_ci_main=SSG_main
 # Exact Owner-approved Live gateway amendment hosted V49 successor.
 GWG_BASE = '4bb7600591438992fc487fb265c1e22d8ee07d98'
 GWG_REQUEST = 'bb5b43b928577f7672a43f3ab668302727a1c5a4e82184a5d868aed255e21f5e'
-GWG_STATE_SHA = '49f7e4fa20dda3b31b4000fd4a93312b5dae6ab0b288a16e927fcc4ab6899307'
+GWG_STATE_SHA = 'dac4f8ea0210c7cf9d8b8b60aa243b8483c72358985a6433ef0e8058d776f95b'
 GWG_GUARD_SHA = '6b917bd1481ecdedbd06e70f41dd7611524f1ddd7adfd95f3f9344272c8dd0a6'
 
 def GWG_project(root, request, amendment):

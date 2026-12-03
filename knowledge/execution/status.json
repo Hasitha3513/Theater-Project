@@ -41951,7 +41951,7 @@
   "hostedV49StaffSessionCompletion": {
     "id": "CN-HOSTED-V49-STAFF-SESSION-COMPLETION-20261203",
     "status": "READY",
-    "phase": "SOURCE_ADMITTED_RUNTIME_NOT_RUN",
+    "phase": "RUNTIME_PASS_CONSUMED",
     "baseline": "9212789184622b1d009ba1ee735f32590dbd684b",
     "authority": {
       "status": "APPROVED",
@@ -42946,11 +42946,11 @@
       "offline": "PASS",
       "uiTests": 26,
       "controllerTests": 106,
-      "runtime": "NOT_RUN",
-      "sessionsConsumed": 0,
-      "sessionsRemaining": 1,
-      "fullReplay": "PENDING_EXACT_HEAD_HOSTED",
-      "prCi": "PENDING",
+      "runtime": "PASS",
+      "sessionsConsumed": 1,
+      "sessionsRemaining": 0,
+      "fullReplay": "PASS_HOSTED_47094596328",
+      "prCi": "SUCCESS_47094596328_47094596302",
       "mainCi": "NOT_RUN_UNMERGED",
       "googleIam": "NOT_RUN_LOCAL_SCOPE",
       "providerE2E": "NOT_RUN",
@@ -42962,7 +42962,170 @@
       "architectureSecurity": "RETAINED_UNCHANGED_BACKEND;MANDATORY_EXACT_HEAD_FOUNDATION_PENDING",
       "secretScan": "PASS_ADDED_LINES_LIMITED_PATTERNS",
       "kb": "PASS",
-      "negativeControls": "PASS"
+      "negativeControls": "PASS",
+      "runtimeRunId": 47105729564,
+      "runtimeJobId": 144250926557,
+      "runtimeSourceSha": "e5f7bc5f22f2182f59fcb49ce0ec377b58eb1e64",
+      "cleanup": "PASS",
+      "secondsIncludingCleanup": 469.367,
+      "resultSha256": "5c6321d349ffbdf7c04e712f55dff62d9ba8e9b0378b3154224caaaa84a12170",
+      "groups": [
+        {
+          "id": "capacity-and-quota",
+          "status": "PASS"
+        },
+        {
+          "id": "dependency-preparation",
+          "status": "PASS"
+        },
+        {
+          "id": "image-build-and-identity",
+          "status": "PASS"
+        },
+        {
+          "id": "postgres-v49-tls-restricted-role",
+          "status": "PASS"
+        },
+        {
+          "id": "strict-tls-negative",
+          "status": "PASS"
+        },
+        {
+          "id": "startup-failure-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "four-service-startup",
+          "status": "PASS"
+        },
+        {
+          "id": "customer-connectivity-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "staff-connectivity-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "realm-network-isolation",
+          "status": "PASS"
+        },
+        {
+          "id": "upstream-gateway-failure",
+          "status": "PASS"
+        },
+        {
+          "id": "resource-limits",
+          "status": "PASS"
+        },
+        {
+          "id": "failure-recovery",
+          "status": "PASS"
+        },
+        {
+          "id": "graceful-shutdown",
+          "status": "PASS"
+        }
+      ],
+      "builtImages": [
+        {
+          "role": "backend",
+          "status": "PASS",
+          "id": "sha256:334922de08d77956defb18b3daaa1540a0fb8b1df40137de494ec55fcd98f8b0",
+          "sourceCommit": "e5f7bc5f22f2182f59fcb49ce0ec377b58eb1e64",
+          "snapshot": "04849e82c20d5aca8f93ca32827b1a24e9b6658999f798a27a7bc01271126aaa",
+          "size": 262626293
+        },
+        {
+          "role": "frontend",
+          "status": "PASS",
+          "id": "sha256:e12060fb3fbbbc29205d3ef56bb37c6a3b138c4f211b2373bdf3d977ffeab771",
+          "sourceCommit": "e5f7bc5f22f2182f59fcb49ce0ec377b58eb1e64",
+          "snapshot": "04849e82c20d5aca8f93ca32827b1a24e9b6658999f798a27a7bc01271126aaa",
+          "size": 229353487
+        }
+      ],
+      "capacityObserved": {
+        "cpu": 4,
+        "availableMemoryBytes": 15497969664,
+        "backingFilesystems": [
+          {
+            "path": "/home/runner/work/_temp",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/tmp",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/home/runner/work/Theater-Project/Theater-Project",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/var/lib/docker",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/var/lib/containerd",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          }
+        ],
+        "dockerCgroupVersion": "2"
+      },
+      "observedSampledPeaks": {
+        "buildx_buildkit_cn-v49-47105729564-builder0": {
+          "cpuPercent": 252.94,
+          "memoryBytes": 1362578374
+        },
+        "cn-v49-47105729564-db": {
+          "cpuPercent": 20.63,
+          "memoryBytes": 135685734
+        },
+        "cn-v49-47105729564-missing-secret": {
+          "cpuPercent": 50.28,
+          "memoryBytes": 139250892
+        },
+        "cn-v49-47105729564-tls-denied": {
+          "cpuPercent": 49.89,
+          "memoryBytes": 124675686
+        },
+        "cn-v49-47105729564-customer-backend": {
+          "cpuPercent": 51.18,
+          "memoryBytes": 186856243
+        },
+        "cn-v49-47105729564-customer-frontend": {
+          "cpuPercent": 0.02,
+          "memoryBytes": 54253322
+        },
+        "cn-v49-47105729564-staff-backend": {
+          "cpuPercent": 51.95,
+          "memoryBytes": 186331955
+        },
+        "cn-v49-47105729564-staff-frontend": {
+          "cpuPercent": 0,
+          "memoryBytes": 51862568
+        }
+      },
+      "samplingErrors": 0,
+      "metricsLimit": "Two-second observations are sampled peaks, not continuous maxima; cgroup/quota bounds independently enforced",
+      "minimumObservedBackingDiskFreeBytes": 85014020096,
+      "staff503": "PASS_LIVE_UNCONFIGURED_STAFF",
+      "gateway502": "PASS_LIVE_CUSTOMER_SHARED_ADAPTER_OUTAGE;CONFIGURED_STAFF_OFFLINE_REGRESSION_PASS",
+      "githubUsage": {
+        "runDurationMs": 480000,
+        "billableUbuntuMs": 0,
+        "invoice": "NOT_VERIFIED"
+      }
     },
     "workspacePreserved": {
       "tracked": {
@@ -44311,7 +44474,7 @@
   "hostedV49StaffGatewayAmendment": {
     "id": "CN-HOSTED-V49-LIVE-GATEWAY-FINGERPRINT-20261203",
     "status": "READY",
-    "phase": "FINGERPRINT_ADMITTED_PARENT_SESSION_UNUSED",
+    "phase": "PARENT_RUNTIME_PASS_CONSUMED",
     "baseline": "4bb7600591438992fc487fb265c1e22d8ee07d98",
     "authority": {
       "status": "APPROVED",
@@ -44348,13 +44511,190 @@
     "neon": "BLOCKED_SUPPORT_01091324",
     "qualification": {
       "offline": "PASS",
+      "uiTests": 26,
       "controllerTests": 106,
-      "runtime": "NOT_RUN",
-      "sessionsConsumed": 0,
-      "sessionsRemaining": 1,
-      "fullReplay": "PENDING_EXACT_HEAD_HOSTED",
-      "prCi": "PENDING",
-      "mainCi": "NOT_RUN_UNMERGED"
+      "runtime": "PASS",
+      "sessionsConsumed": 1,
+      "sessionsRemaining": 0,
+      "fullReplay": "PASS_HOSTED_47094596328",
+      "prCi": "SUCCESS_47094596328_47094596302",
+      "mainCi": "NOT_RUN_UNMERGED",
+      "googleIam": "NOT_RUN_LOCAL_SCOPE",
+      "providerE2E": "NOT_RUN",
+      "frontendTests": 608,
+      "frontendTypecheck": "PASS",
+      "frontendLint": "PASS_BYTE_IDENTICAL_NORMAL_CONTEXT",
+      "ciClassificationTests": 8,
+      "serverlessTests": 33,
+      "architectureSecurity": "RETAINED_UNCHANGED_BACKEND;MANDATORY_EXACT_HEAD_FOUNDATION_PENDING",
+      "secretScan": "PASS_ADDED_LINES_LIMITED_PATTERNS",
+      "kb": "PASS",
+      "negativeControls": "PASS",
+      "runtimeRunId": 47105729564,
+      "runtimeJobId": 144250926557,
+      "runtimeSourceSha": "e5f7bc5f22f2182f59fcb49ce0ec377b58eb1e64",
+      "cleanup": "PASS",
+      "secondsIncludingCleanup": 469.367,
+      "resultSha256": "5c6321d349ffbdf7c04e712f55dff62d9ba8e9b0378b3154224caaaa84a12170",
+      "groups": [
+        {
+          "id": "capacity-and-quota",
+          "status": "PASS"
+        },
+        {
+          "id": "dependency-preparation",
+          "status": "PASS"
+        },
+        {
+          "id": "image-build-and-identity",
+          "status": "PASS"
+        },
+        {
+          "id": "postgres-v49-tls-restricted-role",
+          "status": "PASS"
+        },
+        {
+          "id": "strict-tls-negative",
+          "status": "PASS"
+        },
+        {
+          "id": "startup-failure-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "four-service-startup",
+          "status": "PASS"
+        },
+        {
+          "id": "customer-connectivity-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "staff-connectivity-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "realm-network-isolation",
+          "status": "PASS"
+        },
+        {
+          "id": "upstream-gateway-failure",
+          "status": "PASS"
+        },
+        {
+          "id": "resource-limits",
+          "status": "PASS"
+        },
+        {
+          "id": "failure-recovery",
+          "status": "PASS"
+        },
+        {
+          "id": "graceful-shutdown",
+          "status": "PASS"
+        }
+      ],
+      "builtImages": [
+        {
+          "role": "backend",
+          "status": "PASS",
+          "id": "sha256:334922de08d77956defb18b3daaa1540a0fb8b1df40137de494ec55fcd98f8b0",
+          "sourceCommit": "e5f7bc5f22f2182f59fcb49ce0ec377b58eb1e64",
+          "snapshot": "04849e82c20d5aca8f93ca32827b1a24e9b6658999f798a27a7bc01271126aaa",
+          "size": 262626293
+        },
+        {
+          "role": "frontend",
+          "status": "PASS",
+          "id": "sha256:e12060fb3fbbbc29205d3ef56bb37c6a3b138c4f211b2373bdf3d977ffeab771",
+          "sourceCommit": "e5f7bc5f22f2182f59fcb49ce0ec377b58eb1e64",
+          "snapshot": "04849e82c20d5aca8f93ca32827b1a24e9b6658999f798a27a7bc01271126aaa",
+          "size": 229353487
+        }
+      ],
+      "capacityObserved": {
+        "cpu": 4,
+        "availableMemoryBytes": 15497969664,
+        "backingFilesystems": [
+          {
+            "path": "/home/runner/work/_temp",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/tmp",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/home/runner/work/Theater-Project/Theater-Project",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/var/lib/docker",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/var/lib/containerd",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          }
+        ],
+        "dockerCgroupVersion": "2"
+      },
+      "observedSampledPeaks": {
+        "buildx_buildkit_cn-v49-47105729564-builder0": {
+          "cpuPercent": 252.94,
+          "memoryBytes": 1362578374
+        },
+        "cn-v49-47105729564-db": {
+          "cpuPercent": 20.63,
+          "memoryBytes": 135685734
+        },
+        "cn-v49-47105729564-missing-secret": {
+          "cpuPercent": 50.28,
+          "memoryBytes": 139250892
+        },
+        "cn-v49-47105729564-tls-denied": {
+          "cpuPercent": 49.89,
+          "memoryBytes": 124675686
+        },
+        "cn-v49-47105729564-customer-backend": {
+          "cpuPercent": 51.18,
+          "memoryBytes": 186856243
+        },
+        "cn-v49-47105729564-customer-frontend": {
+          "cpuPercent": 0.02,
+          "memoryBytes": 54253322
+        },
+        "cn-v49-47105729564-staff-backend": {
+          "cpuPercent": 51.95,
+          "memoryBytes": 186331955
+        },
+        "cn-v49-47105729564-staff-frontend": {
+          "cpuPercent": 0,
+          "memoryBytes": 51862568
+        }
+      },
+      "samplingErrors": 0,
+      "metricsLimit": "Two-second observations are sampled peaks, not continuous maxima; cgroup/quota bounds independently enforced",
+      "minimumObservedBackingDiskFreeBytes": 85014020096,
+      "staff503": "PASS_LIVE_UNCONFIGURED_STAFF",
+      "gateway502": "PASS_LIVE_CUSTOMER_SHARED_ADAPTER_OUTAGE;CONFIGURED_STAFF_OFFLINE_REGRESSION_PASS",
+      "githubUsage": {
+        "runDurationMs": 480000,
+        "billableUbuntuMs": 0,
+        "invoice": "NOT_VERIFIED"
+      },
+      "sessionAuthorityParentRequestSha256": "dd6da26206fe4e7dcb36d96b85d500bb3b39156d0be964c58d01f5009fe27a67",
+      "additionalSessions": 0
     },
     "workspacePreserved": {
       "tracked": {
@@ -44384,11 +44724,11 @@
       "offline": "PASS",
       "uiTests": 26,
       "controllerTests": 106,
-      "runtime": "NOT_RUN",
-      "sessionsConsumed": 0,
-      "sessionsRemaining": 1,
-      "fullReplay": "PENDING_EXACT_HEAD_HOSTED",
-      "prCi": "PENDING",
+      "runtime": "PASS",
+      "sessionsConsumed": 1,
+      "sessionsRemaining": 0,
+      "fullReplay": "PASS_HOSTED_47094596328",
+      "prCi": "SUCCESS_47094596328_47094596302",
       "mainCi": "NOT_RUN_UNMERGED",
       "googleIam": "NOT_RUN_LOCAL_SCOPE",
       "providerE2E": "NOT_RUN",
@@ -44400,8 +44740,171 @@
       "architectureSecurity": "RETAINED_UNCHANGED_BACKEND;MANDATORY_EXACT_HEAD_FOUNDATION_PENDING",
       "secretScan": "PASS_ADDED_LINES_LIMITED_PATTERNS",
       "kb": "PASS",
-      "negativeControls": "PASS"
+      "negativeControls": "PASS",
+      "runtimeRunId": 47105729564,
+      "runtimeJobId": 144250926557,
+      "runtimeSourceSha": "e5f7bc5f22f2182f59fcb49ce0ec377b58eb1e64",
+      "cleanup": "PASS",
+      "secondsIncludingCleanup": 469.367,
+      "resultSha256": "5c6321d349ffbdf7c04e712f55dff62d9ba8e9b0378b3154224caaaa84a12170",
+      "groups": [
+        {
+          "id": "capacity-and-quota",
+          "status": "PASS"
+        },
+        {
+          "id": "dependency-preparation",
+          "status": "PASS"
+        },
+        {
+          "id": "image-build-and-identity",
+          "status": "PASS"
+        },
+        {
+          "id": "postgres-v49-tls-restricted-role",
+          "status": "PASS"
+        },
+        {
+          "id": "strict-tls-negative",
+          "status": "PASS"
+        },
+        {
+          "id": "startup-failure-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "four-service-startup",
+          "status": "PASS"
+        },
+        {
+          "id": "customer-connectivity-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "staff-connectivity-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "realm-network-isolation",
+          "status": "PASS"
+        },
+        {
+          "id": "upstream-gateway-failure",
+          "status": "PASS"
+        },
+        {
+          "id": "resource-limits",
+          "status": "PASS"
+        },
+        {
+          "id": "failure-recovery",
+          "status": "PASS"
+        },
+        {
+          "id": "graceful-shutdown",
+          "status": "PASS"
+        }
+      ],
+      "builtImages": [
+        {
+          "role": "backend",
+          "status": "PASS",
+          "id": "sha256:334922de08d77956defb18b3daaa1540a0fb8b1df40137de494ec55fcd98f8b0",
+          "sourceCommit": "e5f7bc5f22f2182f59fcb49ce0ec377b58eb1e64",
+          "snapshot": "04849e82c20d5aca8f93ca32827b1a24e9b6658999f798a27a7bc01271126aaa",
+          "size": 262626293
+        },
+        {
+          "role": "frontend",
+          "status": "PASS",
+          "id": "sha256:e12060fb3fbbbc29205d3ef56bb37c6a3b138c4f211b2373bdf3d977ffeab771",
+          "sourceCommit": "e5f7bc5f22f2182f59fcb49ce0ec377b58eb1e64",
+          "snapshot": "04849e82c20d5aca8f93ca32827b1a24e9b6658999f798a27a7bc01271126aaa",
+          "size": 229353487
+        }
+      ],
+      "capacityObserved": {
+        "cpu": 4,
+        "availableMemoryBytes": 15497969664,
+        "backingFilesystems": [
+          {
+            "path": "/home/runner/work/_temp",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/tmp",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/home/runner/work/Theater-Project/Theater-Project",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/var/lib/docker",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          },
+          {
+            "path": "/var/lib/containerd",
+            "filesystem": "ext4",
+            "device": "259:1",
+            "free": 89489031168
+          }
+        ],
+        "dockerCgroupVersion": "2"
+      },
+      "observedSampledPeaks": {
+        "buildx_buildkit_cn-v49-47105729564-builder0": {
+          "cpuPercent": 252.94,
+          "memoryBytes": 1362578374
+        },
+        "cn-v49-47105729564-db": {
+          "cpuPercent": 20.63,
+          "memoryBytes": 135685734
+        },
+        "cn-v49-47105729564-missing-secret": {
+          "cpuPercent": 50.28,
+          "memoryBytes": 139250892
+        },
+        "cn-v49-47105729564-tls-denied": {
+          "cpuPercent": 49.89,
+          "memoryBytes": 124675686
+        },
+        "cn-v49-47105729564-customer-backend": {
+          "cpuPercent": 51.18,
+          "memoryBytes": 186856243
+        },
+        "cn-v49-47105729564-customer-frontend": {
+          "cpuPercent": 0.02,
+          "memoryBytes": 54253322
+        },
+        "cn-v49-47105729564-staff-backend": {
+          "cpuPercent": 51.95,
+          "memoryBytes": 186331955
+        },
+        "cn-v49-47105729564-staff-frontend": {
+          "cpuPercent": 0,
+          "memoryBytes": 51862568
+        }
+      },
+      "samplingErrors": 0,
+      "metricsLimit": "Two-second observations are sampled peaks, not continuous maxima; cgroup/quota bounds independently enforced",
+      "minimumObservedBackingDiskFreeBytes": 85014020096,
+      "staff503": "PASS_LIVE_UNCONFIGURED_STAFF",
+      "gateway502": "PASS_LIVE_CUSTOMER_SHARED_ADAPTER_OUTAGE;CONFIGURED_STAFF_OFFLINE_REGRESSION_PASS",
+      "githubUsage": {
+        "runDurationMs": 480000,
+        "billableUbuntuMs": 0,
+        "invoice": "NOT_VERIFIED"
+      }
     },
-    "parentPhase": "SOURCE_ADMITTED_RUNTIME_NOT_RUN"
+    "parentPhase": "RUNTIME_PASS_CONSUMED"
   }
 }
