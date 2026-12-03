@@ -2270,6 +2270,25 @@ class NativeFrontendBoundaries(unittest.TestCase):
         self.assertIn("minScale: '0'",back)
         self.assertNotIn('SIGNING_JWK',front)
         self.assertNotIn('neon_superuser',front+back)
+    def test_native_staff_oidc_future_activation_requires_existing_configuration_contract(self):
+        origin='https://cinenest-staff-serverless-qualification-980464067041.us-east1.run.app'
+        env={'K_SERVICE':'cinenest-staff-frontend-qualification','CINENEST_FRONTEND_REALM':'staff',
+             'CINENEST_AUTH_ORIGIN':origin,'CINENEST_ORIGIN_AUDIENCE':origin,
+             'CINENEST_ORIGIN_INVOKER':'cn-run-staff-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com',
+             'CINENEST_STAFF_OIDC_ENABLED':'true','CINENEST_STAFF_OIDC_MODE':'CONFIGURED',
+             'CINENEST_STAFF_OIDC_APPROVAL_REF':'test-only-not-live-approval',
+             'CINENEST_STAFF_AUTHORIZATION_URI':'https://accounts.google.com/o/oauth2/v2/auth'}
+        self.assertEqual(self.guard(env).returncode,0)
+        for patch in [{'CINENEST_STAFF_OIDC_APPROVAL_REF':None},{'CINENEST_STAFF_OIDC_MODE':'CONTRACT_TEST'},
+                      {'CINENEST_STAFF_AUTHORIZATION_URI':'http://untrusted.test/auth'},
+                      {'CINENEST_STAFF_AUTHORIZATION_URI':'https://secret@untrusted.test/auth'},
+                      {'CINENEST_OTHER_ENABLED':'true'}]:
+            with self.subTest(patch=patch):self.assertNotEqual(self.guard({**env,**patch}).returncode,0)
+        self.assertNotEqual(self.guard({'CINENEST_STAFF_OIDC_ENABLED':'true',
+                                      'CINENEST_STAFF_OIDC_MODE':'CONFIGURED',
+                                      'CINENEST_STAFF_OIDC_APPROVAL_REF':'test-only-not-live-approval',
+                                      'CINENEST_STAFF_AUTHORIZATION_URI':'https://accounts.google.com/o/oauth2/v2/auth'}).returncode,0)
+
     def test_native_cost_model_includes_email_backup_and_retained_infrastructure(self):
         import runpy
         cost=runpy.run_path(str(m.ROOT/'scripts/serverless-cost-model.py'))

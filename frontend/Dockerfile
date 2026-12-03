@@ -39,7 +39,14 @@ try {
         || backend.username || backend.password || backend.search || backend.hash) throw Error();
   }
   for (const [key,value] of Object.entries(process.env)) {
-    if (/^CINENEST_.*_(ENABLED|EXECUTION)$/.test(key) && value.toLowerCase() === 'true') throw Error();
+    if (!/^CINENEST_.*_(ENABLED|EXECUTION)$/.test(key) || value.toLowerCase() !== 'true') continue;
+    // Existing Staff OIDC may activate only after its independently approved provider inputs.
+    if (key !== 'CINENEST_STAFF_OIDC_ENABLED' || process.env.CINENEST_ORIGIN_AUTH_MODE !== 'CLOUD_RUN'
+        || process.env.CINENEST_FRONTEND_REALM !== 'staff' || process.env.CINENEST_STAFF_OIDC_MODE !== 'CONFIGURED'
+        || !/^[A-Za-z0-9._:/-]{1,160}$/.test(process.env.CINENEST_STAFF_OIDC_APPROVAL_REF ?? '')) throw Error();
+    const authorization = new URL(process.env.CINENEST_STAFF_AUTHORIZATION_URI);
+    if (authorization.protocol !== 'https:' || authorization.username || authorization.password
+        || authorization.search || authorization.hash) throw Error();
   }
 } catch {
   console.error('Cloud Run frontend configuration unavailable or denied');

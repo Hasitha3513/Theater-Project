@@ -39891,14 +39891,14 @@
       "knowledge/execution/validate_execution.py": "b522b84a1ab041de729498370b79a6af58f8859299c291f14fe9f43fdf3775a9"
     },
     "sourceSha256": {
-      "frontend/Dockerfile": "4dacba494e94d88ffc0f88a7d20904248120bb36085774c2e1790b2ae2acd6b7",
+      "frontend/Dockerfile": "d743f9f3f777f1b777fefe87aa14c9f25b52f2e59392e3005375de8cd3d0fd21",
       "frontend/lib/serverless-origin.ts": "c5809884a2cd38ddda8ad39f61186d7360cb395660c932ef56dc761a4cb5938e",
       "frontend/tests/serverless-origin.test.mjs": "d6bf92c31f0d0a12772650eca61abfb2b5529af60f0069fcf171cf1a2bbf1b77",
       "frontend/tests/serverless-transport.test.mjs": "a9bd8f2bc6c7b899139715b7a61e92604c80bd41c4873c2dee58d79f7198e1f8",
       "deployment/serverless/backend.template.yaml": "41f33753697ce557beaacd4eae854d87c485102f0149c655dcd6e0b0b3908d86",
-      "deployment/cloud-run/frontend.template.yaml": "9747c75efd66f1e943f0443ca2b4baa16f8da920b9c548db127c5b24760bc133",
+      "deployment/cloud-run/frontend.template.yaml": "25190f3e223d4054587ea6ede2414c8d0ac99f517ac7062221e2c9067c02cfdb",
       "scripts/verify-cloud-run.py": "cb24cf56924e8cfa4cf5f880079962f21055ec1261e6bcfa55c9ace794fc1b4c",
-      "scripts/test-cloud-run.py": "494e2769247fe3e72762bdf07c99de2da5b9dd93d9de606a7a7f8469e8adfe48",
+      "scripts/test-cloud-run.py": "ffba59ba586d766bf90a52a805aa684e1ea4d965842a877212db7c53430dd550",
       "scripts/serverless-cost-model.py": "4d39216cf9c854e0c79bcfd1648f27d799695e8dd157db14ffc0dc8c69e35bb4"
     },
     "review": {
@@ -40064,7 +40064,7 @@
         "kind": "OFFLINE_HTTP_CONTRACTS_NOT_PROVIDER"
       },
       "packagingControllerTests": {
-        "tests": 392,
+        "tests": 393,
         "failures": 0
       },
       "frontendTests": {
@@ -40088,7 +40088,8 @@
       "dependencyAudit": "ZERO_ADVISORIES",
       "browserOriginCredentialScan": "PASS_NO_CLIENT_MARKERS",
       "secretScan": "PASS_NO_NEW_CREDENTIAL_PATTERNS_HISTORICAL_SYNTHETIC_FIXTURE_BYTE_VERIFIED",
-      "publicationBasis": "Current explicit Owner governed PR/CI approval and AGENTS charter after checks/review; no mandatory checks waived. Full replay/standalone/hosted CI must pass before merge. No extra local/provider runtime authority."
+      "publicationBasis": "Current explicit Owner governed PR/CI approval and AGENTS charter after checks/review; no mandatory checks waived. Full replay/standalone/hosted CI must pass before merge. No extra local/provider runtime authority.",
+      "staffOidcPackaging": "PASS_ACTUAL_ENTRY_GUARD_REGRESSION_FAILED_BEFORE_CORRECTION;native staff CONFIGURED/approval ref/HTTPS provider only; template disabled; no live activation"
     },
     "preservation": {
       "backend/src/main/resources/db/migration/V28__local_manual_customer_identity.sql": "f7f18489b2d73fdbe164bc43581e286f77f70b5c67407140267080e0d579b4a8",
