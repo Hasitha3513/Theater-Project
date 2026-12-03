@@ -16795,8 +16795,8 @@
       "knowledge/manifest.json"
     ],
     "sourceSha256": {
-      "scripts/verify-hosted-containers.py": "037a6da430ec8c84b275404b6c884a6a80fc3e1a05cd7404b1d6d9ec2c7fd909",
-      "scripts/test-hosted-containers.py": "a2c44cefb04e2eebeca6bcadfa2e34fae070b75d7fc49e0f2987c90df973203a"
+      "scripts/verify-hosted-containers.py": "ed8553e620de044f9a3bff5c77baec21b1339f63d9339be9fc44b2fe55f680e1",
+      "scripts/test-hosted-containers.py": "044b76e8315223076b6b5f755c84f5cd059f5d39e4be1f3069b01c4d952deba3"
     },
     "runtime": {
       "sessions": 1,
@@ -16817,7 +16817,7 @@
       "fullReplay": "PENDING_HOSTED",
       "prCi": "NOT_RUN",
       "mainCi": "NOT_RUN",
-      "controllerTests": 48,
+      "controllerTests": 49,
       "ciClassificationTests": 8,
       "serverlessTests": 33,
       "kbStructural": "PASS",

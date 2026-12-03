@@ -137,17 +137,40 @@ def safe_cleanup_identity(info, name, owner, expected_id):
 
 
 def daemon_tar_bound(path):
-    """Bound expanded layer payload plus conservative file/metadata overhead before load."""
+    """Count expanded manifest-declared Docker layers before any daemon load."""
     total = path.stat().st_size
     with tarfile.open(path) as outer:
-        for member in outer.getmembers():
+        members = outer.getmembers()
+        if len(members) > 512 or len({row.name for row in members}) != len(members):
+            raise ValueError('IMAGE_ARCHIVE_INDEX_DENIED')
+        for member in members:
             if member.name.startswith('/') or '..' in Path(member.name).parts or member.issym() or member.islnk():
                 raise ValueError('IMAGE_ARCHIVE_PATH_DENIED')
-            if member.name.endswith('/layer.tar') or member.name.endswith('.tar'):
+        try:
+            manifest_member = outer.getmember('manifest.json')
+            if not manifest_member.isfile() or manifest_member.size > 1024**2:
+                raise ValueError('IMAGE_MANIFEST_SIZE_DENIED')
+            with outer.extractfile(manifest_member) as stream:
+                manifest = json.load(stream)
+            if not isinstance(manifest,list) or len(manifest) != 1 or not isinstance(manifest[0],dict) or not isinstance(manifest[0].get('Layers'),list):
+                raise ValueError('IMAGE_MANIFEST_LAYOUT_DENIED')
+            names = manifest[0]['Layers']
+            if not names or len(names) > 128 or len(set(names)) != len(names):
+                raise ValueError('IMAGE_LAYER_LIST_DENIED')
+            for name in names:
+                member = outer.getmember(name)
+                if not member.isfile():
+                    raise ValueError('IMAGE_LAYER_TYPE_DENIED')
                 with outer.extractfile(member) as stream, tarfile.open(fileobj=stream, mode='r|*') as layer:
                     for row in layer:
                         total += max(row.size, sum(n for _, n in row.sparse)) if row.sparse else row.size
                         total += 16384
+                        if total+32*1024**2 > 2*GIB:
+                            raise ValueError('IMAGE_EXPANDED_STORAGE_LIMIT')
+        except (KeyError,TypeError,ValueError,tarfile.TarError) as error:
+            if isinstance(error,ValueError) and re.fullmatch(r'[A-Z0-9_]+',str(error)):
+                raise
+            raise ValueError('IMAGE_ARCHIVE_LAYOUT_UNKNOWN') from None
     return total+32*1024**2
 
 

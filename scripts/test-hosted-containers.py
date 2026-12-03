@@ -3,6 +3,7 @@ import copy
 import ast
 import importlib.util
 import io
+import gzip
 import json
 import os
 from pathlib import Path
@@ -91,6 +92,8 @@ class HostedBoundaries(unittest.TestCase):
             data=inner.getvalue()
             with tarfile.open(path,'w') as outer:
                 row=tarfile.TarInfo('layer/layer.tar');row.size=len(data);outer.addfile(row,io.BytesIO(data))
+                manifest=json.dumps([{'Config':'config.json','Layers':['layer/layer.tar']}]).encode()
+                row=tarfile.TarInfo('manifest.json');row.size=len(manifest);outer.addfile(row,io.BytesIO(manifest))
             self.assertGreater(m.daemon_tar_bound(path),path.stat().st_size+100)
     def test_child_exit_category_never_raw_secret(self):
         error=m.ChildFailure('mvnw',7,'secret-token has not been downloaded SQLState: 42501')
@@ -175,6 +178,17 @@ class HostedBoundaries(unittest.TestCase):
         source=Path(m.__file__).read_text();self.assertIn('PREPARATION_JUNIT_NOT_PASS',source)
         self.assertIn("'tests':3,'failures':0,'errors':0,'skipped':0",source)
         self.assertIn("junitStatus'] = 'UNREADABLE'",source)
+
+    def test_manifest_named_compressed_layer_is_counted_before_load(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'image.tar';inner=io.BytesIO()
+            with tarfile.open(fileobj=inner,mode='w') as layer:
+                row=tarfile.TarInfo('app');row.size=1024*1024;layer.addfile(row,io.BytesIO(b'x'*(1024*1024)))
+            data=gzip.compress(inner.getvalue());manifest=json.dumps([{'Config':'config.json','Layers':['blobs/sha256/layer']}]).encode()
+            with tarfile.open(path,'w') as outer:
+                for name,content in [('manifest.json',manifest),('blobs/sha256/layer',data)]:
+                    row=tarfile.TarInfo(name);row.size=len(content);outer.addfile(row,io.BytesIO(content))
+            self.assertGreaterEqual(m.daemon_tar_bound(path),path.stat().st_size+32*1024**2+1024*1024)
 
     def test_no_new_or_changed_sql_literals(self):
         def sql(path):
