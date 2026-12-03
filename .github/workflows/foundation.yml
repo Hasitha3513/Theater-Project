@@ -1,10 +1,19 @@
 name: CineNest foundation
+run-name: ${{ inputs.hosted_containers && format('CineNest V49 {0}', inputs.hosted_request) || github.workflow }}
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
+      hosted_containers:
+        description: Exact-admitted one-use four-service container qualification
+        type: boolean
+        default: false
+      hosted_request:
+        description: Exact Owner-approved hosted request SHA256
+        type: string
+        required: false
       v42_postgres:
         description: Run only the two disposable V42 commercial PostgreSQL tests
         type: boolean
@@ -25,7 +34,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.staff_oidc || inputs.native_staff_smoke)) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.staff_oidc || inputs.native_staff_smoke || inputs.hosted_containers)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -61,7 +70,9 @@ jobs:
           echo "category=$CATEGORY" >> "$GITHUB_OUTPUT"
           echo "CI classification: $CATEGORY"
       - name: Classification and workflow regression contracts
-        run: python3 -B scripts/test-ci-classify.py
+        run: |
+          python3 -B scripts/test-ci-classify.py
+          python3 -B scripts/test-hosted-containers.py
       - name: Focused inert checks
         if: steps.classify.outputs.category == 'INERT_ONLY' || hashFiles('scripts/verify-recovery.py', 'scripts/test-recovery.py') != ''
         run: |
@@ -263,3 +274,89 @@ jobs:
       - name: Exact owned native unit and trust cleanup
         if: always()
         run: timeout --signal=TERM --kill-after=5s 90s python3 -B scripts/verify-staff-oidc-e2e.py --native-cleanup
+
+  hosted-containers:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.hosted_containers && !inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.v42_postgres }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: cinenest-v49-b1f1f53f8a13e664e6b65ecc74377e07570451428a2cec2ed5393f8e69d519ea
+      cancel-in-progress: false
+    env:
+      CINENEST_HOSTED_REQUEST: ${{ inputs.hosted_request }}
+      CINENEST_HOSTED_EXPECTED_SHA: ${{ inputs.expected_sha }}
+      DOCKER_HOST: unix:///var/run/docker.sock
+    steps:
+      - name: Start inclusive session clock
+        run: echo "CINENEST_HOSTED_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ inputs.expected_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch exact Temurin archive (setup-java v5 cannot parse four-part patch strings)
+        run: |
+          archive="$RUNNER_TEMP/cinenest-jdk.tar.gz"
+          partial="$(mktemp "$RUNNER_TEMP/cinenest-jdk.XXXXXXXX")"
+          trap 'rm -f -- "$partial"' EXIT
+          download() {
+            local host status
+            if host="$(curl --fail --silent --show-error --location --retry 3 \
+                --connect-timeout 10 --max-time 90 --retry-max-time 120 \
+                --proto '=https' --proto-redir '=https' --write-out '%{urle.host}' \
+                --output "$partial" "$@")"; then
+              test -s "$partial" || return 1
+              printf 'Archive received from %s\n' "$host"
+            else
+              status=$?
+              printf 'Download failed (curl %s, final host %s)\n' "$status" "$host" >&2
+              return "$status"
+            fi
+          }
+          if ! download 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4.1%2B1/OpenJDK25U-jdk_x64_linux_hotspot_25.0.4.1_1.tar.gz'; then
+            echo 'Trying the official GitHub Releases API for asset 523665086'
+            download --header 'Accept: application/octet-stream' \
+              'https://api.github.com/repos/adoptium/temurin25-binaries/releases/assets/523665086'
+          fi
+          echo 'dbb698396d478e7fa2b1e50f4103324b2a99b90569ee27c33f2261f9215cf41e  '"$partial" | sha256sum --check --strict
+          mv -- "$partial" "$archive"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: jdkfile
+          java-version: '25' # Cache label only: archive URL/checksum pins 25.0.4.1+1 exactly
+          jdkFile: ${{ runner.temp }}/cinenest-jdk.tar.gz
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: frontend/.node-version
+      - name: Exact offline controller controls
+        run: python3 -B scripts/test-hosted-containers.py
+      - name: One resource-bound hosted qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          remaining=$((2700 - $(date +%s) + CINENEST_HOSTED_STARTED_AT))
+          test "$remaining" -gt 600
+          sudo -n --preserve-env=GH_TOKEN,GITHUB_ACTIONS,GITHUB_REPOSITORY,GITHUB_EVENT_NAME,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT,GITHUB_STEP_SUMMARY,RUNNER_TEMP,RUNNER_ENVIRONMENT,RUNNER_OS,RUNNER_ARCH,CINENEST_HOSTED_STARTED_AT,CINENEST_HOSTED_REQUEST,CINENEST_HOSTED_EXPECTED_SHA,JAVA_HOME,DOCKER_HOST systemd-run --unit="cn-v49-${GITHUB_RUN_ID}" --uid="$(id -un)" --gid="$(id -gn)" \
+            --wait --pipe --collect --working-directory="$GITHUB_WORKSPACE" \
+            --property=CPUQuota=50% --property=MemoryMax=1G --property=MemorySwapMax=0 \
+            --property=TasksMax=128 --property="RuntimeMaxSec=${remaining}" --property=TimeoutStopSec=30 \
+            --setenv="PATH=$PATH" --setenv=JAVA_HOME --setenv=DOCKER_HOST --setenv=GH_TOKEN \
+            --setenv=GITHUB_ACTIONS --setenv=GITHUB_REPOSITORY --setenv=GITHUB_EVENT_NAME \
+            --setenv=GITHUB_RUN_ID --setenv=GITHUB_RUN_ATTEMPT --setenv=GITHUB_STEP_SUMMARY \
+            --setenv=RUNNER_TEMP --setenv=RUNNER_ENVIRONMENT --setenv=RUNNER_OS --setenv=RUNNER_ARCH \
+            --setenv=CINENEST_HOSTED_STARTED_AT --setenv=CINENEST_HOSTED_REQUEST --setenv=CINENEST_HOSTED_EXPECTED_SHA \
+            /usr/bin/python3 -B scripts/verify-hosted-containers.py --execute
+      - name: Preserve sanitized result even on failure
+        if: always()
+        shell: python
+        run: |
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/('cn-v49-evidence-'+os.environ['GITHUB_RUN_ID'])/'result.json'
+          if not p.is_file():
+              print('HOSTED_RESULT_UNAVAILABLE: qualification and cleanup UNKNOWN; never PASS')
+          else:
+              d=json.loads(p.read_text())
+              print(json.dumps(d,indent=2))

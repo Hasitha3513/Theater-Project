@@ -21862,5 +21862,98 @@ def NATIVE_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=NATIVE_errors
 inert_ci_main=NATIVE_main
+# Exact Owner-approved hosted V49 container successor. Historical guards stay frozen.
+HOSTED_BASE = '7988d4483bb0ca914714fa8b0cc0eebad7ac7ba5'
+HOSTED_REQUEST = 'b1f1f53f8a13e664e6b65ecc74377e07570451428a2cec2ed5393f8e69d519ea'
+HOSTED_STATE_SHA = 'fbc7ef87b6a41c6511ea07c12ee106ceb7b7d1f26659cb9bb57d5d1b4ffed669'
+HOSTED_GUARD_SHA = '2e24ced416b9a7520ec2b16e9f537ec731504028d2f38f76931c095df60351f6'
+
+def HOSTED_errors(publication=False):
+    try:
+        canonical=lambda x:hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        first=json.loads((K/'execution/status.json').read_text());state=first.pop('hostedV49Containers')
+        second=json.loads((K/'execution/change-sets.json').read_text())
+        if state!=second.pop('hostedV49Containers') or canonical(state)!=HOSTED_STATE_SHA:return ['Hosted registry/state drift']
+        request=json.loads(state['authority']['requestRaw']);paths=set(request['sourceAdmission']['exactPaths'])
+        if state['status']!='READY' or state['baseline']!=HOSTED_BASE or state['authority']['status']!='APPROVED' or not state['authority']['ownerSource']:return ['Hosted READY authority missing']
+        if hashlib.sha256(state['authority']['requestRaw'].encode()).hexdigest()!=HOSTED_REQUEST or state['authority']['requestSha256']!=HOSTED_REQUEST:return ['Hosted exact Owner request missing']
+        if len(paths)!=9 or state['orderedPaths']!=list(request['sourceAdmission']['exactPaths']):return ['Hosted path scope changed']
+        if state['runtime']!={'sessions':1,'maximumSeconds':2700,'cleanupSeconds':600,'additionalSpending':0}:return ['Hosted runtime expansion']
+        if state['providerMutations'] or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7}:return ['Hosted production authority invented']
+        if state['neon']!='BLOCKED_SUPPORT_01091324':return ['Hosted Neon acceptance invented']
+        if first!=json.loads(v41_git('show',HOSTED_BASE+':knowledge/execution/status.json',text=True)) or second!=json.loads(v41_git('show',HOSTED_BASE+':knowledge/execution/change-sets.json',text=True)):return ['Hosted historical registry rewritten']
+        for n,h in request['sourceAdmission']['exactPaths'].items():
+            old=v41_git('ls-tree',HOSTED_BASE,'--',n,text=True)
+            if h=='ABSENT_NEW_FILE':
+                if old:return ['Hosted new path existed']
+            elif hashlib.sha256(v41_git('show',HOSTED_BASE+':'+n)).hexdigest()!=h:return ['Hosted source baseline mismatch']
+        if set(state['sourceSha256'])!={n for n in paths if not n.startswith('knowledge/')}:return ['Hosted source fingerprint coverage incomplete']
+        for n,h in {**state['sourceSha256'],**state['buildSourceSha256'],**request['sql']['migrationFingerprints'],**request['sql']['fixture'],**request['sql']['sqlOwningController']}.items():
+            p=R/n
+            if p.is_symlink() or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=h:return ['Hosted exact source/SQL/image-input drift: '+n]
+        actual={str(p.relative_to(R)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}
+        if actual!=request['sql']['migrationFingerprints'] or len(actual)!=48:return ['Hosted migration inventory changed']
+        for row in v41_git('ls-tree','-rz',HOSTED_BASE,text=True).split('\0'):
+            if not row:continue
+            meta,n=row.split('\t',1);mode,kind,blob=meta.split()
+            if kind!='blob' or n in paths:continue
+            p=R/n
+            if not p.is_file() or p.is_symlink():return ['Hosted protected source missing']
+            raw=p.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!=blob:
+                if n!='.gitignore' or hashlib.sha256(raw).hexdigest()!=state['workspacePreserved']['tracked'].get(n):return ['Hosted protected source changed: '+n]
+        changed=set(v41_git('diff','--name-only','-z',HOSTED_BASE,text=True).split('\0'))-{''}
+        staged=set(v41_git('diff','--cached','--name-only','-z',text=True).split('\0'))-{''}
+        if changed-paths-set(state['workspacePreserved']['tracked']) or staged-paths:return ['Hosted unauthorized tracked/staged source']
+        for n in set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-paths-{''}:
+            if n.startswith('scripts/__pycache__/') and n.endswith('.pyc'):continue
+            if n.startswith('frontend/.open-next/') and not (R/'frontend/.open-next').is_symlink():continue
+            if n not in state['workspacePreserved']['untracked'] or (R/n).is_symlink() or hashlib.sha256((R/n).read_bytes()).hexdigest()!=state['workspacePreserved']['untracked'][n]:return ['Hosted unauthorized new source']
+        code=(K/'execution/validate_execution.py').read_text();prefix,suffix=code.split('# Exact Owner-approved hosted V49 container successor.',1)
+        previous=v41_git('show',HOSTED_BASE+':knowledge/execution/validate_execution.py',text=True).rsplit("\nif __name__ == '__main__':",1)[0]+'\n'
+        if prefix!=previous:return ['Hosted predecessor guard modified']
+        for field in ['HOSTED_STATE_SHA','HOSTED_GUARD_SHA']:suffix=re.sub(r"(?m)^"+field+r" = '[a-f0-9]{64}'$",field+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=HOSTED_GUARD_SHA:return ['Hosted successor guard drift']
+        if not (K/'PROGRESS.md').read_bytes().startswith(v41_git('show',HOSTED_BASE+':knowledge/PROGRESS.md')):return ['Hosted history rewritten']
+        if publication and state['qualification']['offline']!='PASS':return ['Hosted offline controls incomplete']
+    except (KeyError,TypeError,ValueError,OSError,subprocess.SubprocessError):return ['Hosted admission unavailable']
+    return []
+
+def HOSTED_negative_controls():
+    from unittest.mock import patch
+    load=json.loads
+    for field,value in [('status','BLOCKED'),('authority',{}),('orderedPaths',[]),('runtime',{}),('providerMutations',True),('productionAuthorization','GO'),('part1',{'completed':7,'total':7}),('neon','PASS')]:
+        def forged(raw,*a,**kw):
+            obj=load(raw,*a,**kw)
+            if isinstance(obj,dict) and 'hostedV49Containers' in obj:obj['hostedV49Containers'][field]=value
+            return obj
+        with patch.object(json,'loads',side_effect=forged):
+            if not HOSTED_errors():raise ValueError('Hosted negative accepted '+field)
+    read=Path.read_bytes
+    for n in ['scripts/verify-hosted-containers.py','backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java','backend/src/main/resources/db/migration/V49__durable_serverless_wakeups.sql']:
+        target=R/n
+        with patch.object(Path,'read_bytes',lambda p,*a,**kw:read(p,*a,**kw)+b'UNAPPROVED' if p==target else read(p,*a,**kw)):
+            if not HOSTED_errors():raise ValueError('Hosted drift accepted')
+    print('PASS hosted exact source/SQL/authority/scope/runtime and frozen-history negative controls')
+
+def HOSTED_main():
+    import sys,tempfile,os
+    admission=sys.argv[1:] in (['--hosted-container-admission-only'],['--serverless-admission-only'])
+    errors=HOSTED_errors(publication=not admission)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    HOSTED_negative_controls()
+    if admission:print('PASS hosted nine-path admission; runtime/replay NOT_RUN');return 0
+    if sys.argv[1:]:print('FAIL unknown hosted arguments');return 1
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-hosted-v49-replay-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',HOSTED_BASE],check=True,env=env)
+        if (R/'frontend/package-lock.json').read_bytes()!=(target/'frontend/package-lock.json').read_bytes():raise ValueError('Hosted lock changed')
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=HOSTED_errors
+inert_ci_main=HOSTED_main
 if __name__ == '__main__':
-    raise SystemExit(NATIVE_main())
+    raise SystemExit(HOSTED_main())

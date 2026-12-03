@@ -1,0 +1,174 @@
+"""Offline contracts only: no Docker, SQL, browser or provider execution."""
+import copy
+import ast
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+from unittest.mock import patch
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location('hosted', Path(__file__).with_name('verify-hosted-containers.py'))
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+
+class HostedBoundaries(unittest.TestCase):
+    def setUp(self):
+        self.env = {'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux','RUNNER_ARCH':'X64',
+                    'GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1',
+                    'CINENEST_HOSTED_REQUEST':m.REQUEST,'CINENEST_HOSTED_EXPECTED_SHA':'a'*40,'GITHUB_RUN_ID':'123'}
+        self.state = {'status':'READY','authority':{'requestSha256':m.REQUEST,'status':'APPROVED'},
+                      'runtime':{'sessions':1,'maximumSeconds':2700,'cleanupSeconds':600,'additionalSpending':0}}
+        self.runs = [{'id':123,'display_title':'CineNest V49 '+m.REQUEST}]
+        self.disk = [{'device':'8:1','filesystem':'ext4','free':20*m.GIB}]
+    def test_exact_authority(self):
+        m.authority(self.env,self.state,'a'*40,self.runs)
+    def test_each_environment_boundary(self):
+        for key in self.env:
+            with self.subTest(key=key),self.assertRaises(ValueError):
+                m.authority({**self.env,key:'unapproved'},self.state,'a'*40,self.runs)
+    def test_absent_or_wrong_source(self):
+        with self.assertRaises(ValueError):m.authority(self.env,self.state,'b'*40,self.runs)
+    def test_consumed_other_run(self):
+        with self.assertRaises(ValueError):m.authority(self.env,self.state,'a'*40,[{'id':122,'display_title':'CineNest V49 '+m.REQUEST},*self.runs])
+    def test_ambiguous_or_missing_history(self):
+        for runs in [[],self.runs*2]:
+            with self.subTest(runs=runs),self.assertRaises(ValueError):m.authority(self.env,self.state,'a'*40,runs)
+    def test_runtime_expansion(self):
+        for key,value in [('sessions',2),('maximumSeconds',2701),('cleanupSeconds',599),('additionalSpending',1)]:
+            d=copy.deepcopy(self.state);d['runtime'][key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError):m.authority(self.env,d,'a'*40,self.runs)
+    def test_unapproved_ready(self):
+        for key,value in [('status','BLOCKED'),('authority',{'requestSha256':m.REQUEST,'status':'PENDING'})]:
+            d={**self.state,key:value}
+            with self.subTest(key=key),self.assertRaises(ValueError):m.authority(self.env,d,'a'*40,self.runs)
+    def test_actual_capacity_and_shared_device(self):
+        p=m.capacity(4,10*m.GIB,self.disk*3,{'CgroupVersion':'2'})
+        self.assertEqual(p['uniqueBackingDevices'],1)
+    def test_cpu_ram_and_cgroup_fail_closed(self):
+        for cpu,ram,cg in [(3,12*m.GIB,'2'),(4,9*m.GIB,'2'),(4,12*m.GIB,'1')]:
+            with self.subTest(cpu=cpu,ram=ram,cg=cg),self.assertRaises(ValueError):m.capacity(cpu,ram,self.disk,{'CgroupVersion':cg})
+    def test_ram_backed_or_overlay_not_persistent(self):
+        for filesystem in ['tmpfs','overlay','unknown']:
+            with self.subTest(filesystem=filesystem),self.assertRaises(ValueError):m.capacity(4,12*m.GIB,[{**self.disk[0],'filesystem':filesystem}],{'CgroupVersion':'2'})
+    def test_insufficient_disk(self):
+        with self.assertRaises(ValueError):m.capacity(4,12*m.GIB,[{**self.disk[0],'free':12*m.GIB-1}],{'CgroupVersion':'2'})
+    def image(self):
+        return {'Id':'sha256:'+'a'*64,'Config':{'User':'10001:10001','Labels':{'com.cinenest.packaging.snapshot':'snapshot'},'Env':['NODE_ENV=production']}}
+    def test_immutable_image_and_snapshot(self):
+        self.assertEqual(m.image_contract(self.image(),'snapshot'),'sha256:'+'a'*64)
+    def test_wrong_snapshot_or_mutable_tag(self):
+        for info in [{**self.image(),'Id':'mutable:latest'},self.image()]:
+            with self.assertRaises(ValueError):m.image_contract(info,'wrong')
+    def test_root_user_and_embedded_password_rejected(self):
+        for key,value in [('User','0'),('Env',['CINENEST_DB_PASSWORD=private'])]:
+            info=self.image();info['Config'][key]=value
+            with self.assertRaises(ValueError):m.image_contract(info,'snapshot')
+    def test_cleanup_exact_identity(self):
+        info={'Id':'id','Name':'/owned','Config':{'Labels':{m.LABEL:'owner'}}}
+        m.safe_cleanup_identity(info,'owned','owner','id')
+        for name,owner,identity in [('other','owner','id'),('owned','other','id'),('owned','owner','replaced')]:
+            with self.assertRaises(ValueError):m.safe_cleanup_identity(info,name,owner,identity)
+    def test_no_skipped_failed_missing_duplicate_results(self):
+        rows=[{'id':x,'status':'PASS'} for x in m.GROUPS];self.assertTrue(m.complete(rows))
+        for bad in [rows[:-1],rows+rows[:1],[{**x,'status':'NOT_RUN'} for x in rows],[{**x,'status':'FAIL'} for x in rows]]:
+            self.assertFalse(m.complete(bad))
+    def test_tar_path_refusal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'image.tar'
+            with tarfile.open(path,'w') as archive:
+                row=tarfile.TarInfo('../escape');row.size=1;archive.addfile(row,io.BytesIO(b'x'))
+            with self.assertRaises(ValueError):m.daemon_tar_bound(path)
+    def test_tar_expansion_bound(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'image.tar';inner=io.BytesIO()
+            with tarfile.open(fileobj=inner,mode='w') as layer:
+                row=tarfile.TarInfo('app');row.size=100;layer.addfile(row,io.BytesIO(b'x'*100))
+            data=inner.getvalue()
+            with tarfile.open(path,'w') as outer:
+                row=tarfile.TarInfo('layer/layer.tar');row.size=len(data);outer.addfile(row,io.BytesIO(data))
+            self.assertGreater(m.daemon_tar_bound(path),path.stat().st_size+100)
+    def test_child_exit_category_never_raw_secret(self):
+        error=m.ChildFailure('mvnw',7,'secret-token has not been downloaded SQLState: 42501')
+        self.assertEqual(error.details['exitCode'],7);self.assertEqual(error.details['category'],'OFFLINE_ARTIFACT_MISSING')
+        self.assertEqual(error.details['sqlStates'],['42501']);self.assertNotIn('secret-token',json.dumps(error.details))
+    def test_junit_failure_and_missing_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);directory=root/'backend/target/surefire-reports';directory.mkdir(parents=True)
+            self.assertEqual(m.junit_summary(root),[])
+            (directory/'TEST-com.cinenest.ProductionRuntimeIT.xml').write_text('<testsuite tests="1" failures="1" errors="0" skipped="0"><testcase><failure>private secret at ProductionRuntimeIT.java:15</failure></testcase></testsuite>')
+            rows=m.junit_summary(root);self.assertEqual(rows[0]['failures'],1);self.assertEqual(rows[0]['fixtureLines'],['15']);self.assertNotIn('private secret',json.dumps(rows))
+    def test_incomplete_junit_is_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp)/'backend/target/surefire-reports';directory.mkdir(parents=True)
+            (directory/'TEST-com.cinenest.CloudRunRuntimeIT.xml').write_text('broken')
+            self.assertEqual(m.junit_summary(Path(tmp))[0]['status'],'UNREADABLE')
+    def test_no_execute_is_inert(self):
+        result=subprocess.run([sys.executable,'-B',str(m.ROOT/'scripts/verify-hosted-containers.py')],capture_output=True,text=True)
+        self.assertEqual(result.returncode,2);self.assertIn('NOT_RUN',result.stdout)
+    def test_no_new_or_changed_sql_literals(self):
+        def sql(path):
+            return {n.value for n in ast.walk(ast.parse(path.read_text())) if isinstance(n,ast.Constant) and isinstance(n.value,str) and n.value.startswith(('ALTER ROLE ','ALTER SYSTEM ','SELECT '))}
+        self.assertEqual(sql(Path(m.__file__))-sql(m.ROOT/'scripts/verify-cloud-run.py'),set())
+
+    def test_actual_sql_fixture_and_strict_v49_probe(self):
+        source=(m.ROOT/'backend/src/test/java/com/cinenest/ProductionRuntimeIT.java').read_text()
+        self.assertIn('schema(flyway,true)',source)
+        self.assertIn("self.private = Path('/tmp')/self.owner",Path(m.__file__).read_text())
+        fixture=(m.ROOT/'backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java').read_text()
+        self.assertIn('migrationsExecuted).isEqualTo(48)',fixture);self.assertIn('isEqualTo("49")',fixture)
+    def test_workflow_opt_in_deadline_and_read_only_permissions(self):
+        source=(m.ROOT/'.github/workflows/foundation.yml').read_text().split('  hosted-containers:',1)[1]
+        self.assertIn('inputs.hosted_containers',source);self.assertIn('timeout-minutes: 45',source)
+        self.assertIn('contents: read',source);self.assertIn('actions: read',source)
+        self.assertNotIn('id-token: write',source);self.assertIn('if: always()',source)
+        self.assertIn('MemorySwapMax=0',source);self.assertIn('TasksMax=128',source)
+    def test_builder_quota_matches_default_buildx_volume(self):
+        source=Path(m.__file__).read_text()
+        self.assertIn("volume = 'buildx_buildkit_'+self.builder+'0_state'",source)
+        self.assertIn("x.get('Name') == volume",source)
+        self.assertIn("self.quota('build', 8)",source);self.assertIn("self.quota('outputs', 2)",source)
+        self.assertIn("'--keep-state'",source)
+    def test_four_services_and_no_google_iam_emulation(self):
+        source=Path(m.__file__).read_text()
+        self.assertIn('len(apps) == 4',source);self.assertIn("'NOT_RUN_LOCAL_SCOPE'",source)
+        self.assertNotIn('http://metadata.google.internal',source)
+        self.assertNotIn("'prune'",source);self.assertNotIn("'--privileged'",source)
+    def test_http_wait_does_not_double_subtract_legacy_reserve(self):
+        q=object.__new__(m.Qualification);q.deadline=1000
+        q.legacy=unittest.mock.Mock();q.legacy.http.return_value=(200,'UP',{})
+        with patch.object(m.time,'time',return_value=100):
+            self.assertEqual(q.wait_http(123,'/health/ready',200)[0],200)
+        q.legacy.http.assert_called_once_with(123,'/health/ready')
+
+    def test_replaced_container_is_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,{'RUNNER_TEMP':tmp,'GITHUB_RUN_ID':Path(tmp).name.replace('tmp','')}):
+            q=m.Qualification(0,Path(tmp));q.containers={'owned':'original'}
+            info={'Id':'replacement','Name':'/owned','Config':{'Labels':{m.LABEL:q.owner}}}
+            q.docker=unittest.mock.Mock(return_value=json.dumps([info]))
+            errors=q.cleanup();self.assertTrue(errors);self.assertEqual(q.docker.call_count,1)
+            self.assertTrue(q.private.exists())
+    def test_unmount_failure_preserves_loop_and_workspace(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,{'RUNNER_TEMP':tmp,'GITHUB_RUN_ID':Path(tmp).name.replace('tmp','')}):
+            q=m.Qualification(0,Path(tmp));q.mounts=[q.private/'build'];q.loops=[('/dev/loop123',q.private/'build.ext4')]
+            q.command=unittest.mock.Mock(side_effect=RuntimeError('failure'))
+            self.assertTrue(q.cleanup());self.assertEqual(q.command.call_count,1);self.assertTrue(q.private.exists())
+    def test_inventory_difference_is_not_cleanup_pass(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,{'RUNNER_TEMP':tmp,'GITHUB_RUN_ID':Path(tmp).name.replace('tmp','')}):
+            q=m.Qualification(0,Path(tmp));q.before={'containers':['original']};q.inventory=unittest.mock.Mock(return_value={'containers':[]})
+            self.assertIn('RESOURCE_INVENTORY_MISMATCH',q.cleanup())
+    def test_reserve_prevents_work_command(self):
+        q=object.__new__(m.Qualification);q.deadline=1000
+        with patch.object(m.time,'time',return_value=401),patch.object(m.subprocess,'run') as run:
+            with self.assertRaisesRegex(RuntimeError,'CLEANUP_RESERVE_REACHED'):q.command(['docker','info'])
+            run.assert_not_called()
+
+    def test_cleanup_on_initial_failure(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,{'RUNNER_TEMP':tmp,'GITHUB_RUN_ID':Path(tmp).name.replace('tmp','')}):
+            q=m.Qualification(0,Path(tmp));self.assertEqual(q.cleanup(),[]);self.assertFalse(q.private.exists())
+
+if __name__=='__main__':unittest.main()
