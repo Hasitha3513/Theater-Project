@@ -16924,12 +16924,113 @@
       "architectureSecurityTests": 71,
       "ciClassificationTests": 8,
       "serverlessTests": 33,
-      "runtime": "NOT_RUN",
-      "sessionsConsumed": 0,
-      "sessionsRemaining": 1,
-      "fullReplay": "PENDING_EXACT_HEAD_HOSTED",
-      "prCi": "NOT_RUN",
-      "mainCi": "NOT_RUN_UNMERGED"
+      "runtime": "FAIL",
+      "sessionsConsumed": 1,
+      "sessionsRemaining": 0,
+      "fullReplay": "PASS_HOSTED_47059703429",
+      "prCi": "SUCCESS_47059703429_47059703403",
+      "mainCi": "NOT_RUN_UNMERGED",
+      "runtimeRunId": 47063278598,
+      "runtimeJobId": 144103830799,
+      "runtimeSourceSha": "c8bef4b64fd2c7ceeb57898f5f0c7585486e27f4",
+      "cleanup": "PASS",
+      "secondsIncludingCleanup": 449.325,
+      "resultSha256": "5c3e2ebd496550e149edccf9202908733b6396e2210790854e1c2c3659357979",
+      "groups": [
+        {
+          "id": "capacity-and-quota",
+          "status": "PASS"
+        },
+        {
+          "id": "dependency-preparation",
+          "status": "PASS"
+        },
+        {
+          "id": "image-build-and-identity",
+          "status": "PASS"
+        },
+        {
+          "id": "postgres-v49-tls-restricted-role",
+          "status": "PASS"
+        },
+        {
+          "id": "strict-tls-negative",
+          "status": "PASS"
+        },
+        {
+          "id": "startup-failure-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "four-service-startup",
+          "status": "FAIL"
+        },
+        {
+          "id": "customer-connectivity-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "staff-connectivity-denials",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "realm-network-isolation",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "resource-limits",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "failure-recovery",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "graceful-shutdown",
+          "status": "NOT_RUN"
+        }
+      ],
+      "junit": [
+        {
+          "suite": "com.cinenest.CloudRunRuntimeIT",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "fixtureLines": []
+        },
+        {
+          "suite": "com.cinenest.ProductionRuntimeIT",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "fixtureLines": []
+        },
+        {
+          "suite": "com.cinenest.pricing.internal.PublicationTimeTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "fixtureLines": []
+        }
+      ],
+      "failure": {
+        "stage": "four-service-startup",
+        "kind": "AssertionError",
+        "code": "UNCLASSIFIED_REDACTED"
+      },
+      "exactFailedAssertion": "UNKNOWN;one of five staff HTTP assertions after readiness, before staff-connectivity marker; no traceback/status tuple retained",
+      "fourApplicationProcessesObserved": true,
+      "fourApplicationSimultaneousSamples": 4,
+      "googleIam": "NOT_RUN_LOCAL_SCOPE",
+      "providerE2E": "NOT_RUN",
+      "githubUsage": {
+        "runDurationMs": 458000,
+        "billableUbuntuMs": 0,
+        "invoice": "NOT_VERIFIED"
+      }
     },
     "workspacePreserved": {
       "tracked": {

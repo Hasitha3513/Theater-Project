@@ -22058,7 +22058,7 @@ inert_ci_main=FRESH_main
 # Exact Owner-approved Java/Maven hosted V49 recovery successor.
 JVM_BASE = '8143d125a9be14763d68600846091ee95fde23b8'
 JVM_REQUEST = 'c562b81c3aa9d9776e434443e73b96c518d798b2770c2cdadc1dc9186c8dd491'
-JVM_STATE_SHA = '12f68a2ea42fe728b9df5a1a00fe7a0845402a34cb50c1e0cda6f1fea926cb8b'
+JVM_STATE_SHA = '23969b3d3ca8ced20aea03134120af58ae67f4d1b270cabab0e7664238437abd'
 JVM_GUARD_SHA = '279595266fed8e97dc29d8370480288b32023f9fc7e451f828f86d68d535c947'
 
 def JVM_errors(publication=False):
