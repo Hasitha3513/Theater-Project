@@ -388,4 +388,75 @@ class HttpDiagnosticRecovery(unittest.TestCase):
     def test_publication_and_failed_group_are_bound(self):
         source=Path(m.__file__).read_text();self.assertIn("result['httpFailure'] = error.details",source);self.assertIn("result['builtImages'] = published_image_receipts(evidence)",source);self.assertIn("x['id'] == q.stage",source)
 
+class PostgresReadinessRecovery(unittest.TestCase):
+    def q(self):
+        q=object.__new__(m.Qualification);q.pg='owned-db';q.owner='owner';q.containers={q.pg:'id'};q.deadline=10**12
+        return q
+    def info(self,**state):
+        return json.dumps([{'Id':'id','Name':'/owned-db','Config':{'Labels':{m.LABEL:'owner'}},'State':{'Running':True,'OOMKilled':False,**state}}])
+    def test_readiness_deadline_preserves_cleanup_reserve(self):
+        q=self.q();q.deadline=600;q.docker=unittest.mock.Mock()
+        with self.assertRaisesRegex(RuntimeError,'POSTGRES_TCP_READINESS_TIMEOUT'):q.wait_postgres_tcp()
+        q.docker.assert_not_called()
+    def test_tcp_not_socket_ready(self):
+        q=self.q();q.docker=unittest.mock.Mock(side_effect=[self.info(),''])
+        q.wait_postgres_tcp();args=q.docker.call_args.args
+        self.assertIn('127.0.0.1',args);self.assertIn('-h',args);self.assertIn('-t',args);self.assertIn('-q',args);self.assertTrue(q.pg_probe['ready'])
+    def test_transient_startup_retries_then_pass(self):
+        q=self.q();q.docker=unittest.mock.Mock(side_effect=[self.info(),m.ChildFailure('docker',2,''),self.info(),m.ChildFailure('docker',1,''),self.info(),''])
+        with patch.object(m.time,'sleep'):q.wait_postgres_tcp()
+        self.assertEqual(q.pg_probe['attempts'],3);self.assertEqual(q.pg_probe['lastExitCode'],0)
+    def test_exhaustion_cannot_advance(self):
+        q=self.q();q.docker=unittest.mock.Mock(side_effect=[self.info(),m.ChildFailure('docker',2,''),self.info(),m.ChildFailure('docker',2,'')])
+        with patch.object(m.time,'sleep'),self.assertRaisesRegex(RuntimeError,'POSTGRES_TCP_READINESS_TIMEOUT'):q.wait_postgres_tcp(attempts=2)
+        self.assertFalse(q.pg_probe['ready']);self.assertEqual(q.pg_probe['lastExitCode'],2)
+    def test_unexpected_exit_not_retried(self):
+        q=self.q();q.docker=unittest.mock.Mock(side_effect=[self.info(),m.ChildFailure('docker',3,'secret')])
+        with self.assertRaises(m.ChildFailure):q.wait_postgres_tcp()
+        self.assertEqual(q.pg_probe['attempts'],1)
+    def test_container_exit_oom_missing_state_deny(self):
+        for state in ({'Running':False},{'OOMKilled':True},{'OOMKilled':None}):
+            q=self.q();q.docker=unittest.mock.Mock(return_value=self.info(**state))
+            with self.assertRaisesRegex(RuntimeError,'POSTGRES_NOT_RUNNING_OR_OOM_UNKNOWN'):q.wait_postgres_tcp()
+    def test_wrong_container_identity_denied(self):
+        q=self.q();q.docker=unittest.mock.Mock(return_value=self.info().replace('owned-db','other-db'))
+        with self.assertRaises(ValueError):q.wait_postgres_tcp()
+    def test_resource_reserve_errors_never_swallowed(self):
+        q=self.q();q.docker=unittest.mock.Mock(side_effect=[self.info(),RuntimeError('CLEANUP_RESERVE_REACHED')])
+        with self.assertRaisesRegex(RuntimeError,'CLEANUP_RESERVE_REACHED'):q.wait_postgres_tcp()
+    def test_suboperation_allowlist_never_raw(self):
+        self.assertEqual(m.safe_pg_suboperation('TLS_ENABLE'),'TLS_ENABLE')
+        for v in ('password=secret',{'token':'secret'},None):self.assertEqual(m.safe_pg_suboperation(v),'UNKNOWN')
+    def test_failed_child_reports_fixed_pg_suboperation(self):
+        q=object.__new__(m.Qualification);q.deadline=10**12;q.stage='postgres-v49-tls-restricted-role';q.passwords=['synthetic'];q.pg_suboperation='TLS_RELOAD'
+        completed=subprocess.CompletedProcess(['docker'],2,'','secret-output')
+        with patch.dict(os.environ,{'RUNNER_TEMP':'/tmp'}),patch.object(m.shutil,'disk_usage',return_value=type('Disk',(),{'free':3*m.GIB})()),patch.object(m.subprocess,'run',return_value=completed):
+            with self.assertRaises(m.ChildFailure) as caught:q.command(['docker','exec'])
+        self.assertEqual(caught.exception.details['suboperation'],'TLS_RELOAD');self.assertNotIn('secret-output',json.dumps(caught.exception.details))
+    def test_sql_and_http_expectations_preserved(self):
+        self.assertEqual(m.HTTP_EXPECTATIONS['FRONTEND_SESSION']['staff'],(503,));self.assertEqual(m.HTTP_EXPECTATIONS['BACKEND_ANONYMOUS']['staff'],(401,403))
+        source=Path(m.__file__).read_text();self.assertIn('self.wait_postgres_tcp()',source);self.assertNotIn('except RuntimeError:\n                time.sleep(1)',source)
+    def test_db_failure_probe_publication_bound(self):
+        source=Path(m.__file__).read_text();self.assertIn("result['postgresSuboperation']",source);self.assertIn("result['postgresReadiness'] = q.pg_probe",source);self.assertIn("not in {'command','docker','sql'}",source)
+
+class ServerlessWrapperPreparation(unittest.TestCase):
+    def test_default_wrapper_home_matches_sql_child(self):
+        with patch.object(m.sys,'argv',['verify','--prepare-toolchain','--maven-default-home']),patch.object(m,'prepare_toolchain') as prepare:
+            self.assertEqual(m.main(),0)
+            self.assertNotIn('MAVEN_USER_HOME',prepare.call_args.args[1])
+            self.assertEqual(prepare.call_args.args[1].get('HOME'),os.environ.get('HOME'))
+    def test_foundation_cache_selection_preserved(self):
+        with patch.object(m.sys,'argv',['verify','--prepare-toolchain']),patch.object(m,'prepare_toolchain') as prepare:
+            self.assertEqual(m.main(),0)
+            self.assertEqual(prepare.call_args.args[1]['MAVEN_USER_HOME'],str(m.ROOT/'.cache/maven'))
+    def test_default_cache_flag_cannot_select_runtime(self):
+        for args in (['verify','--maven-default-home'],['verify','--execute','--maven-default-home']):
+            with patch.object(m.sys,'argv',args),self.assertRaisesRegex(ValueError,'DEFAULT_WRAPPER_ONLY_PREPARATION'):m.main()
+    def test_serverless_prepares_before_pure_tests_without_test_changes(self):
+        source=(Path(m.__file__).parents[1]/'.github/workflows/ci.yml').read_text()
+        self.assertIn('--prepare-toolchain --maven-default-home',source)
+        self.assertLess(source.index('--prepare-toolchain --maven-default-home'),source.index('-Dtest=PublicationTimeTest test'))
+        self.assertNotIn('MAVEN_USER_HOME:',source)
+        self.assertIn('timeout-minutes: 30',source)
+
 if __name__=='__main__':unittest.main()

@@ -26,7 +26,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-REQUEST = 'c4d0ad7fa82f784a13c02e80b8c43f3ba734083f10433c91b82d3e3b5e7cdd1a'
+REQUEST = '4edb528ad4a5230d39590a15271593294f8098c3ee064582eb5490968e005ad0'
 BASE = '7988d4483bb0ca914714fa8b0cc0eebad7ac7ba5'
 LABEL = 'com.cinenest.hosted-v49'
 GIB = 1024**3
@@ -64,6 +64,13 @@ class ChildFailure(RuntimeError):
         self.details['sqlStates'] = sorted(set(re.findall(r'(?:SQLState|SQLSTATE)[^A-Z0-9]{0,8}([A-Z0-9]{5})', output)))
 
 
+PG_SUBOPERATIONS = {'NETWORK_CREATE','CERTIFICATE_CREATE','DATABASE_CREATE','NETWORK_CONNECT','POSTGRES_TCP_READINESS','TLS_KEY_COPY','TLS_CERT_COPY','TLS_FILE_PERMISSIONS','TLS_ENABLE','TLS_CERT_PATH','TLS_KEY_PATH','TLS_RELOAD','JDBC_SETUP','JDBC_INSPECTION'}
+
+
+def safe_pg_suboperation(value):
+    return value if isinstance(value,str) and value in PG_SUBOPERATIONS else 'UNKNOWN'
+
+
 HTTP_EXPECTATIONS = {
     'FRONTEND_ROOT': {'customer': (200,), 'staff': (200,)},
     'BACKEND_ANONYMOUS': {'customer': (401,403), 'staff': (401,403)},
@@ -89,7 +96,7 @@ def check_http_status(realm, check, actual):
 def controller_failure_line(error):
     line = None; frame = error.__traceback__
     while frame:
-        if Path(frame.tb_frame.f_code.co_filename).resolve() == Path(__file__).resolve():
+        if Path(frame.tb_frame.f_code.co_filename).resolve() == Path(__file__).resolve() and frame.tb_frame.f_code.co_name not in {'command','docker','sql'}:
             line = frame.tb_lineno
         frame = frame.tb_next
     return line
@@ -353,7 +360,10 @@ class Qualification:
                                 timeout=min(timeout, remaining))
         if result.returncode:
             # Never echo commands/output/environment/SQL that may contain a generated password.
-            raise ChildFailure(Path(argv[0]).name, result.returncode, result.stdout+result.stderr, allow_preparation_tail=self.stage == 'dependency-preparation' and not self.passwords and not re.search(r'(?i)password|token|secret|credential|authorization|cookie|bearer|private\s*key', result.stdout+result.stderr))
+            error = ChildFailure(Path(argv[0]).name, result.returncode, result.stdout+result.stderr, allow_preparation_tail=self.stage == 'dependency-preparation' and not self.passwords and not re.search(r'(?i)password|token|secret|credential|authorization|cookie|bearer|private\s*key', result.stdout+result.stderr))
+            if self.stage == 'postgres-v49-tls-restricted-role':
+                error.details['suboperation'] = safe_pg_suboperation(getattr(self,'pg_suboperation',None))
+            raise error
         return result.stdout
 
     def docker(self, *args, **kw):
@@ -506,29 +516,54 @@ class Qualification:
     def sql(self, statement):
         return self.legacy.postgres_sql(self.docker, self.passwords[0], self.pg, statement)
 
+    def wait_postgres_tcp(self, attempts=50):
+        self.pg_suboperation = 'POSTGRES_TCP_READINESS'
+        self.pg_probe = {'attempts':0,'lastExitCode':None,'ready':False,'running':None,'oomKilled':None}
+        until = min(time.time()+60,self.deadline-600)
+        for attempt in range(attempts):
+            if time.time() >= until: break
+            self.pg_probe['attempts'] = attempt+1
+            info = json.loads(self.docker('inspect',self.pg,timeout=max(0.1,min(5,until-time.time()))))[0]
+            safe_cleanup_identity(info,self.pg,self.owner,self.containers[self.pg])
+            state = info['State']
+            self.pg_probe.update(running=state.get('Running') if type(state.get('Running')) is bool else None,oomKilled=state.get('OOMKilled') if type(state.get('OOMKilled')) is bool else None)
+            if self.pg_probe['running'] is not True or self.pg_probe['oomKilled'] is not False:
+                raise RuntimeError('POSTGRES_NOT_RUNNING_OR_OOM_UNKNOWN')
+            try:
+                self.docker('exec',self.pg,'pg_isready','-h','127.0.0.1','-p','5432','-t','1','-q','-U','fixture_owner','-d','cloudrun_qualification',timeout=max(0.1,min(3,until-time.time())))
+                self.pg_probe.update(lastExitCode=0,ready=True); return
+            except ChildFailure as error:
+                self.pg_probe['lastExitCode'] = error.details['exitCode']
+                if error.details['exitCode'] not in (1,2): raise
+                time.sleep(min(1,max(0,until-time.time())))
+        raise RuntimeError('POSTGRES_TCP_READINESS_TIMEOUT')
+
     def runtime(self):
         self.stage = 'postgres-v49-tls-restricted-role'
         password, runtime_password = secrets.token_hex(24), secrets.token_hex(24)
         self.passwords = [password, runtime_password]
+        self.pg_suboperation = 'NETWORK_CREATE'
         for realm in ['customer', 'staff']:
             network = self.owner+'-'+realm+'-net'
             self.docker('network', 'create', '--internal', '--label', LABEL+'='+self.owner, network); self.networks.append(network)
+        self.pg_suboperation = 'CERTIFICATE_CREATE'
         self.command(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', str(self.private/'server.key'),
                       '-out', str(self.private/'server.crt'), '-days', '1', '-subj', '/CN=localhost', '-addext',
                       'subjectAltName=DNS:localhost,IP:127.0.0.1,DNS:'+self.owner+'-db'])
         (self.private/'server.key').chmod(0o600)
+        self.pg_suboperation = 'DATABASE_CREATE'
         self.pg = self.container('db', ['--network', self.networks[0], '--tmpfs', '/var/lib/postgresql:rw,size=496m', '--shm-size', '16m',
                      '-e', 'POSTGRES_USER=fixture_owner', '-e', 'POSTGRES_PASSWORD='+password, '-e', 'POSTGRES_DB=cloudrun_qualification'], self.legacy.POSTGRES, 1024, postgres=True)
+        self.pg_suboperation = 'NETWORK_CONNECT'
         self.docker('network', 'connect', self.networks[1], self.pg)
-        for _ in range(50):
-            try:
-                self.docker('exec', self.pg, 'pg_isready', '-U', 'fixture_owner', '-d', 'cloudrun_qualification', timeout=5); break
-            except RuntimeError:
-                time.sleep(1)
+        self.wait_postgres_tcp()
         for f in ['server.key', 'server.crt']:
+            self.pg_suboperation = 'TLS_KEY_COPY' if f == 'server.key' else 'TLS_CERT_COPY'
             self.docker('cp', str(self.private/f), self.pg+':/tmp/'+f)
+        self.pg_suboperation = 'TLS_FILE_PERMISSIONS'
         self.docker('exec', '-u', '0', self.pg, 'sh', '-c', 'chown postgres:postgres /tmp/server.key /tmp/server.crt && chmod 600 /tmp/server.key')
-        for statement in ["ALTER SYSTEM SET ssl='on';", "ALTER SYSTEM SET ssl_cert_file='/tmp/server.crt';", "ALTER SYSTEM SET ssl_key_file='/tmp/server.key';", "SELECT pg_reload_conf();"]:
+        for operation,statement in [('TLS_ENABLE',"ALTER SYSTEM SET ssl='on';"),('TLS_CERT_PATH',"ALTER SYSTEM SET ssl_cert_file='/tmp/server.crt';"),('TLS_KEY_PATH',"ALTER SYSTEM SET ssl_key_file='/tmp/server.key';"),('TLS_RELOAD',"SELECT pg_reload_conf();")]:
+            self.pg_suboperation = operation
             self.sql(statement)
         info = json.loads(self.docker('inspect', self.pg))[0]
         address = info['NetworkSettings']['Networks'][self.networks[0]]['IPAddress']
@@ -566,6 +601,7 @@ class Qualification:
                    CINENEST_PACKAGING_DB_OWNER='fixture_owner', CINENEST_PACKAGING_DB_PASSWORD=password,
                    CINENEST_PACKAGING_RUNTIME_PASSWORD=runtime_password, MAVEN_OPTS='-Xmx128m')
         for test in ['CloudRunRuntimeIT#prepareIsolatedSchema', 'ProductionRuntimeIT#inspectExistingRestrictedRole']:
+            self.pg_suboperation = 'JDBC_SETUP' if test.startswith('CloudRunRuntimeIT') else 'JDBC_INSPECTION'
             self.command([str(self.context/'backend/mvnw'), '-B', '-o', '-f', str(self.context/'backend/pom.xml'), '-Dmaven.repo.local='+str(self.maven), '-DargLine=-Xmx192m',
                           '-Dtest='+test, 'test'], env=dict(env, CINENEST_PRODUCTION_DB_TEST='true'), timeout=180)
         self.record('postgres-v49-tls-restricted-role')
@@ -742,14 +778,18 @@ def github_run_history(token):
 
 
 def main():
-    parser = argparse.ArgumentParser(); parser.add_argument('--execute', action='store_true'); parser.add_argument('--prepare-toolchain', action='store_true'); args = parser.parse_args()
+    parser = argparse.ArgumentParser(); parser.add_argument('--execute', action='store_true'); parser.add_argument('--prepare-toolchain', action='store_true'); parser.add_argument('--maven-default-home', action='store_true'); args = parser.parse_args()
+    if args.maven_default_home and not args.prepare_toolchain: raise ValueError('DEFAULT_WRAPPER_ONLY_PREPARATION')
     if args.prepare_toolchain:
         if args.execute: raise ValueError('TOOLCHAIN_MODE_CONFLICT')
-        prepare_toolchain(ROOT,dict(os.environ,MAVEN_USER_HOME=str(ROOT/'.cache/maven')),time.time()+190)
+        environment = dict(os.environ)
+        if args.maven_default_home: environment.pop('MAVEN_USER_HOME',None)
+        else: environment['MAVEN_USER_HOME'] = str(ROOT/'.cache/maven')
+        prepare_toolchain(ROOT,environment,time.time()+190)
         return 0
     if not args.execute:
         print('NOT_RUN: exact hosted approval and --execute required'); return 2
-    state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49StaffHttpCompletion']
+    state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49PostgresReadinessCompletion']
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     authority(os.environ, state, sha, github_run_history(os.environ['GH_TOKEN']))
     # Offline exact successor gate runs BEFORE unit creation, images or SQL.
@@ -777,6 +817,9 @@ def main():
         if isinstance(error, HttpAssertion):
             result['httpFailure'] = error.details
         result['controllerFailureLine'] = controller_failure_line(error)
+        if q.stage == 'postgres-v49-tls-restricted-role':
+            result['postgresSuboperation'] = safe_pg_suboperation(getattr(q,'pg_suboperation',None))
+            if hasattr(q,'pg_probe'): result['postgresReadiness'] = q.pg_probe
         result['failure'] = {'stage': q.stage, 'kind': type(error).__name__, 'code': str(error) if re.fullmatch(r'[A-Z0-9_]+', str(error)) else 'UNCLASSIFIED_REDACTED'}
         row = next((x for x in q.rows if x['id'] == q.stage and x['status'] == 'NOT_RUN'), None) or next((x for x in q.rows if x['status'] == 'NOT_RUN'), None)
         if row:

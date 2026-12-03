@@ -22260,5 +22260,137 @@ def HTTPG_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=HTTPG_errors
 inert_ci_main=HTTPG_main
+# Exact Owner-approved PostgreSQL readiness hosted V49 successor.
+PGG_BASE = '1329166e20ff1855d009226ed6fc4a04c5803550'
+PGG_REQUEST = '4edb528ad4a5230d39590a15271593294f8098c3ee064582eb5490968e005ad0'
+PGG_STATE_SHA = 'edd753d06b843398d02ccb068a7d5ccfa3f0a82f691b150218492cd0ec60eb40'
+PGG_GUARD_SHA = 'a266b0b3266dc919c4515e024244023c44ecdfa56a8a2fa755dc6a6036603414'
+
+def PGG_project(root, request):
+    import copy
+    result=copy.deepcopy(root);state=result['serverlessImplementation'];amendment=request['mandatoryCiFingerprintAmendment']
+    canonical=lambda x:hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    if canonical(state) not in amendment['preserveOldRootStateSha256'].values() or state['ciSqlQualification']!=amendment['oldAuthority']:raise ValueError('PGG previous CI authority drift')
+    raw=amendment['proposedRequestRaw']
+    if hashlib.sha256(raw.encode()).hexdigest()!=amendment['proposedRequestSha256']:raise ValueError('PGG exact derived CI authority drift')
+    old=json.loads(state['ciSqlQualification']['requestRaw']);new=json.loads(raw);delta=amendment['onlyRuntimePacketDelta'];proof=copy.deepcopy(new)
+    if new['sourceSha256']['.github/workflows/ci.yml']!=delta['after'] or old['sourceSha256']['.github/workflows/ci.yml']!=delta['before']:raise ValueError('PGG CI workflow delta drift')
+    proof['sourceSha256']['.github/workflows/ci.yml']=delta['before']
+    if proof!=old:raise ValueError('PGG CI SQL/runtime scope expanded')
+    previous=copy.deepcopy(state['ciSqlQualification']);state['ciSqlQualificationHistory'].append(previous)
+    state['sourceSha256']['.github/workflows/ci.yml']=delta['after']
+    state['ciSqlQualification'].update(requestRaw=raw,requestSha256=amendment['proposedRequestSha256'])
+    state['ciSqlQualification']['ownerSource']+='; Owner exact '+PGG_REQUEST+' workflow-only fingerprint successor; SQL14 and limits unchanged'
+    state['ciSqlQualification']['postgresReadinessSourceSuccessor']={'sourceRequestSha256':PGG_REQUEST,'priorCiRequestSha256':amendment['oldRequestSha256'],'requestSha256':amendment['proposedRequestSha256'],'workflowSha256':delta['after']}
+    return result
+
+def PGG_errors(publication=False):
+    try:
+        canonical=lambda x:hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        first=json.loads((K/'execution/status.json').read_text());state=first.pop('hostedV49PostgresReadinessCompletion')
+        second=json.loads((K/'execution/change-sets.json').read_text())
+        if state!=second.pop('hostedV49PostgresReadinessCompletion') or canonical(state)!=PGG_STATE_SHA:return ['PostgreSQL readiness registry/state drift']
+        request=json.loads(state['authority']['requestRaw']);scope=request['sourceAdmission'];paths=set(scope['exactPaths'])
+        if state['status']!='READY' or state['baseline']!=PGG_BASE or state['authority']['status']!='APPROVED' or not state['authority']['ownerSource']:return ['PostgreSQL readiness READY authority missing']
+        if hashlib.sha256(state['authority']['requestRaw'].encode()).hexdigest()!=PGG_REQUEST or state['authority']['requestSha256']!=PGG_REQUEST:return ['PostgreSQL readiness exact Owner request missing']
+        if len(paths)!=8 or state['orderedPaths']!=list(scope['exactPaths']):return ['PostgreSQL readiness path scope changed']
+        if state['runtime']!={'sessions':1,'maximumSeconds':2700,'cleanupSeconds':600,'additionalSpending':0}:return ['PostgreSQL readiness runtime expansion']
+        if state['providerMutations'] or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7} or state['neon']!='BLOCKED_SUPPORT_01091324':return ['PostgreSQL readiness acceptance invented']
+        parent=first['hostedV49StaffHttpCompletion']
+        if canonical(parent)!=request['consumedHistory']['parentStateSha256']:return ['PostgreSQL readiness parent history drift']
+        for key,run in [('hostedV49Containers',47033665493),('hostedV49Completion',47051654368),('hostedV49JavaMavenCompletion',47063278598),('hostedV49StaffHttpCompletion',47071933038)]:
+            old=first[key]['qualification']
+            if old['sessionsConsumed']!=1 or old['runtimeRunId']!=run or old['cleanup']!='PASS':return ['PostgreSQL readiness consumed history drift']
+        for registry,current in [('status.json',first),('change-sets.json',second)]:
+            if current!=PGG_project(json.loads(v41_git('show',PGG_BASE+':knowledge/execution/'+registry,text=True)),request):return ['PostgreSQL readiness historical registry/CI projection drift']
+        for n,h in scope['exactPaths'].items():
+            if hashlib.sha256(v41_git('show',PGG_BASE+':'+n)).hexdigest()!=h:return ['PostgreSQL readiness source baseline mismatch']
+        if set(state['sourceSha256'])!=set(scope['proposedSourceSha256']):return ['PostgreSQL readiness source fingerprint coverage incomplete']
+        for n,h in state['sourceSha256'].items():
+            p=R/n
+            if p.is_symlink() or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=h:return ['PostgreSQL readiness source drift: '+n]
+            raw=p.read_bytes()
+            if n=='scripts/verify-hosted-containers.py':
+                actual=b"REQUEST = '"+PGG_REQUEST.encode()+b"'";zero=b"REQUEST = '"+b'0'*64+b"'"
+                if raw.count(actual)!=1:return ['PostgreSQL readiness request binding drift']
+                raw=raw.replace(actual,zero,1)
+            if hashlib.sha256(raw).hexdigest()!=scope['proposedSourceSha256'][n]:return ['PostgreSQL readiness reviewed candidate drift']
+        pins={**first['hostedV49Containers']['buildSourceSha256'],**request['sql']['migrationFingerprints'],**request['sql']['fixture'],**request['sql']['sqlOwningController']}
+        for n,h in pins.items():
+            if hashlib.sha256((R/n).read_bytes()).hexdigest()!=h:return ['PostgreSQL readiness application/SQL drift: '+n]
+        actual={str(p.relative_to(R)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}
+        if actual!=request['sql']['migrationFingerprints'] or len(actual)!=48:return ['PostgreSQL readiness migration inventory changed']
+        for row in v41_git('ls-tree','-rz',PGG_BASE,text=True).split('\0'):
+            if not row:continue
+            meta,n=row.split('\t',1);mode,kind,blob=meta.split()
+            if kind!='blob' or n in paths:continue
+            p=R/n
+            if not p.is_file() or p.is_symlink():return ['PostgreSQL readiness protected source missing']
+            raw=p.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!=blob:
+                if n!='.gitignore' or hashlib.sha256(raw).hexdigest()!=state['workspacePreserved']['tracked'].get(n):return ['PostgreSQL readiness protected source changed: '+n]
+        changed=set(v41_git('diff','--name-only','-z',PGG_BASE,text=True).split('\0'))-{''};staged=set(v41_git('diff','--cached','--name-only','-z',text=True).split('\0'))-{''}
+        if changed-paths-set(state['workspacePreserved']['tracked']) or staged-paths:return ['PostgreSQL readiness unauthorized tracked/staged source']
+        for n in set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-paths-{''}:
+            if n.startswith('scripts/__pycache__/') and n.endswith('.pyc'):continue
+            if n.startswith('frontend/.open-next/') and not (R/'frontend/.open-next').is_symlink():continue
+            if n not in state['workspacePreserved']['untracked'] or (R/n).is_symlink() or hashlib.sha256((R/n).read_bytes()).hexdigest()!=state['workspacePreserved']['untracked'][n]:return ['PostgreSQL readiness unauthorized new source']
+        code=(K/'execution/validate_execution.py').read_text();prefix,suffix=code.split('# Exact Owner-approved PostgreSQL readiness hosted V49 successor.',1)
+        previous=v41_git('show',PGG_BASE+':knowledge/execution/validate_execution.py',text=True).rsplit("\nif __name__ == '__main__':",1)[0]+'\n'
+        if prefix!=previous:return ['PostgreSQL readiness predecessor guard modified']
+        for field in ['PGG_STATE_SHA','PGG_GUARD_SHA']:suffix=re.sub(r"(?m)^"+field+r" = '[a-f0-9]{64}'$",field+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=PGG_GUARD_SHA:return ['PostgreSQL readiness successor guard drift']
+        if not (K/'PROGRESS.md').read_bytes().startswith(v41_git('show',PGG_BASE+':knowledge/PROGRESS.md')):return ['PostgreSQL readiness history rewritten']
+        if publication and state['qualification']['offline']!='PASS':return ['PostgreSQL readiness offline controls incomplete']
+    except (KeyError,TypeError,ValueError,OSError,subprocess.SubprocessError):return ['PostgreSQL readiness admission unavailable']
+    return []
+
+def PGG_negative_controls():
+    files=[K/'execution/status.json',K/'execution/change-sets.json'];original={p:p.read_bytes() for p in files}
+    try:
+        for field,value in [('status','BLOCKED'),('runtime',{'sessions':2}),('productionAuthorization','GO'),('sourceSha256',{})]:
+            for p in files:
+                obj=json.loads(original[p]);obj['hostedV49PostgresReadinessCompletion'][field]=value;p.write_text(json.dumps(obj))
+            if not PGG_errors():raise ValueError('PostgreSQL readiness negative accepted '+field)
+            for p,raw in original.items():p.write_bytes(raw)
+        for kind in ('ci-request','ci-tests','ci-history','ci-workflow'):
+            for p in files:
+                obj=json.loads(original[p]);serverless=obj['serverlessImplementation']
+                if kind=='ci-request':serverless['ciSqlQualification']['requestSha256']='0'*64
+                elif kind=='ci-tests':serverless['ciSqlQualification']['testsExpected']=15
+                elif kind=='ci-history':serverless['ciSqlQualificationHistory']=[]
+                else:serverless['sourceSha256']['.github/workflows/ci.yml']='0'*64
+                p.write_text(json.dumps(obj))
+            if not PGG_errors():raise ValueError('PostgreSQL readiness CI projection negative accepted '+kind)
+            for p,raw in original.items():p.write_bytes(raw)
+        p=R/'scripts/verify-hosted-containers.py';raw=p.read_bytes()
+        try:
+            p.write_bytes(raw+b'\n# unapproved mutation\n')
+            if not PGG_errors():raise ValueError('PostgreSQL readiness source drift accepted')
+        finally:p.write_bytes(raw)
+    finally:
+        for p,raw in original.items():p.write_bytes(raw)
+    print('PASS PostgreSQL readiness exact source/authority/runtime/consumed-history negative controls')
+
+def PGG_main():
+    import sys,tempfile,os
+    admission=sys.argv[1:] in (['--hosted-container-admission-only'],['--serverless-admission-only'])
+    errors=PGG_errors(publication=not admission)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    PGG_negative_controls()
+    if admission:print('PASS PostgreSQL readiness eight-path admission; no runtime/replay executed by this mode');return 0
+    if sys.argv[1:]:print('FAIL unknown PostgreSQL readiness arguments');return 1
+    TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-java-maven-replay-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',PGG_BASE],check=True,env=env)
+        if (R/'frontend/package-lock.json').read_bytes()!=(target/'frontend/package-lock.json').read_bytes():raise ValueError('PostgreSQL readiness lock changed')
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=PGG_errors
+inert_ci_main=PGG_main
 if __name__ == '__main__':
-    raise SystemExit(HTTPG_main())
+    raise SystemExit(PGG_main())
