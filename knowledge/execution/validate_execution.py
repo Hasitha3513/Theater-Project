@@ -21959,7 +21959,7 @@ inert_ci_main=HOSTED_main
 # Exact Owner-approved fresh hosted V49 completion successor. Parent history stays frozen.
 FRESH_BASE = '53e3ecedfc72c47473e3a204f8208cbd636c1e83'
 FRESH_REQUEST = '3427e4a059405c45b0a62ef9e8c82ba8cc285a499c874eba05edc9266b69ac5f'
-FRESH_STATE_SHA = '9948289a26f65dcd903405692a44cf88a322d9f00cdf33419867c5b72bfab2ef'
+FRESH_STATE_SHA = '5071282359a4c1e2a4c638e30626fe54dd448aade7ea93e5b9a37d921a699db0'
 FRESH_GUARD_SHA = 'abe4216fcf8311aa7a3c37915c34178f4b2d424b19ad6efbad0a417aaa3d6cb1'
 
 def FRESH_errors(publication=False):

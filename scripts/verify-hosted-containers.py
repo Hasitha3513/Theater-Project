@@ -51,7 +51,14 @@ class ChildFailure(RuntimeError):
         categories = {'MAVEN_PARENT_RESOLUTION':('Non-resolvable parent POM',),'MAVEN_DEPENDENCY_RESOLUTION':('Could not resolve dependencies','Could not transfer artifact','Could not resolve artifact'),'MAVEN_PLUGIN_RESOLUTION':('PluginResolutionException','PluginResolution'),'MAVEN_COMPILATION':('COMPILATION ERROR','Compilation failure'),'MAVEN_PROJECT_PATH':('Non-readable POM','POM file','requires a project'),'JAVA_HEAP':('OutOfMemoryError','Java heap space'),'JAVA_HOME':('JAVA_HOME environment variable','JAVA_HOME is set'),'HOME_UNSET':('HOME: parameter not set','HOME: unbound variable'),'FILESYSTEM_PERMISSION':('Permission denied','Read-only file system'),'FILESYSTEM_MISSING':('No such file or directory',),'TLS_CERTIFICATE':('PKIX path building failed','certificate verify failed'),'TOOLCHAIN_ENFORCER':('RequireJavaVersion','RequireMavenVersion')}
         self.details['failureCodes'] = sorted(k for k,v in categories.items() if any(x in output for x in v))
         self.details['errorLineCount'] = sum('[ERROR]' in line for line in output.splitlines())
-        self.details['mavenGoals'] = sorted(set(re.findall(r'Failed to execute goal ([A-Za-z0-9_.:-]{1,180})',output)))[:4]
+        candidates = set(re.findall(r'Failed to execute goal ([A-Za-z0-9_.:-]{1,180})',output))
+        allowed_plugins = {'maven-enforcer-plugin','maven-compiler-plugin','maven-surefire-plugin','maven-resources-plugin','maven-jar-plugin','maven-clean-plugin','maven-install-plugin','maven-dependency-plugin','spring-boot-maven-plugin'}
+        self.details['mavenGoals'] = []
+        for candidate in sorted(candidates):
+            parts = candidate.split(':')
+            if len(parts) == 4 and parts[0] in {'org.apache.maven.plugins','org.springframework.boot'} and parts[1] in allowed_plugins and re.fullmatch(r'[0-9]+(?:\.[0-9]+){1,3}(?:-(?:M|RC)[0-9]+|-SNAPSHOT)?',parts[2]) and parts[3] in {'enforce','compile','testCompile','test','resources','testResources','jar','repackage','clean','install','build-classpath'}:
+                self.details['mavenGoals'].append(candidate)
+        self.details['mavenGoals'] = self.details['mavenGoals'][:4]
         if allow_preparation_tail and operation == 'mvnw':
             self.details['preparationTail'] = sanitized_preparation_tail(output)
         self.details['sqlStates'] = sorted(set(re.findall(r'(?:SQLState|SQLSTATE)[^A-Z0-9]{0,8}([A-Z0-9]{5})', output)))
@@ -60,12 +67,12 @@ class ChildFailure(RuntimeError):
 def junit_summary(root):
     rows = []
     for path in sorted(root.glob('backend/target/surefire-reports/TEST-*.xml')):
-        if path.name not in ('TEST-com.cinenest.CloudRunRuntimeIT.xml', 'TEST-com.cinenest.ProductionRuntimeIT.xml'):
+        if path.name not in ('TEST-com.cinenest.CloudRunRuntimeIT.xml', 'TEST-com.cinenest.ProductionRuntimeIT.xml','TEST-com.cinenest.pricing.internal.PublicationTimeTest.xml'):
             continue
         try:
             suite = ElementTree.parse(path).getroot()
             row = {'suite': path.stem.removeprefix('TEST-'), **{k: int(suite.get(k, '0')) for k in ['tests','failures','errors','skipped']}}
-            row['fixtureLines'] = sorted(set(re.findall(r'(?:CloudRunRuntimeIT|ProductionRuntimeIT)\.java:([0-9]{1,5})', ElementTree.tostring(suite, encoding='unicode'))))
+            row['fixtureLines'] = sorted(set(re.findall(r'(?:CloudRunRuntimeIT|ProductionRuntimeIT|PublicationTimeTest)\.java:([0-9]{1,5})', ElementTree.tostring(suite, encoding='unicode'))))
             rows.append(row)
         except (OSError, ValueError, ElementTree.ParseError):
             rows.append({'suite':'UNKNOWN','status':'UNREADABLE'})
@@ -277,6 +284,9 @@ class Qualification:
         self.maven = self.cache/'m2'; self.maven.mkdir()
         env = dict(os.environ, MAVEN_OPTS='-Xmx192m')
         self.command([str(self.context/'backend/mvnw'), '-B', '-f', str(self.context/'backend/pom.xml'), '-Dmaven.repo.local='+str(self.maven), '-DargLine=-Xmx192m', '-Dtest=PublicationTimeTest', 'test'],env=env,timeout=240)
+        reports = [row for row in junit_summary(self.context) if row.get('suite') == 'com.cinenest.pricing.internal.PublicationTimeTest']
+        if len(reports) != 1 or {key:reports[0].get(key) for key in ('tests','failures','errors','skipped')} != {'tests':3,'failures':0,'errors':0,'skipped':0}:
+            raise ValueError('PREPARATION_JUNIT_NOT_PASS')
         self.record('dependency-preparation')
 
     def build(self):
@@ -616,7 +626,7 @@ def main():
         q.preflight(); q.prepare(); q.build(); q.runtime()
     except BaseException as error:
         result['junit'] = junit_summary(getattr(q,'context',ROOT))
-        result['junitStatus'] = 'PRESENT' if result['junit'] else 'MISSING'
+        result['junitStatus'] = 'UNREADABLE' if any(row.get('status') == 'UNREADABLE' for row in result['junit']) else 'PRESENT' if result['junit'] else 'MISSING'
         if isinstance(error, subprocess.TimeoutExpired):
             result['childFailure'] = {'operation':Path(error.cmd[0]).name,'exitCode':None,'category':'TIMEOUT','timedOut':True}
         if isinstance(error, ChildFailure):

@@ -160,6 +160,22 @@ class HostedBoundaries(unittest.TestCase):
         test=m.ChildFailure('mvnw',1,'There are test failures')
         self.assertEqual(test.details['category'],'TEST_FAILURE')
 
+    def test_plugin_goal_cannot_copy_arbitrary_secret_text(self):
+        error=m.ChildFailure('mvnw',1,'[ERROR] Failed to execute goal ghp_ABCDEFGHIJKL')
+        self.assertNotIn('ghp_ABCDEFGHIJKL',json.dumps(error.details))
+        valid=m.ChildFailure('mvnw',1,'Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.14.1:compile')
+        self.assertEqual(valid.details['mavenGoals'],['org.apache.maven.plugins:maven-compiler-plugin:3.14.1:compile'])
+
+    def test_preparation_junit_report_is_not_omitted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp)/'backend/target/surefire-reports';directory.mkdir(parents=True)
+            (directory/'TEST-com.cinenest.pricing.internal.PublicationTimeTest.xml').write_text('<testsuite tests="3" failures="0" errors="0" skipped="0"><testcase/></testsuite>')
+            rows=m.junit_summary(Path(tmp));self.assertEqual(rows[0]['tests'],3);self.assertEqual(rows[0]['suite'],'com.cinenest.pricing.internal.PublicationTimeTest')
+    def test_preparation_missing_or_skipped_reports_block_pass(self):
+        source=Path(m.__file__).read_text();self.assertIn('PREPARATION_JUNIT_NOT_PASS',source)
+        self.assertIn("'tests':3,'failures':0,'errors':0,'skipped':0",source)
+        self.assertIn("junitStatus'] = 'UNREADABLE'",source)
+
     def test_no_new_or_changed_sql_literals(self):
         def sql(path):
             return {n.value for n in ast.walk(ast.parse(path.read_text())) if isinstance(n,ast.Constant) and isinstance(n.value,str) and n.value.startswith(('ALTER ROLE ','ALTER SYSTEM ','SELECT '))}
