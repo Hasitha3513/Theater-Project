@@ -13,6 +13,6 @@ class ProductionRuntimeIT {
         var source=new org.springframework.jdbc.datasource.DriverManagerDataSource(url,"cloudrun_runtime",System.getenv("CINENEST_PACKAGING_RUNTIME_PASSWORD"));
         ProductionRuntimeConfiguration.runtimeRole(source);
         var flyway=org.flywaydb.core.Flyway.configure().dataSource(source).ignoreMigrationPatterns(new String[0]).createSchemas(false).cleanDisabled(true).load();
-        ProductionRuntimeConfiguration.schema(flyway);
+        ProductionRuntimeConfiguration.schema(flyway,true);
     }
 }

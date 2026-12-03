@@ -19,14 +19,18 @@ export async function forwardSession(
 	if (!routes.has(path)) return new Response(null, { status: 404 });
 	const origin = process.env.CINENEST_AUTH_ORIGIN;
 	if (!origin) return unavailable();
-	try {
-		if (process.env.CINENEST_FRONTEND_REALM === "staff")
+	if (process.env.CINENEST_FRONTEND_REALM === "staff") {
+		try {
 			staffTransport(request);
-		else if (
-			process.env.CINENEST_FRONTEND_REALM &&
-			process.env.CINENEST_FRONTEND_REALM !== "customer"
-		)
+		} catch {
 			return unavailable();
+		}
+	} else if (
+		process.env.CINENEST_FRONTEND_REALM &&
+		process.env.CINENEST_FRONTEND_REALM !== "customer"
+	)
+		return unavailable();
+	try {
 		const target = new URL(origin);
 		if (
 			target.username ||
