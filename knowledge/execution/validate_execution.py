@@ -21865,8 +21865,8 @@ inert_ci_main=NATIVE_main
 # Exact Owner-approved hosted V49 container successor. Historical guards stay frozen.
 HOSTED_BASE = '7988d4483bb0ca914714fa8b0cc0eebad7ac7ba5'
 HOSTED_REQUEST = 'b1f1f53f8a13e664e6b65ecc74377e07570451428a2cec2ed5393f8e69d519ea'
-HOSTED_STATE_SHA = 'fbc7ef87b6a41c6511ea07c12ee106ceb7b7d1f26659cb9bb57d5d1b4ffed669'
-HOSTED_GUARD_SHA = '2e24ced416b9a7520ec2b16e9f537ec731504028d2f38f76931c095df60351f6'
+HOSTED_STATE_SHA = '1cef754feb89490aa7b341dd61a115aff9bb2d81b9c28b52d4bdefd6218ea03b'
+HOSTED_GUARD_SHA = '942319504620365f7f33964832d7b65f61f5f7265074552acff5f8aa8bfa30d2'
 
 def HOSTED_errors(publication=False):
     try:
@@ -21944,6 +21944,7 @@ def HOSTED_main():
     HOSTED_negative_controls()
     if admission:print('PASS hosted nine-path admission; runtime/replay NOT_RUN');return 0
     if sys.argv[1:]:print('FAIL unknown hosted arguments');return 1
+    TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()
     common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
     with tempfile.TemporaryDirectory(prefix='cinenest-hosted-v49-replay-') as tmp:
         target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',HOSTED_BASE],check=True,env=env)

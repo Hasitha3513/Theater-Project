@@ -110,6 +110,18 @@ class HostedBoundaries(unittest.TestCase):
     def test_no_execute_is_inert(self):
         result=subprocess.run([sys.executable,'-B',str(m.ROOT/'scripts/verify-hosted-containers.py')],capture_output=True,text=True)
         self.assertEqual(result.returncode,2);self.assertIn('NOT_RUN',result.stdout)
+    def test_replay_prepares_existing_pinned_jdbc_before_clone(self):
+        source=(m.ROOT/'knowledge/execution/validate_execution.py').read_text().split('def HOSTED_main():',1)[1]
+        self.assertLess(source.index('TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()'),source.index("with tempfile.TemporaryDirectory"))
+    def test_preparation_failure_classification_and_redaction(self):
+        error=m.ChildFailure('mvnw',1,'private-secret Non-resolvable parent POM [ERROR] Failed to execute goal org.test:plugin:1.0:compile')
+        self.assertEqual(error.details['failureCodes'],['MAVEN_PARENT_RESOLUTION'])
+        self.assertEqual(error.details['errorLineCount'],1);self.assertNotIn('private-secret',json.dumps(error.details))
+        self.assertIn('dependency-preparation',m.GROUPS)
+    def test_consumed_receipt_refuses_execution(self):
+        state={**self.state,'qualification':{'runtime':'FAIL_CONSUMED_NO_RETRY'}}
+        with self.assertRaises(ValueError):m.authority(self.env,state,'a'*40,self.runs)
+
     def test_no_new_or_changed_sql_literals(self):
         def sql(path):
             return {n.value for n in ast.walk(ast.parse(path.read_text())) if isinstance(n,ast.Constant) and isinstance(n.value,str) and n.value.startswith(('ALTER ROLE ','ALTER SYSTEM ','SELECT '))}

@@ -35,6 +35,10 @@ class ChildFailure(RuntimeError):
         super().__init__('CHILD_FAILURE')
         self.details = {'operation': operation if operation in {'docker','sudo','openssl','mvnw','findmnt','mkfs.ext4','truncate','git'} else 'OTHER', 'exitCode': status}
         self.details['category'] = 'OFFLINE_ARTIFACT_MISSING' if any(x in output for x in ('Cannot access central', 'has not been downloaded', 'offline mode')) else 'TEST_FAILURE' if 'There are test failures' in output else 'UNKNOWN'
+        categories = {'MAVEN_PARENT_RESOLUTION':('Non-resolvable parent POM',),'MAVEN_DEPENDENCY_RESOLUTION':('Could not resolve dependencies','Could not transfer artifact','Could not resolve artifact'),'MAVEN_PLUGIN_RESOLUTION':('PluginResolutionException','PluginResolution'),'MAVEN_COMPILATION':('COMPILATION ERROR','Compilation failure'),'MAVEN_PROJECT_PATH':('Non-readable POM','POM file','requires a project'),'JAVA_HEAP':('OutOfMemoryError','Java heap space'),'JAVA_HOME':('JAVA_HOME environment variable','JAVA_HOME is set'),'HOME_UNSET':('HOME: parameter not set','HOME: unbound variable'),'FILESYSTEM_PERMISSION':('Permission denied','Read-only file system'),'FILESYSTEM_MISSING':('No such file or directory',),'TLS_CERTIFICATE':('PKIX path building failed','certificate verify failed'),'TOOLCHAIN_ENFORCER':('RequireJavaVersion','RequireMavenVersion')}
+        self.details['failureCodes'] = sorted(k for k,v in categories.items() if any(x in output for x in v))
+        self.details['errorLineCount'] = sum('[ERROR]' in line for line in output.splitlines())
+        self.details['mavenGoals'] = sorted(set(re.findall(r'Failed to execute goal ([A-Za-z0-9_.:-]{1,180})',output)))[:4]
         self.details['sqlStates'] = sorted(set(re.findall(r'(?:SQLState|SQLSTATE)[^A-Z0-9]{0,8}([A-Z0-9]{5})', output)))
 
 
@@ -53,7 +57,7 @@ def junit_summary(root):
     return rows
 
 
-GROUPS = ['capacity-and-quota', 'image-build-and-identity', 'postgres-v49-tls-restricted-role',
+GROUPS = ['capacity-and-quota', 'dependency-preparation', 'image-build-and-identity', 'postgres-v49-tls-restricted-role',
           'strict-tls-negative', 'startup-failure-denials', 'four-service-startup', 'customer-connectivity-denials', 'staff-connectivity-denials',
           'realm-network-isolation', 'resource-limits', 'failure-recovery', 'graceful-shutdown']
 
@@ -83,6 +87,8 @@ def authority(env, state, sha, runs):
         raise ValueError('HOSTED_AUTHORITY_ENV')
     if state['status'] != 'READY' or state['authority']['requestSha256'] != REQUEST or state['authority']['status'] != 'APPROVED':
         raise ValueError('HOSTED_READY_AUTHORITY')
+    if state.get('qualification',{}).get('runtime','NOT_RUN') != 'NOT_RUN':
+        raise ValueError('HOSTED_SESSION_ALREADY_CONSUMED')
     if state['runtime'] != {'sessions': 1, 'maximumSeconds': 2700, 'cleanupSeconds': 600, 'additionalSpending': 0}:
         raise ValueError('HOSTED_RUNTIME_SCOPE')
     matching = [str(r['id']) for r in runs if r.get('display_title') == 'CineNest V49 '+REQUEST]
@@ -245,6 +251,7 @@ class Qualification:
                 self.input_images.append((identity, reference))
 
     def prepare(self):
+        self.stage = 'dependency-preparation'
         self.context = self.output/'source'; self.context.mkdir()
         archive = self.output/'source.tar'
         with archive.open('wb') as destination:
@@ -255,6 +262,7 @@ class Qualification:
         self.maven = self.cache/'m2'; self.maven.mkdir()
         env = dict(os.environ, MAVEN_OPTS='-Xmx192m')
         self.command([str(self.context/'backend/mvnw'), '-B', '-f', str(self.context/'backend/pom.xml'), '-Dmaven.repo.local='+str(self.maven), '-DargLine=-Xmx192m', '-Dtest=PublicationTimeTest', 'test'],env=env,timeout=240)
+        self.record('dependency-preparation')
 
     def build(self):
         self.stage = 'image-build-and-identity'

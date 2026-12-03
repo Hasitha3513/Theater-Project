@@ -40170,7 +40170,7 @@
   "hostedV49Containers": {
     "id": "CN-HOSTED-V49-CONTAINER-QUALIFICATION-20261203",
     "status": "READY",
-    "phase": "IMPLEMENTING",
+    "phase": "RUNTIME_BLOCKED_CONSUMED",
     "baseline": "7988d4483bb0ca914714fa8b0cc0eebad7ac7ba5",
     "authority": {
       "status": "APPROVED",
@@ -40191,8 +40191,8 @@
     ],
     "sourceSha256": {
       ".github/workflows/foundation.yml": "4333227b6ea43260c1ae1c89ae74aac4fc25a326d883ed54696d2141ab9618a2",
-      "scripts/verify-hosted-containers.py": "d02dd6b1768c0f6f7e6cbc1e8fa72383f1b4c8304f3c7b23206ec75a01cca628",
-      "scripts/test-hosted-containers.py": "8aa0bf112a80f79f2a5264102805a657eb6393fa52c5b349d3370713a2c2a05e",
+      "scripts/verify-hosted-containers.py": "54f40991d19c2d32948a1bce19560944d4fe910e0c6b557f38b965ac3aae296c",
+      "scripts/test-hosted-containers.py": "1ffaf6e9d16d00c12d01ecfe391ce058aabd9f55a2cf3f2f71b512b004dba1bb",
       "backend/src/test/java/com/cinenest/ProductionRuntimeIT.java": "e17a23e33ccad52cec19c04afaef9b62c7e737201590fe48ed7cca6491d6b9e9"
     },
     "buildSourceSha256": {
@@ -41159,12 +41159,12 @@
     "neon": "BLOCKED_SUPPORT_01091324",
     "qualification": {
       "offline": "PASS",
-      "runtime": "NOT_RUN",
+      "runtime": "FAIL_CONSUMED_NO_RETRY",
       "fullReplay": "LOCAL_INCOMPLETE_PENDING_MANDATORY_HOSTED",
-      "prCi": "NOT_RUN",
-      "mainCi": "NOT_RUN",
+      "prCi": "PENDING_CORRECTED_GOVERNANCE_HANDOFF",
+      "mainCi": "NOT_RUN_UNMERGED",
       "offlineEvidence": {
-        "controllerTests": 33,
+        "controllerTests": 36,
         "architectureSecurityTests": 60,
         "ciClassificationTests": 8,
         "serverlessTests": 33,
@@ -41172,7 +41172,18 @@
         "credentialPatternScan": "PASS",
         "whitespace": "PASS",
         "runtime": "NOT_RUN"
-      }
+      },
+      "runtimeRunId": 47033665493,
+      "runtimeJobId": 144004430037,
+      "sessionsConsumed": 1,
+      "runtimeSourceSha": "fcbd8a8ab2a129c43b570196759d61e87594c3b5",
+      "cleanup": "PASS",
+      "secondsIncludingCleanup": 54.696,
+      "imageBuild": "NOT_RUN",
+      "containers": "NOT_RUN",
+      "database": "NOT_RUN",
+      "actualCause": "UNKNOWN_MAVEN_PREPARATION_EXIT1_NO_JUNIT",
+      "pr": 47
     },
     "workspacePreserved": {
       "tracked": {
