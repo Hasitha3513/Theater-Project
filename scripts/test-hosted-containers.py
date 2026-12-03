@@ -493,4 +493,27 @@ class StaffSessionBuildManifest(unittest.TestCase):
         self.assertIn('current_build_manifest(ROOT,',source)
         self.assertEqual(m.HTTP_EXPECTATIONS['FRONTEND_SESSION']['staff'],(503,))
 
+
+class LiveGatewayFailureContract(unittest.TestCase):
+    def fixture(self):
+        from types import SimpleNamespace
+        q=object.__new__(m.Qualification);q.owner='owned';q.containers={'owned-customer-backend':'id'}
+        info={'Id':'id','Name':'/owned-customer-backend','Config':{'Labels':{m.LABEL:'owned'}},'State':{'Running':True,'Paused':False}}
+        q.docker=unittest.mock.Mock(side_effect=[json.dumps([info]),'',''])
+        q.legacy=SimpleNamespace(http=unittest.mock.Mock(side_effect=[(502,'',{}),(401,'',{})]));q.wait_http=unittest.mock.Mock();q.record=unittest.mock.Mock()
+        return q
+    def test_real_gateway502_then_recovery401_contract(self):
+        q=self.fixture();q.verify_gateway_failure(1234,'owned-customer-backend')
+        self.assertEqual([call.args[0] for call in q.docker.call_args_list],['inspect','pause','unpause'])
+        self.assertTrue(q.docker.call_args_list[-1].kwargs['cleanup']);q.record.assert_called_once_with('upstream-gateway-failure')
+    def test_wrong_status_fails_without_weakening_and_unpauses(self):
+        q=self.fixture();q.legacy.http.return_value=(503,'',{});q.legacy.http.side_effect=None
+        with self.assertRaises(m.HttpAssertion) as caught:q.verify_gateway_failure(1234,'owned-customer-backend')
+        self.assertEqual(caught.exception.details['expected'],[502]);self.assertEqual(caught.exception.details['actual'],503)
+        self.assertEqual(q.docker.call_args.args[0],'unpause');q.record.assert_not_called()
+    def test_http_error_always_unpauses_and_never_passes(self):
+        q=self.fixture();q.legacy.http.side_effect=TimeoutError('synthetic-private-message')
+        with self.assertRaises(TimeoutError):q.verify_gateway_failure(1234,'owned-customer-backend')
+        self.assertEqual(q.docker.call_args.args[0],'unpause');q.record.assert_not_called()
+
 if __name__=='__main__':unittest.main()

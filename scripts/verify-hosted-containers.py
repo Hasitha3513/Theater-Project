@@ -103,6 +103,13 @@ class HttpAssertion(AssertionError):
         self.details = {'realm':realm,'check':check,'expected':list(HTTP_EXPECTATIONS[check][realm]),'actual':actual if type(actual) is int and 100 <= actual <= 599 else None}
 
 
+class GatewayAssertion(HttpAssertion):
+    def __init__(self, actual):
+        AssertionError.__init__(self, 'HTTP_STATUS_MISMATCH')
+        self.details = {'realm':'customer','check':'UPSTREAM_GATEWAY','expected':[502],
+                        'actual':actual if type(actual) is int and 100 <= actual <= 599 else None}
+
+
 def check_http_status(realm, check, actual):
     error = HttpAssertion(realm,check,actual)
     if error.details['actual'] not in error.details['expected']:
@@ -217,7 +224,7 @@ def junit_summary(root):
 
 GROUPS = ['capacity-and-quota', 'dependency-preparation', 'image-build-and-identity', 'postgres-v49-tls-restricted-role',
           'strict-tls-negative', 'startup-failure-denials', 'four-service-startup', 'customer-connectivity-denials', 'staff-connectivity-denials',
-          'realm-network-isolation', 'resource-limits', 'failure-recovery', 'graceful-shutdown']
+          'realm-network-isolation', 'upstream-gateway-failure', 'resource-limits', 'failure-recovery', 'graceful-shutdown']
 
 
 def digest(raw):
@@ -554,6 +561,24 @@ class Qualification:
                 time.sleep(min(1,max(0,until-time.time())))
         raise RuntimeError('POSTGRES_TCP_READINESS_TIMEOUT')
 
+    def verify_gateway_failure(self, frontend_port, backend):
+        self.stage = 'upstream-gateway-failure'
+        info = json.loads(self.docker('inspect', backend))[0]
+        safe_cleanup_identity(info, backend, self.owner, self.containers[backend])
+        if info['State'].get('Running') is not True or info['State'].get('Paused') is not False:
+            raise ValueError('GATEWAY_BACKEND_NOT_RUNNING')
+        self.docker('pause', backend, timeout=6)
+        try:
+            # Real isolated socket traffic: backend is paused, so the existing five-second
+            # adapter timeout must yield502. No mocked fetch, credentials or HTTP expectation changes.
+            actual = self.legacy.http(frontend_port, '/api/accounts/me')[0]
+            if actual != 502: raise GatewayAssertion(actual)
+        finally:
+            self.docker('unpause', backend, timeout=6, cleanup=True)
+        self.wait_http(frontend_port, '/healthz', 200)
+        check_http_status('customer', 'FRONTEND_SESSION', self.legacy.http(frontend_port, '/api/accounts/me')[0])
+        self.record('upstream-gateway-failure')
+
     def runtime(self):
         self.stage = 'postgres-v49-tls-restricted-role'
         password, runtime_password = secrets.token_hex(24), secrets.token_hex(24)
@@ -669,6 +694,7 @@ class Qualification:
             script = "try { await fetch(process.argv[1],{signal:AbortSignal.timeout(2000)}); process.exit(1); } catch { process.exit(0); }"
             self.docker('exec',self.owner+'-'+realm+'-frontend','node','--input-type=module','-e',script,'http://'+other_address+':8081/health/live',timeout=6)
         self.record('realm-network-isolation')
+        self.verify_gateway_failure(self.relays[1].ports[8080], self.owner+'-customer-backend')
         assert self.sampler is not None and self.sampler.is_alive()
         for _ in range(5):
             if all(c in self.peaks for c in [*apps,self.pg]):
