@@ -26,12 +26,25 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-REQUEST = 'b1f1f53f8a13e664e6b65ecc74377e07570451428a2cec2ed5393f8e69d519ea'
+REQUEST = '3427e4a059405c45b0a62ef9e8c82ba8cc285a499c874eba05edc9266b69ac5f'
 BASE = '7988d4483bb0ca914714fa8b0cc0eebad7ac7ba5'
 LABEL = 'com.cinenest.hosted-v49'
 GIB = 1024**3
+def sanitized_preparation_tail(output):
+    # Only pure dependency preparation before DB credentials exist; never SQL/runtime output.
+    text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output[-16384:])
+    text = re.sub(r"https?://[^\s]+", "[URL_REDACTED]", text)
+    text = re.sub(r"-----BEGIN[^\n]*PRIVATE KEY-----.*", "[KEY_REDACTED]", text, flags=re.S)
+    text = re.sub(r"\b(?:ghp_|github_pat_)[A-Za-z0-9_]+", "[TOKEN_REDACTED]", text)
+    text = re.sub(r"\beyJ[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){1,2}", "[TOKEN_REDACTED]", text)
+    text = re.sub(r"(?i)\b\S*(?:password|token|secret|credential|authorization)\S*", "[SENSITIVE_REDACTED]", text)
+    lines = [line[:240] for line in text.splitlines() if line.strip()]
+    selected = [line for line in lines if any(x in line for x in ('[ERROR]', 'mvnw:', 'curl:', 'wget:', 'Error:', 'error:'))]
+    return (selected or lines[-12:])[-20:]
+
+
 class ChildFailure(RuntimeError):
-    def __init__(self, operation, status, output):
+    def __init__(self, operation, status, output, allow_preparation_tail=False):
         super().__init__('CHILD_FAILURE')
         self.details = {'operation': operation if operation in {'docker','sudo','openssl','mvnw','findmnt','mkfs.ext4','truncate','git'} else 'OTHER', 'exitCode': status}
         self.details['category'] = 'OFFLINE_ARTIFACT_MISSING' if any(x in output for x in ('Cannot access central', 'has not been downloaded', 'offline mode')) else 'TEST_FAILURE' if 'There are test failures' in output else 'UNKNOWN'
@@ -39,6 +52,8 @@ class ChildFailure(RuntimeError):
         self.details['failureCodes'] = sorted(k for k,v in categories.items() if any(x in output for x in v))
         self.details['errorLineCount'] = sum('[ERROR]' in line for line in output.splitlines())
         self.details['mavenGoals'] = sorted(set(re.findall(r'Failed to execute goal ([A-Za-z0-9_.:-]{1,180})',output)))[:4]
+        if allow_preparation_tail and operation == 'mvnw':
+            self.details['preparationTail'] = sanitized_preparation_tail(output)
         self.details['sqlStates'] = sorted(set(re.findall(r'(?:SQLState|SQLSTATE)[^A-Z0-9]{0,8}([A-Z0-9]{5})', output)))
 
 
@@ -195,7 +210,7 @@ class Qualification:
                                 timeout=min(timeout, remaining))
         if result.returncode:
             # Never echo commands/output/environment/SQL that may contain a generated password.
-            raise ChildFailure(Path(argv[0]).name, result.returncode, result.stdout+result.stderr)
+            raise ChildFailure(Path(argv[0]).name, result.returncode, result.stdout+result.stderr, allow_preparation_tail=self.stage == 'dependency-preparation' and not self.passwords and not re.search(r'(?i)password|token|secret|credential|authorization|cookie|bearer|private\s*key', result.stdout+result.stderr))
         return result.stdout
 
     def docker(self, *args, **kw):
@@ -547,12 +562,23 @@ class Qualification:
         return errors
 
 
+def required_ci(runs, sha):
+    expected = {'.github/workflows/foundation.yml','.github/workflows/ci.yml'}
+    for workflow in expected:
+        matches = [r for r in runs if r.get('head_sha') == sha and r.get('path') == workflow and r.get('event') == 'pull_request']
+        if not matches or matches[0].get('status') != 'completed' or matches[0].get('conclusion') != 'success':
+            raise ValueError('EXACT_HEAD_REQUIRED_CI_NOT_PASS')
+
+
 def github_run_history(token):
     repo_request = urllib.request.Request('https://api.github.com/repos/Hasitha3513/Theater-Project', headers={'Authorization':'Bearer '+token})
     with urllib.request.urlopen(repo_request, timeout=20) as response:
         repo = json.load(response)
     if repo.get('visibility') != 'public' or repo.get('archived') or repo.get('disabled'):
         raise ValueError('FREE_PUBLIC_RUNNER_REQUIRED')
+    ci_request = urllib.request.Request('https://api.github.com/repos/Hasitha3513/Theater-Project/actions/runs?event=pull_request&per_page=100',headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'})
+    with urllib.request.urlopen(ci_request,timeout=20) as response:
+        required_ci(json.load(response)['workflow_runs'],os.environ['CINENEST_HOSTED_EXPECTED_SHA'])
     base = 'https://api.github.com/repos/Hasitha3513/Theater-Project/actions/workflows/foundation.yml/runs?event=workflow_dispatch&per_page=100'
     request = urllib.request.Request(base, headers={'Authorization': 'Bearer '+token, 'Accept': 'application/vnd.github+json'})
     rows = []
@@ -570,7 +596,7 @@ def main():
     parser = argparse.ArgumentParser(); parser.add_argument('--execute', action='store_true'); args = parser.parse_args()
     if not args.execute:
         print('NOT_RUN: exact hosted approval and --execute required'); return 2
-    state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49Containers']
+    state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49Completion']
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     authority(os.environ, state, sha, github_run_history(os.environ['GH_TOKEN']))
     # Offline exact successor gate runs BEFORE unit creation, images or SQL.
@@ -590,6 +616,9 @@ def main():
         q.preflight(); q.prepare(); q.build(); q.runtime()
     except BaseException as error:
         result['junit'] = junit_summary(getattr(q,'context',ROOT))
+        result['junitStatus'] = 'PRESENT' if result['junit'] else 'MISSING'
+        if isinstance(error, subprocess.TimeoutExpired):
+            result['childFailure'] = {'operation':Path(error.cmd[0]).name,'exitCode':None,'category':'TIMEOUT','timedOut':True}
         if isinstance(error, ChildFailure):
             result['childFailure'] = error.details
         result['failure'] = {'stage': q.stage, 'kind': type(error).__name__, 'code': str(error) if re.fullmatch(r'[A-Z0-9_]+', str(error)) else 'UNCLASSIFIED_REDACTED'}

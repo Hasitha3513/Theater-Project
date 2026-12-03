@@ -122,6 +122,44 @@ class HostedBoundaries(unittest.TestCase):
         state={**self.state,'qualification':{'runtime':'FAIL_CONSUMED_NO_RETRY'}}
         with self.assertRaises(ValueError):m.authority(self.env,state,'a'*40,self.runs)
 
+    def test_preparation_tail_preserves_actionable_error(self):
+        self.assertIn('Non-resolvable parent POM',' '.join(m.sanitized_preparation_tail('[ERROR] Non-resolvable parent POM: download failed')))
+    def test_preparation_tail_redacts_urls_and_key_material(self):
+        for value in ['https://user:private-value@example.test/path?token=private-value','ghp_ABCDEFGHIJKL','github_pat_ABCDEFGHIJKL','eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJzZWNyZXQifQ.signature']:
+            self.assertNotIn(value,' '.join(m.sanitized_preparation_tail('[ERROR] '+value)))
+        self.assertNotIn('KEYDATA',' '.join(m.sanitized_preparation_tail('[ERROR] -----BEGIN PRIVATE KEY-----\nKEYDATA\n-----END PRIVATE KEY-----')))
+    def test_preparation_tail_bounds_and_ansi(self):
+        rows=m.sanitized_preparation_tail('\x1b[31m'+'[ERROR] '+('x'*1000)+'\n'+('\n'.join('[ERROR] '+str(i) for i in range(1000))))
+        self.assertLessEqual(len(rows),20);self.assertTrue(all(len(x)<=240 for x in rows));self.assertNotIn('\x1b',''.join(rows))
+    def test_preparation_tail_shell_fallback(self):
+        self.assertIn('JAVA_HOME',' '.join(m.sanitized_preparation_tail('The JAVA_HOME environment variable is not defined correctly')))
+    def test_reporting_gate_suppresses_spaced_secret_values(self):
+        q=object.__new__(m.Qualification);q.deadline=1000;q.stage='dependency-preparation';q.passwords=[]
+        for text in ['[ERROR] password = totally-private-value','Authorization: Bearer totally-private-value','secret: totally-private-value','Cookie: totally-private-value']:
+            result=subprocess.CompletedProcess(['mvnw'],1,'',text)
+            with self.subTest(text=text),patch.dict(os.environ,{'RUNNER_TEMP':'/tmp'}),patch.object(m.time,'time',return_value=100),patch.object(m.shutil,'disk_usage',return_value=unittest.mock.Mock(free=10*m.GIB)),patch.object(m.subprocess,'run',return_value=result):
+                with self.assertRaises(m.ChildFailure) as failure:q.command(['mvnw'])
+                self.assertNotIn('totally-private-value',json.dumps(failure.exception.details));self.assertNotIn('preparationTail',failure.exception.details)
+    def test_only_pure_preparation_can_publish_tail(self):
+        q=object.__new__(m.Qualification);q.deadline=1000;q.stage='postgres-v49-tls-restricted-role';q.passwords=['private-value']
+        result=subprocess.CompletedProcess(['mvnw'],1,'','[ERROR] No usable report')
+        with patch.dict(os.environ,{'RUNNER_TEMP':'/tmp'}),patch.object(m.time,'time',return_value=100),patch.object(m.shutil,'disk_usage',return_value=unittest.mock.Mock(free=10*m.GIB)),patch.object(m.subprocess,'run',return_value=result):
+            with self.assertRaises(m.ChildFailure) as failure:q.command(['mvnw'])
+            self.assertNotIn('preparationTail',failure.exception.details)
+    def test_missing_junit_and_timeout_remain_distinct(self):
+        source=Path(m.__file__).read_text();self.assertIn("'category':'TIMEOUT'",source);self.assertIn("'MISSING'",source)
+
+    def test_both_exact_head_ci_required(self):
+        rows=[{'head_sha':'a'*40,'path':p,'event':'pull_request','status':'completed','conclusion':'success'} for p in ['.github/workflows/foundation.yml','.github/workflows/ci.yml']]
+        m.required_ci(rows,'a'*40)
+        for bad in [rows[:1],[{**r,'head_sha':'b'*40} for r in rows],[{**rows[0],'conclusion':'failure'},rows[1]]]:
+            with self.assertRaises(ValueError):m.required_ci(bad,'a'*40)
+    def test_memory_and_test_failure_are_not_dependency_resolution(self):
+        heap=m.ChildFailure('mvnw',1,'OutOfMemoryError: Java heap space')
+        self.assertEqual(heap.details['failureCodes'],['JAVA_HEAP'])
+        test=m.ChildFailure('mvnw',1,'There are test failures')
+        self.assertEqual(test.details['category'],'TEST_FAILURE')
+
     def test_no_new_or_changed_sql_literals(self):
         def sql(path):
             return {n.value for n in ast.walk(ast.parse(path.read_text())) if isinstance(n,ast.Constant) and isinstance(n.value,str) and n.value.startswith(('ALTER ROLE ','ALTER SYSTEM ','SELECT '))}
