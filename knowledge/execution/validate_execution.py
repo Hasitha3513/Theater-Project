@@ -22392,5 +22392,144 @@ def PGG_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=PGG_errors
 inert_ci_main=PGG_main
+# Exact Owner-approved Staff session adapter hosted V49 successor.
+SSG_BASE = '9212789184622b1d009ba1ee735f32590dbd684b'
+SSG_REQUEST = 'dd6da26206fe4e7dcb36d96b85d500bb3b39156d0be964c58d01f5009fe27a67'
+SSG_STATE_SHA = 'c0b09fd6250cccb195cfa5c84db6c8c55586c1903a8bd5b8f0c33ef007e8d81b'
+SSG_GUARD_SHA = '4279cc8b5ead75ff8fd4835d4e3ab75cf774d534b7b595a0fdc3253686211ec8'
+
+def SSG_project(root, request):
+    import copy
+    result=copy.deepcopy(root);state=result['serverlessImplementation'];am=request['mandatoryCiFingerprintAmendment']
+    if state['ciSqlQualification']!=am['oldAuthority']:raise ValueError('SSG previous CI authority drift')
+    raw=am['newRequestRaw']
+    if hashlib.sha256(raw.encode()).hexdigest()!=am['newRequestSha256']:raise ValueError('SSG derived CI request drift')
+    old=json.loads(state['ciSqlQualification']['requestRaw']);new=json.loads(raw);proof=copy.deepcopy(new)
+    adapter=request['buildSourceUpdates']['frontend/lib/backend.ts']
+    if new['sourceSha256']['frontend/lib/backend.ts']!=adapter:raise ValueError('SSG CI adapter fingerprint drift')
+    proof['sourceSha256']['frontend/lib/backend.ts']=old['sourceSha256']['frontend/lib/backend.ts']
+    if proof!=old:raise ValueError('SSG CI SQL/runtime scope expanded')
+    previous=copy.deepcopy(state['ciSqlQualification']);state['ciSqlQualificationHistory'].append(previous)
+    state['sourceSha256']['frontend/lib/backend.ts']=adapter
+    state['ciSqlQualification'].update(requestRaw=raw,requestSha256=am['newRequestSha256'])
+    state['ciSqlQualification']['ownerSource']+='; Owner exact '+SSG_REQUEST+' Staff session adapter fingerprint successor; SQL14 and limits unchanged'
+    state['ciSqlQualification']['staffSessionSourceSuccessor']={'sourceRequestSha256':SSG_REQUEST,'priorCiRequestSha256':am['oldRequestSha256'],'requestSha256':am['newRequestSha256'],'adapterSha256':adapter}
+    return result
+
+def SSG_errors(publication=False):
+    try:
+        canonical=lambda x:hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        first=json.loads((K/'execution/status.json').read_text());state=first.pop('hostedV49StaffSessionCompletion')
+        second=json.loads((K/'execution/change-sets.json').read_text())
+        if state!=second.pop('hostedV49StaffSessionCompletion') or canonical(state)!=SSG_STATE_SHA:return ['Staff session adapter registry/state drift']
+        request=json.loads(state['authority']['requestRaw']);scope=request['sourceAdmission'];paths=set(scope['exactPaths'])
+        if state['status']!='READY' or state['baseline']!=SSG_BASE or state['authority']['status']!='APPROVED' or not state['authority']['ownerSource']:return ['Staff session adapter READY authority missing']
+        if hashlib.sha256(state['authority']['requestRaw'].encode()).hexdigest()!=SSG_REQUEST or state['authority']['requestSha256']!=SSG_REQUEST:return ['Staff session adapter exact Owner request missing']
+        if len(paths)!=9 or state['orderedPaths']!=list(scope['exactPaths']):return ['Staff session adapter path scope changed']
+        if state['runtime']!={'sessions':1,'maximumSeconds':2700,'cleanupSeconds':600,'additionalSpending':0}:return ['Staff session adapter runtime expansion']
+        if state['providerMutations'] or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7} or state['neon']!='BLOCKED_SUPPORT_01091324':return ['Staff session adapter acceptance invented']
+        parent=first['hostedV49PostgresReadinessCompletion']
+        if canonical(parent)!=request['consumedHistory']['parentStateSha256']:return ['Staff session adapter parent history drift']
+        for key,run in [('hostedV49Containers',47033665493),('hostedV49Completion',47051654368),('hostedV49JavaMavenCompletion',47063278598),('hostedV49StaffHttpCompletion',47071933038),('hostedV49PostgresReadinessCompletion',47083503194)]:
+            old=first[key]['qualification']
+            if old['sessionsConsumed']!=1 or old['runtimeRunId']!=run or old['cleanup']!='PASS':return ['Staff session adapter consumed history drift']
+        for registry,current in [('status.json',first),('change-sets.json',second)]:
+            if current!=SSG_project(json.loads(v41_git('show',SSG_BASE+':knowledge/execution/'+registry,text=True)),request):return ['Staff session adapter historical registry/CI projection drift']
+        for n,h in scope['exactPaths'].items():
+            if hashlib.sha256(v41_git('show',SSG_BASE+':'+n)).hexdigest()!=h:return ['Staff session adapter source baseline mismatch']
+        if set(state['sourceSha256'])!=set(scope['proposedSourceSha256']):return ['Staff session adapter source fingerprint coverage incomplete']
+        for n,h in state['sourceSha256'].items():
+            p=R/n
+            if p.is_symlink() or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=h:return ['Staff session adapter source drift: '+n]
+            raw=p.read_bytes()
+            if n=='scripts/verify-hosted-containers.py':
+                actual=b"REQUEST = '"+SSG_REQUEST.encode()+b"'";zero=b"REQUEST = '"+b'0'*64+b"'"
+                if raw.count(actual)!=1:return ['Staff session adapter request binding drift']
+                raw=raw.replace(actual,zero,1)
+            if hashlib.sha256(raw).hexdigest()!=scope['proposedSourceSha256'][n]:return ['Staff session adapter reviewed candidate drift']
+        expected=dict(first['hostedV49Containers']['buildSourceSha256']);expected.update(request['buildSourceUpdates'])
+        if state['buildSourceUpdates']!=request['buildSourceUpdates'] or state['buildSourceSha256']!=expected or expected!=request['buildSourceSha256']:return ['Staff session adapter build projection drift']
+        pins={**state['buildSourceSha256'],**request['sql']['migrationFingerprints'],**request['sql']['fixture'],**request['sql']['sqlOwningController']}
+        for n,h in pins.items():
+            if hashlib.sha256((R/n).read_bytes()).hexdigest()!=h:return ['Staff session adapter application/SQL drift: '+n]
+        actual={str(p.relative_to(R)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}
+        if actual!=request['sql']['migrationFingerprints'] or len(actual)!=48:return ['Staff session adapter migration inventory changed']
+        for row in v41_git('ls-tree','-rz',SSG_BASE,text=True).split('\0'):
+            if not row:continue
+            meta,n=row.split('\t',1);mode,kind,blob=meta.split()
+            if kind!='blob' or n in paths:continue
+            p=R/n
+            if not p.is_file() or p.is_symlink():return ['Staff session adapter protected source missing']
+            raw=p.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!=blob:
+                if n!='.gitignore' or hashlib.sha256(raw).hexdigest()!=state['workspacePreserved']['tracked'].get(n):return ['Staff session adapter protected source changed: '+n]
+        changed=set(v41_git('diff','--name-only','-z',SSG_BASE,text=True).split('\0'))-{''};staged=set(v41_git('diff','--cached','--name-only','-z',text=True).split('\0'))-{''}
+        if changed-paths-set(state['workspacePreserved']['tracked']) or staged-paths:return ['Staff session adapter unauthorized tracked/staged source']
+        for n in set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-paths-{''}:
+            if n.startswith('scripts/__pycache__/') and n.endswith('.pyc'):continue
+            if n.startswith('frontend/.open-next/') and not (R/'frontend/.open-next').is_symlink():continue
+            if n not in state['workspacePreserved']['untracked'] or (R/n).is_symlink() or hashlib.sha256((R/n).read_bytes()).hexdigest()!=state['workspacePreserved']['untracked'][n]:return ['Staff session adapter unauthorized new source']
+        code=(K/'execution/validate_execution.py').read_text();prefix,suffix=code.split('# Exact Owner-approved Staff session adapter hosted V49 successor.',1)
+        previous=v41_git('show',SSG_BASE+':knowledge/execution/validate_execution.py',text=True).rsplit("\nif __name__ == '__main__':",1)[0]+'\n'
+        if prefix!=previous:return ['Staff session adapter predecessor guard modified']
+        for field in ['SSG_STATE_SHA','SSG_GUARD_SHA']:suffix=re.sub(r"(?m)^"+field+r" = '[a-f0-9]{64}'$",field+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=SSG_GUARD_SHA:return ['Staff session adapter successor guard drift']
+        if not (K/'PROGRESS.md').read_bytes().startswith(v41_git('show',SSG_BASE+':knowledge/PROGRESS.md')):return ['Staff session adapter history rewritten']
+        review=state['review']
+        if review['baseline']!=SSG_BASE or len(review['baselineKnowledgeSha256'])!=114:return ['Staff session adapter review coverage incomplete']
+        for name,fingerprint in review['baselineKnowledgeSha256'].items():
+            if hashlib.sha256(v41_git('show',SSG_BASE+':'+name)).hexdigest()!=fingerprint:return ['Staff session adapter review baseline drift']
+        if publication and state['qualification']['offline']!='PASS':return ['Staff session adapter offline controls incomplete']
+    except (KeyError,TypeError,ValueError,OSError,subprocess.SubprocessError):return ['Staff session adapter admission unavailable']
+    return []
+
+def SSG_negative_controls():
+    files=[K/'execution/status.json',K/'execution/change-sets.json'];original={p:p.read_bytes() for p in files}
+    try:
+        for field,value in [('status','BLOCKED'),('runtime',{'sessions':2}),('productionAuthorization','GO'),('sourceSha256',{})]:
+            for p in files:
+                obj=json.loads(original[p]);obj['hostedV49StaffSessionCompletion'][field]=value;p.write_text(json.dumps(obj))
+            if not SSG_errors():raise ValueError('Staff session adapter negative accepted '+field)
+            for p,raw in original.items():p.write_bytes(raw)
+        for kind in ('ci-request','ci-tests','ci-history','ci-workflow','build-projection'):
+            for p in files:
+                obj=json.loads(original[p]);serverless=obj['serverlessImplementation']
+                if kind=='ci-request':serverless['ciSqlQualification']['requestSha256']='0'*64
+                elif kind=='ci-tests':serverless['ciSqlQualification']['testsExpected']=15
+                elif kind=='ci-history':serverless['ciSqlQualificationHistory']=[]
+                elif kind=='ci-workflow':serverless['sourceSha256']['.github/workflows/ci.yml']='0'*64
+                else:obj['hostedV49StaffSessionCompletion']['buildSourceSha256']={}
+                p.write_text(json.dumps(obj))
+            if not SSG_errors():raise ValueError('Staff session adapter CI projection negative accepted '+kind)
+            for p,raw in original.items():p.write_bytes(raw)
+        p=R/'scripts/verify-hosted-containers.py';raw=p.read_bytes()
+        try:
+            p.write_bytes(raw+b'\n# unapproved mutation\n')
+            if not SSG_errors():raise ValueError('Staff session adapter source drift accepted')
+        finally:p.write_bytes(raw)
+    finally:
+        for p,raw in original.items():p.write_bytes(raw)
+    print('PASS Staff session adapter exact source/authority/runtime/consumed-history negative controls')
+
+def SSG_main():
+    import sys,tempfile,os
+    admission=sys.argv[1:] in (['--hosted-container-admission-only'],['--serverless-admission-only'])
+    errors=SSG_errors(publication=not admission)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    SSG_negative_controls()
+    if admission:print('PASS Staff session adapter nine-path admission; no runtime/replay executed by this mode');return 0
+    if sys.argv[1:]:print('FAIL unknown Staff session adapter arguments');return 1
+    TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-java-maven-replay-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',SSG_BASE],check=True,env=env)
+        if (R/'frontend/package-lock.json').read_bytes()!=(target/'frontend/package-lock.json').read_bytes():raise ValueError('Staff session adapter lock changed')
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=SSG_errors
+inert_ci_main=SSG_main
 if __name__ == '__main__':
-    raise SystemExit(PGG_main())
+    raise SystemExit(SSG_main())

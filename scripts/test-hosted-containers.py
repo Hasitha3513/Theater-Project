@@ -459,4 +459,38 @@ class ServerlessWrapperPreparation(unittest.TestCase):
         self.assertNotIn('MAVEN_USER_HOME:',source)
         self.assertIn('timeout-minutes: 30',source)
 
+
+class StaffSessionBuildManifest(unittest.TestCase):
+    def setup_manifest(self, root):
+        updates = {}
+        for name in ('frontend/lib/backend.ts','frontend/tests/ui.test.mjs'):
+            p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(name)
+            updates[name]=m.digest(p.read_bytes())
+        return {'hostedV49Containers':{'buildSourceSha256':dict(updates)},
+                'hostedV49StaffSessionCompletion':{'buildSourceUpdates':dict(updates),'buildSourceSha256':dict(updates)}}
+    def test_exact_projection_and_hashes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);s=self.setup_manifest(root)
+            self.assertEqual(m.current_build_manifest(root,s),s['hostedV49StaffSessionCompletion']['buildSourceSha256'])
+    def test_undeclared_update_denied(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);s=self.setup_manifest(root);s['hostedV49StaffSessionCompletion']['buildSourceUpdates']['other']='a'*64
+            with self.assertRaisesRegex(ValueError,'BUILD_UPDATE_SCOPE'):m.current_build_manifest(root,s)
+    def test_deleted_manifest_entry_denied(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);s=self.setup_manifest(root);s['hostedV49StaffSessionCompletion']['buildSourceSha256'].pop('frontend/lib/backend.ts')
+            with self.assertRaisesRegex(ValueError,'BUILD_MANIFEST_PROJECTION'):m.current_build_manifest(root,s)
+    def test_changed_actual_source_denied(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);s=self.setup_manifest(root);(root/'frontend/lib/backend.ts').write_text('unapproved')
+            with self.assertRaisesRegex(ValueError,'BUILD_SOURCE_FINGERPRINT'):m.current_build_manifest(root,s)
+    def test_symlink_source_denied(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);s=self.setup_manifest(root);p=root/'frontend/lib/backend.ts';p.unlink();p.symlink_to(root/'frontend/tests/ui.test.mjs')
+            with self.assertRaisesRegex(ValueError,'BUILD_SOURCE_FINGERPRINT'):m.current_build_manifest(root,s)
+    def test_active_state_and_staff_expectation_preserved(self):
+        source=Path(m.__file__).read_text();self.assertIn("['hostedV49StaffSessionCompletion']",source)
+        self.assertIn('current_build_manifest(ROOT,',source)
+        self.assertEqual(m.HTTP_EXPECTATIONS['FRONTEND_SESSION']['staff'],(503,))
+
 if __name__=='__main__':unittest.main()

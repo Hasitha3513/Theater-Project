@@ -283,3 +283,137 @@ test("landing discovery actions reuse room selection without production claims o
 		/Room discovery, reservations|room controls are not/,
 	);
 });
+
+// Unavailable staff configuration is not an upstream gateway failure.
+async function staffSessionFixture(values, action) {
+	const names = [
+		"CINENEST_FRONTEND_REALM",
+		"CINENEST_AUTH_ORIGIN",
+		"CINENEST_STAFF_OIDC_ENABLED",
+		"CINENEST_STAFF_OIDC_APPROVAL_REF",
+		"CINENEST_PUBLIC_ORIGIN",
+		"CINENEST_STAFF_AUTHORIZATION_URI",
+		"CINENEST_STAFF_OIDC_MODE",
+		"CINENEST_BANK_STAFF_ORIGIN",
+		"CINENEST_ORIGIN_AUTH_MODE",
+	];
+	const prior = Object.fromEntries(
+		names.map((name) => [name, process.env[name]]),
+	);
+	const fetch = globalThis.fetch;
+	for (const name of names) delete process.env[name];
+	Object.assign(process.env, values);
+	try {
+		await action();
+	} finally {
+		globalThis.fetch = fetch;
+		for (const name of names) {
+			if (prior[name] === undefined) delete process.env[name];
+			else process.env[name] = prior[name];
+		}
+	}
+}
+test("unconfigured staff session routes return503 without upstream or cookies", async () => {
+	await staffSessionFixture(
+		{
+			CINENEST_FRONTEND_REALM: "staff",
+			CINENEST_AUTH_ORIGIN: "http://127.0.0.1:8081",
+		},
+		async () => {
+			let calls = 0;
+			globalThis.fetch = async () => {
+				calls++;
+				throw Error("unexpected upstream");
+			};
+			for (const path of [
+				"/api/accounts/me",
+				"/api/session/csrf",
+				"/api/session/logout",
+			]) {
+				const response = await forwardSession(
+					new Request("http://localhost" + path, {
+						method: path.endsWith("logout") ? "POST" : "GET",
+					}),
+					path,
+				);
+				assert.equal(response.status, 503);
+				assert.equal(await response.text(), "");
+				assert.equal(response.headers.get("cache-control"), "no-store");
+				assert.equal(response.headers.get("set-cookie"), null);
+			}
+			assert.equal(calls, 0);
+		},
+	);
+});
+test("unapproved staff configuration remains503 and never reaches upstream", async () => {
+	await staffSessionFixture(
+		{
+			CINENEST_FRONTEND_REALM: "staff",
+			CINENEST_AUTH_ORIGIN: "http://127.0.0.1:8081",
+			CINENEST_STAFF_OIDC_ENABLED: "true",
+		},
+		async () => {
+			let calls = 0;
+			globalThis.fetch = async () => {
+				calls++;
+				throw Error("unexpected upstream");
+			};
+			const response = await forwardSession(
+				new Request("https://staff.invalid/api/accounts/me"),
+				"/api/accounts/me",
+			);
+			assert.equal(response.status, 503);
+			assert.equal(calls, 0);
+			assert.equal(await response.text(), "");
+		},
+	);
+});
+test("configured staff upstream failure remains502 with private details stripped", async () => {
+	await staffSessionFixture(
+		{
+			CINENEST_FRONTEND_REALM: "staff",
+			CINENEST_AUTH_ORIGIN: "http://127.0.0.1:8081",
+			CINENEST_STAFF_OIDC_ENABLED: "true",
+			CINENEST_STAFF_OIDC_APPROVAL_REF: "synthetic-unit-reference",
+			CINENEST_PUBLIC_ORIGIN: "https://staff.invalid",
+			CINENEST_STAFF_AUTHORIZATION_URI: "https://idp.invalid/authorize",
+			CINENEST_STAFF_OIDC_MODE: "CONFIGURED",
+		},
+		async () => {
+			let calls = 0;
+			globalThis.fetch = async () => {
+				calls++;
+				throw Error("synthetic private gateway detail");
+			};
+			const response = await forwardSession(
+				new Request("https://staff.invalid/api/accounts/me", {
+					headers: { Host: "staff.invalid" },
+				}),
+				"/api/accounts/me",
+			);
+			assert.equal(response.status, 502);
+			assert.equal(calls, 1);
+			assert.equal(await response.text(), "");
+			assert.equal(response.headers.get("set-cookie"), null);
+		},
+	);
+});
+test("customer upstream failure remains502", async () => {
+	await staffSessionFixture(
+		{
+			CINENEST_FRONTEND_REALM: "customer",
+			CINENEST_AUTH_ORIGIN: "http://127.0.0.1:8081",
+		},
+		async () => {
+			globalThis.fetch = async () => {
+				throw Error("synthetic gateway failure");
+			};
+			const response = await forwardSession(
+				new Request("http://localhost/api/accounts/me"),
+				"/api/accounts/me",
+			);
+			assert.equal(response.status, 502);
+			assert.equal(await response.text(), "");
+		},
+	);
+});

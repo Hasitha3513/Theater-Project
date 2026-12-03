@@ -26,10 +26,26 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-REQUEST = '4edb528ad4a5230d39590a15271593294f8098c3ee064582eb5490968e005ad0'
+REQUEST = 'dd6da26206fe4e7dcb36d96b85d500bb3b39156d0be964c58d01f5009fe27a67'
 BASE = '7988d4483bb0ca914714fa8b0cc0eebad7ac7ba5'
 LABEL = 'com.cinenest.hosted-v49'
 GIB = 1024**3
+def current_build_manifest(root, registry):
+    original = registry['hostedV49Containers']['buildSourceSha256']
+    state = registry['hostedV49StaffSessionCompletion']
+    updates = state['buildSourceUpdates']
+    if set(updates) != {'frontend/lib/backend.ts', 'frontend/tests/ui.test.mjs'}:
+        raise ValueError('BUILD_UPDATE_SCOPE')
+    expected = dict(original)
+    expected.update(updates)
+    if state['buildSourceSha256'] != expected:
+        raise ValueError('BUILD_MANIFEST_PROJECTION')
+    for name, fingerprint in expected.items():
+        path = root/name
+        if path.is_symlink() or not path.is_file() or digest(path.read_bytes()) != fingerprint:
+            raise ValueError('BUILD_SOURCE_FINGERPRINT')
+    return expected
+
 def sanitized_preparation_tail(output):
     # Only pure dependency preparation before DB credentials exist; never SQL/runtime output.
     text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output[-16384:])
@@ -438,8 +454,8 @@ class Qualification:
 
     def build(self):
         self.stage = 'image-build-and-identity'
-        state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49Containers']
-        snapshot = digest(b''.join(n.encode()+b'\0'+(ROOT/n).read_bytes() for n in sorted(state['buildSourceSha256'])))
+        manifest = current_build_manifest(ROOT, json.loads((ROOT/'knowledge/execution/status.json').read_text()))
+        snapshot = digest(b''.join(n.encode()+b'\0'+(ROOT/n).read_bytes() for n in sorted(manifest)))
         self.builder = self.owner+'-builder'
         volume = 'buildx_buildkit_'+self.builder+'0_state'
         self.docker('volume', 'create', '--label', LABEL+'='+self.owner, '--driver', 'local',
@@ -789,7 +805,7 @@ def main():
         return 0
     if not args.execute:
         print('NOT_RUN: exact hosted approval and --execute required'); return 2
-    state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49PostgresReadinessCompletion']
+    state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49StaffSessionCompletion']
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     authority(os.environ, state, sha, github_run_history(os.environ['GH_TOKEN']))
     # Offline exact successor gate runs BEFORE unit creation, images or SQL.
