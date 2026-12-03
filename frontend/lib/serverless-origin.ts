@@ -13,6 +13,7 @@ type Config = {
 	keys: JsonWebKey[];
 	privateKey: JsonWebKey;
 };
+type NativeConfig = { mode: "CLOUD_RUN"; revision: string; realm: Realm; origin: string; serviceAccount: string };
 let cached: { fingerprint: string; token: string; until: number } | undefined;
 let pending: { fingerprint: string; result: Promise<string> } | undefined;
 const failure = () => new Error("origin_auth_unavailable");
@@ -152,6 +153,58 @@ function configuration(env: Environment): Config {
 		keys,
 		privateKey,
 	};
+}
+function nativeConfiguration(env: Environment): NativeConfig {
+	const realm = env.CINENEST_FRONTEND_REALM;
+	if (realm !== "customer" && realm !== "staff") throw failure();
+	if ("WebSocketPair" in globalThis || env.CINENEST_RUNTIME_TARGET === "serverless" || env.CLOUDFLARE_ACCOUNT_ID || env.CF_PAGES || env.NEXT_RUNTIME === "edge" || !env.K_SERVICE || !env.K_REVISION)
+		throw failure();
+	const origin = httpsOrigin(env.CINENEST_AUTH_ORIGIN).origin;
+	const host = new URL(origin).hostname;
+	// The deployment pins the exact generated URL twice; request data cannot select it.
+	if (env.CINENEST_AUTH_ORIGIN !== origin || !host.startsWith(`cinenest-${realm}-serverless-qualification-`) ||
+		!/^cinenest-[a-z0-9-]+(?:\.[a-z0-9-]+)*\.run\.app$/.test(host) ||
+		env.CINENEST_ORIGIN_AUDIENCE !== origin ||
+		(env.CINENEST_BANK_STAFF_ORIGIN && env.CINENEST_BANK_STAFF_ORIGIN !== origin)) throw failure();
+	const serviceAccount = `cn-run-${realm}-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com`;
+	if (env.CINENEST_ORIGIN_INVOKER !== serviceAccount ||
+		env.K_SERVICE !== `cinenest-${realm}-frontend-qualification`) throw failure();
+	return { mode: "CLOUD_RUN", revision: env.K_REVISION, realm, origin, serviceAccount };
+}
+async function boundedText(response: Response): Promise<string> {
+	if (!response.ok || !response.body) throw failure();
+	const reader = response.body.getReader();
+	const decoder = new TextDecoder("utf-8", { fatal: true });
+	let size = 0, result = "";
+	try {
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) return result + decoder.decode();
+			size += value.byteLength;
+			if (size > 16384) throw failure();
+			result += decoder.decode(value, { stream: true });
+		}
+	} finally { await reader.cancel().catch(() => undefined); }
+}
+async function nativeMint(config: NativeConfig): Promise<string> {
+	// Fixed Google metadata endpoint only. No caller URLs, redirects or supplied credentials.
+	const endpoint = new URL("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity");
+	endpoint.searchParams.set("audience", config.origin);
+	endpoint.searchParams.set("format", "full");
+	const response = await fetch(endpoint, {
+		method: "GET", headers: { "Metadata-Flavor": "Google" },
+		redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000),
+	});
+	if (response.headers.get("Metadata-Flavor") !== "Google") throw failure();
+	const value = await boundedText(response);
+	const c = claims(value), now = Math.floor(Date.now() / 1000);
+	// Sanity checks do not replace Google IAM's signature and invoker verification.
+	if (!["https://accounts.google.com", "accounts.google.com"].includes(String(c.iss)) ||
+		c.aud !== config.origin || c.email !== config.serviceAccount || c.email_verified !== true ||
+		!/^[0-9]{1,30}$/.test(String(c.sub)) || typeof c.iat !== "number" ||
+		c.iat > now + 30 || c.iat < now - 3600 || typeof c.exp !== "number" ||
+		c.exp <= c.iat || c.exp < now + 60 || c.exp > now + 3660) throw failure();
+	return value;
 }
 async function environment(): Promise<Environment> {
 	serverOnly();
@@ -302,7 +355,7 @@ async function mint(config: Config): Promise<string> {
 		throw failure();
 	return result.token;
 }
-async function token(config: Config): Promise<string> {
+async function token(config: Config | NativeConfig): Promise<string> {
 	const fingerprint = encode(
 		new Uint8Array(
 			await crypto.subtle.digest(
@@ -316,7 +369,7 @@ async function token(config: Config): Promise<string> {
 		return cached.token;
 	if (pending?.fingerprint === fingerprint) return pending.result;
 	cached = undefined;
-	const result = mint(config).then((value) => {
+	const result = ("mode" in config ? nativeMint(config) : mint(config)).then((value) => {
 		cached = {
 			fingerprint,
 			token: value,
@@ -352,7 +405,7 @@ export async function originFetch(
 				"WebSocketPair" in globalThis ||
 				env.CLOUDFLARE_ACCOUNT_ID ||
 				env.CF_PAGES ||
-				env.CINENEST_RUNTIME_TARGET === "serverless"
+				env.CINENEST_RUNTIME_TARGET === "serverless" || env.K_SERVICE !== undefined
 			)
 				throw failure();
 			return await fetch(input, {
@@ -362,8 +415,8 @@ export async function originFetch(
 					: init.headers,
 			});
 		}
-		if (mode !== "WIF") throw failure();
-		const config = configuration(env);
+		if (mode !== "WIF" && mode !== "CLOUD_RUN") throw failure();
+		const config = mode === "CLOUD_RUN" ? nativeConfiguration(env) : configuration(env);
 		if (
 			input.origin !== config.origin ||
 			input.username ||

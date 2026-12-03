@@ -409,7 +409,7 @@ def main():
     if 'originAuthentication' in json.loads((ROOT/'execution/status.json').read_text()):
         import runpy
         guard = runpy.run_path(str(ROOT/'execution/validate_execution.py'))
-        for error in guard['ORIGIN_errors']():
+        for error in guard['receipt_admission_successor_errors']():
             check(False, error)
     validate_expansion(check, tokens, specs)
     migrated_count = validate_consolidation(check)

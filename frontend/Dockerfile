@@ -20,10 +20,24 @@ COPY --chown=10001:10001 <<'JS' /app/start.mjs
 try {
   const port = Number(process.env.PORT);
   const backend = new URL(process.env.CINENEST_AUTH_ORIGIN);
-  if (!Number.isInteger(port) || port < 1024 || port > 65535 || process.env.HOSTNAME !== '0.0.0.0'
-      || backend.protocol !== 'http:' || !['127.0.0.1','localhost','[::1]'].includes(backend.hostname)
-      || !backend.port || Number(backend.port) < 1024 || backend.pathname !== '/'
-      || backend.username || backend.password || backend.search || backend.hash) throw Error();
+  if (!Number.isInteger(port) || port < 1024 || port > 65535 || process.env.HOSTNAME !== '0.0.0.0') throw Error();
+  if (process.env.CINENEST_ORIGIN_AUTH_MODE === 'CLOUD_RUN') {
+    const realm = process.env.CINENEST_FRONTEND_REALM;
+    if (!['customer','staff'].includes(realm) || !process.env.K_REVISION
+        || process.env.K_SERVICE !== `cinenest-${realm}-frontend-qualification`
+        || !backend.hostname.startsWith(`cinenest-${realm}-serverless-qualification-`)
+        || !/^cinenest-[a-z0-9-]+(?:\.[a-z0-9-]+)*\.run\.app$/.test(backend.hostname)
+        || backend.protocol !== 'https:' || backend.port || backend.pathname !== '/'
+        || backend.username || backend.password || backend.search || backend.hash
+        || process.env.CINENEST_AUTH_ORIGIN !== backend.origin
+        || process.env.CINENEST_ORIGIN_AUDIENCE !== backend.origin
+        || process.env.CINENEST_ORIGIN_INVOKER !== `cn-run-${realm}-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com`) throw Error();
+  } else {
+    if (process.env.CINENEST_ORIGIN_AUTH_MODE || process.env.K_SERVICE
+        || backend.protocol !== 'http:' || !['127.0.0.1','localhost','[::1]'].includes(backend.hostname)
+        || !backend.port || Number(backend.port) < 1024 || backend.pathname !== '/'
+        || backend.username || backend.password || backend.search || backend.hash) throw Error();
+  }
   for (const [key,value] of Object.entries(process.env)) {
     if (/^CINENEST_.*_(ENABLED|EXECUTION)$/.test(key) && value.toLowerCase() === 'true') throw Error();
   }

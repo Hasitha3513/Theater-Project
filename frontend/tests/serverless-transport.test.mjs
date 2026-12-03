@@ -29,3 +29,14 @@ test("public fetch mode cannot imply private origin authority", () => {
   assert.ok(config.compatibility_flags.includes("global_fetch_strictly_public"));
   assert.equal(config.name, "cinenest-customer-qualification");
 });
+
+test("native frontend template is separate per realm and carries no signing or database key", () => {
+  const template = readFileSync(new URL("../../deployment/cloud-run/frontend.template.yaml", import.meta.url), "utf8");
+  for (const realm of ["customer", "staff"]) {
+    assert.ok(template.includes(`name: cinenest-${realm}-frontend-qualification`));
+    assert.ok(template.includes(`serviceAccountName: cn-run-${realm}-frontend@`));
+  }
+  assert.equal((template.match(/value: CLOUD_RUN/g) ?? []).length, 2);
+  assert.equal((template.match(/minScale: '0'/g) ?? []).length, 2);
+  assert.equal(/SIGNING_JWK|DB_PASSWORD|serviceAccountKey/.test(template), false);
+});
