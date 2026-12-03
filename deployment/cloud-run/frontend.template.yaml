@@ -1,0 +1,88 @@
+# OFFLINE, UNRENDERED. No IAM/deployment/DNS/secret or public traffic authority.
+# Separate frontend identity invokes ONLY its matching backend via Google IAM.
+# Use actual generated run.app origins; direct custom-domain mapping is not production-qualified.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: cinenest-customer-frontend-qualification
+  namespace: '980464067041'
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/invoker-iam-disabled: 'false'
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '2'
+        run.googleapis.com/cpu-throttling: 'true'
+        run.googleapis.com/startup-cpu-boost: 'false'
+    spec:
+      serviceAccountName: cn-run-customer-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com
+      containerConcurrency: 4
+      timeoutSeconds: 60
+      containers:
+        - image: REQUIRES_QUALIFIED_FRONTEND_IMAGE_AT_SHA256
+          ports: [{containerPort: 8080}]
+          resources:
+            limits: {cpu: '1', memory: 512Mi}
+          env:
+            - {name: HOSTNAME, value: '0.0.0.0'}
+            - {name: CINENEST_FRONTEND_REALM, value: customer}
+            - {name: CINENEST_ORIGIN_AUTH_MODE, value: CLOUD_RUN}
+            - {name: CINENEST_AUTH_ORIGIN, value: REQUIRES_EXACT_CUSTOMER_BACKEND_RUN_APP_ORIGIN}
+            - {name: CINENEST_ORIGIN_AUDIENCE, value: REQUIRES_EXACT_CUSTOMER_BACKEND_RUN_APP_ORIGIN}
+            - {name: CINENEST_ORIGIN_INVOKER, value: cn-run-customer-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com}
+            - {name: CINENEST_PUBLIC_ORIGIN, value: REQUIRES_EXACT_CUSTOMER_FRONTEND_HTTPS_ORIGIN}
+          startupProbe:
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+---
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: cinenest-staff-frontend-qualification
+  namespace: '980464067041'
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/invoker-iam-disabled: 'false'
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '2'
+        run.googleapis.com/cpu-throttling: 'true'
+        run.googleapis.com/startup-cpu-boost: 'false'
+    spec:
+      serviceAccountName: cn-run-staff-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com
+      containerConcurrency: 4
+      timeoutSeconds: 60
+      containers:
+        - image: REQUIRES_QUALIFIED_FRONTEND_IMAGE_AT_SHA256
+          ports: [{containerPort: 8080}]
+          resources:
+            limits: {cpu: '1', memory: 512Mi}
+          env:
+            - {name: HOSTNAME, value: '0.0.0.0'}
+            - {name: CINENEST_FRONTEND_REALM, value: staff}
+            - {name: CINENEST_STAFF_OIDC_ENABLED, value: 'false'}
+            - {name: CINENEST_STAFF_OIDC_MODE, value: DISABLED}
+            - {name: CINENEST_ORIGIN_AUTH_MODE, value: CLOUD_RUN}
+            - {name: CINENEST_AUTH_ORIGIN, value: REQUIRES_EXACT_STAFF_BACKEND_RUN_APP_ORIGIN}
+            - {name: CINENEST_ORIGIN_AUDIENCE, value: REQUIRES_EXACT_STAFF_BACKEND_RUN_APP_ORIGIN}
+            - {name: CINENEST_ORIGIN_INVOKER, value: cn-run-staff-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com}
+            - {name: CINENEST_PUBLIC_ORIGIN, value: REQUIRES_EXACT_STAFF_FRONTEND_HTTPS_ORIGIN}
+          startupProbe:
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+# No database/signing credentials in frontend. No backend anonymous invocation.
+# Qualification frontend access must be separately admitted; IAM-gated browser access is not implied.
+# Customer/staff cookies, CSRF and OIDC callbacks remain application authorization boundaries.
+# Staff OIDC registration/redirects and Neon restricted credentials remain pending external inputs.

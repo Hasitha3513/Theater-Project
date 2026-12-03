@@ -292,7 +292,7 @@
       "path": "ARCHITECTURE.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "4643f3ab8da4b390a450a20e2c92cf85cd3bfd26d5438c96f823c813d8dbf45d",
+      "sha256": "e31e9377cee6ee2e831185afe0a44f44bb1e8d8f91ed0477d716f53164db93f1",
       "authority": "canonical-prose"
     },
     {
@@ -418,7 +418,7 @@
       "path": "PROGRESS.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "3e811b18c21580868cdfe32654499d260d5d997dac725f87281431faea6b21af",
+      "sha256": "e7efd18735a747cb7823bfde0c3b2c3d876997b44242f92a19d67fc4ad621343",
       "authority": "canonical-prose"
     },
     {
@@ -467,7 +467,7 @@
       "path": "execution/change-sets.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "b32bad095c4bbc880c392e8069bdc8d67e9fb6bf16772c4189c697f3484ad7e8",
+      "sha256": "d64db3bf6d344fa82be6cc95cedf29a6daa6fbdbc4638a244ae94181c793cbde",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -558,7 +558,7 @@
       "path": "execution/status.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "dadcc32ec59f03d58ed89edb91da885e18e62913de04576f6f8afda6c96f9068",
+      "sha256": "9a3ebc737d7c6f8c0164edafd2271f7dab871ce510840bb970346b304208eff0",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -572,7 +572,7 @@
       "path": "execution/validate_execution.py",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "b522b84a1ab041de729498370b79a6af58f8859299c291f14fe9f43fdf3775a9",
+      "sha256": "b981fff5c34a1d162a8672b82d35b9f8b9205533209dfcf7f384473d6471c3c4",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -816,7 +816,7 @@
       "path": "validate_design_kb.py",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "d8e9ea459654a6cc20af236b627960c157bf03bba23de444669321fe2a0c7d5f",
+      "sha256": "df70b5a250536b0d41375bce777c849a2cada2361184e96aace3ff13974826a8",
       "authority": "structured-asset-or-evidence"
     },
     {

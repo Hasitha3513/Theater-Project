@@ -1,11 +1,11 @@
 # OFFLINE TEMPLATE. No deployment, IAM binding, credential installation or production authority.
-# Resolve every placeholder and qualify the protected Cloudflare-to-Run origin before admission.
+# Resolve every placeholder and qualify the native frontend-to-backend identity before admission.
 apiVersion: serving.knative.dev/v1
 kind: Service
 metadata:
   name: cinenest-customer-serverless-qualification
   annotations:
-    run.googleapis.com/ingress: all # Worker reachability; IAM checks remain mandatory.
+    run.googleapis.com/ingress: all # Reachable HTTPS; Google IAM invoker checks remain mandatory.
     run.googleapis.com/invoker-iam-disabled: 'false'
 spec:
   template:
@@ -53,7 +53,7 @@ spec:
 # Neon direct endpoint for migration; transaction pooling requires independent SQL/session-lock qualification.
 # Database URL must retain sslmode=verify-full with the approved CA. No production secrets occur here.
 
-# Separate realm WIF subjects -> matching invoker SA only (Workload Identity User).
-# Run Invoker on only matching service; no SA keys or public IAM grants.
-# STS access token -> projects/-/serviceAccounts/SA:generateIdToken -> X-Serverless-Authorization.
-# Pin generated Run audience; preserve application Authorization/cookies/CSRF.
+# Native customer/staff frontend service identities -> only their matching backend (roles/run.invoker).
+# No WIF, STS, signing keys, allUsers or allAuthenticatedUsers backend grant.
+# Same backend image, separate admitted staff service/runtime identity and realm configuration.
+# Frontends obtain Google ID tokens from metadata; pin audience to the actual generated backend URL.

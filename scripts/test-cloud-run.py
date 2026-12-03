@@ -2084,6 +2084,9 @@ class CurrentSourceProductionRuntime(unittest.TestCase):
         state=copy.deepcopy(json.loads((m.ROOT/'knowledge/execution/status.json').read_text())['productionDeploymentSuccessor'])
         state['qualification']['offline']='PASS'
         state['runtime']['sessionsConsumed']=0  # Explicit unused-session model; actual registry is not modified.
+        # Mock-only unused historical authority: bind the current fixture bytes so unrelated old one-use checks remain testable.
+        import hashlib
+        state['sqlAdmission']['fixtureSha256']=hashlib.sha256((m.ROOT/'backend/src/test/java/com/cinenest/CloudRunRuntimeIT.java').read_bytes()).hexdigest()
         state.pop('localCompletionAuthorization',None)
         state['qualification'].pop('firstLocalAttempt',None)
         return state
@@ -2135,7 +2138,11 @@ class CurrentSourceProductionRuntime(unittest.TestCase):
     def test_source_export_preserves_v48_and_frozen_sql_without_execution(self):
         import importlib.util
         spec=importlib.util.spec_from_file_location('current_connectivity',m.ROOT/'scripts/verify-cloud-connectivity.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-        result=module.current_v48_artifact_inputs()
+        # The real current V49 tree must remain refused by this frozen V48 exporter.
+        with self.assertRaisesRegex(ValueError,'Exact V48'):module.current_v48_artifact_inputs()
+        glob=Path.glob;folder=m.ROOT/'backend/src/main/resources/db/migration'
+        with patch.object(Path,'glob',lambda path,*a,**kw:iter(p for p in glob(path,*a,**kw) if p.name!='V49__durable_serverless_wakeups.sql') if path==folder else glob(path,*a,**kw)):
+            result=module.current_v48_artifact_inputs()
         self.assertEqual(result['migrationCount'],47);self.assertEqual(result['schemaVersion'],'48');self.assertEqual(result['production'],'NONE');self.assertEqual(len(result['frozenHistoricalSqlSha256']),7)
         self.assertEqual(result['status'],'SOURCE_INPUTS_ONLY_NO_EXECUTION_AUTHORITY')
         with self.assertRaises(ValueError):module.current_v48_artifact_inputs(Path('relative'))
@@ -2210,5 +2217,87 @@ class BoundedTransportAndCompletion(unittest.TestCase):
         helper=CurrentSourceProductionRuntime();self.assertEqual(helper.check(self.completion())['runtime']['sessionsConsumed'],1)
         with self.assertRaises(RuntimeError):helper.check(self.completion(),marker=True)
 
+
+
+class NativeFrontendBoundaries(unittest.TestCase):
+    def guard(self, overrides=None):
+        import os,shutil,subprocess
+        node=shutil.which('node')
+        self.assertIsNotNone(node,'Node required for actual image startup-guard checks')
+        env={k:v for k,v in os.environ.items() if not k.startswith(('CINENEST_','K_'))}
+        env.update(PORT='8080',HOSTNAME='0.0.0.0',K_SERVICE='cinenest-customer-frontend-qualification',K_REVISION='revision1',
+                   CINENEST_FRONTEND_REALM='customer',CINENEST_ORIGIN_AUTH_MODE='CLOUD_RUN',
+                   CINENEST_AUTH_ORIGIN='https://cinenest-customer-serverless-qualification-980464067041.us-east1.run.app',
+                   CINENEST_ORIGIN_AUDIENCE='https://cinenest-customer-serverless-qualification-980464067041.us-east1.run.app',
+                   CINENEST_ORIGIN_INVOKER='cn-run-customer-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com')
+        for k,v in (overrides or {}).items():
+            if v is None:env.pop(k,None)
+            else:env[k]=v
+        return subprocess.run([node,'--input-type=module','-e',m.frontend_startup_guard()],env=env,capture_output=True,text=True,timeout=5)
+
+    def test_actual_customer_image_guard_allows_only_explicit_native_configuration(self):
+        self.assertEqual(self.guard().returncode,0)
+    def test_actual_staff_image_guard_uses_distinct_identity_and_target(self):
+        realm='staff';origin='https://cinenest-staff-serverless-qualification-980464067041.us-east1.run.app'
+        result=self.guard({'K_SERVICE':'cinenest-staff-frontend-qualification','CINENEST_FRONTEND_REALM':realm,
+                          'CINENEST_AUTH_ORIGIN':origin,'CINENEST_ORIGIN_AUDIENCE':origin,
+                          'CINENEST_ORIGIN_INVOKER':'cn-run-staff-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com'})
+        self.assertEqual(result.returncode,0)
+    def test_actual_image_guard_denies_drift_and_secret_safe_errors(self):
+        cases=[{'CINENEST_ORIGIN_AUTH_MODE':None},{'CINENEST_AUTH_ORIGIN':'https://attacker.run.app'},
+               {'CINENEST_AUTH_ORIGIN':'http://127.0.0.1:8081'},{'CINENEST_ORIGIN_AUDIENCE':'https://wrong.run.app'},
+               {'CINENEST_FRONTEND_REALM':'staff'},{'K_SERVICE':'other'},{'K_REVISION':''},
+               {'CINENEST_ORIGIN_INVOKER':'unapproved@test.invalid'},{'PORT':'80'},
+               {'CINENEST_AUTH_ORIGIN':'https://secret@cinenest-customer-serverless-qualification-x.run.app'},
+               {'CINENEST_AUTH_ORIGIN':'https://cinenest-customer-serverless-qualification-x.run.app?secret=private'}]
+        for row in cases:
+            with self.subTest(row=row):
+                result=self.guard(row);self.assertNotEqual(result.returncode,0)
+                self.assertEqual(result.stderr.strip(),'Cloud Run frontend configuration unavailable or denied')
+                self.assertEqual(result.stdout,'')
+    def test_retained_local_image_guard_still_allows_loopback_only(self):
+        env={'K_SERVICE':None,'K_REVISION':None,'CINENEST_ORIGIN_AUTH_MODE':None,'CINENEST_AUTH_ORIGIN':'http://127.0.0.1:8081'}
+        self.assertEqual(self.guard(env).returncode,0)
+        env['CINENEST_AUTH_ORIGIN']='http://untrusted:8081'
+        self.assertNotEqual(self.guard(env).returncode,0)
+    def test_templates_preserve_native_event_driven_security_bounds(self):
+        front=(m.ROOT/'deployment/cloud-run/frontend.template.yaml').read_text()
+        back=(m.ROOT/'deployment/serverless/backend.template.yaml').read_text()
+        self.assertEqual(front.count("minScale: '0'"),2)
+        self.assertEqual(front.count("maxScale: '2'"),2)
+        self.assertEqual(front.count("invoker-iam-disabled: 'false'"),2)
+        self.assertIn('value: EVENT_DRIVEN',back)
+        self.assertIn("minScale: '0'",back)
+        self.assertNotIn('SIGNING_JWK',front)
+        self.assertNotIn('neon_superuser',front+back)
+    def test_native_staff_oidc_future_activation_requires_existing_configuration_contract(self):
+        origin='https://cinenest-staff-serverless-qualification-980464067041.us-east1.run.app'
+        env={'K_SERVICE':'cinenest-staff-frontend-qualification','CINENEST_FRONTEND_REALM':'staff',
+             'CINENEST_AUTH_ORIGIN':origin,'CINENEST_ORIGIN_AUDIENCE':origin,
+             'CINENEST_ORIGIN_INVOKER':'cn-run-staff-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com',
+             'CINENEST_STAFF_OIDC_ENABLED':'true','CINENEST_STAFF_OIDC_MODE':'CONFIGURED',
+             'CINENEST_STAFF_OIDC_APPROVAL_REF':'test-only-not-live-approval',
+             'CINENEST_STAFF_AUTHORIZATION_URI':'https://accounts.google.com/o/oauth2/v2/auth'}
+        self.assertEqual(self.guard(env).returncode,0)
+        for patch in [{'CINENEST_STAFF_OIDC_APPROVAL_REF':None},{'CINENEST_STAFF_OIDC_MODE':'CONTRACT_TEST'},
+                      {'CINENEST_STAFF_AUTHORIZATION_URI':'http://untrusted.test/auth'},
+                      {'CINENEST_STAFF_AUTHORIZATION_URI':'https://secret@untrusted.test/auth'},
+                      {'CINENEST_OTHER_ENABLED':'true'}]:
+            with self.subTest(patch=patch):self.assertNotEqual(self.guard({**env,**patch}).returncode,0)
+        self.assertNotEqual(self.guard({'CINENEST_STAFF_OIDC_ENABLED':'true',
+                                      'CINENEST_STAFF_OIDC_MODE':'CONFIGURED',
+                                      'CINENEST_STAFF_OIDC_APPROVAL_REF':'test-only-not-live-approval',
+                                      'CINENEST_STAFF_AUTHORIZATION_URI':'https://accounts.google.com/o/oauth2/v2/auth'}).returncode,0)
+
+    def test_native_cost_model_includes_email_backup_and_retained_infrastructure(self):
+        import runpy
+        cost=runpy.run_path(str(m.ROOT/'scripts/serverless-cost-model.py'))
+        small=cost['estimate_native'](0);busy=cost['estimate_native'](300)
+        self.assertGreater(busy['grossBeforeTaxUSD'],small['grossBeforeTaxUSD'])
+        self.assertEqual(small['linesUSD']['cloudflare'],0)
+        self.assertEqual(small['linesUSD']['email_input'],5)
+        self.assertEqual(small['linesUSD']['retained_cloud_sql_psc_dns'],58.51)
+        self.assertEqual(cost['estimate_native'](300,False)['grossBeforeTaxUSD'],10.20)
+        self.assertEqual(small['status'],'UNMEASURED_PLANNING_ONLY')
 
 if __name__=='__main__':unittest.main()

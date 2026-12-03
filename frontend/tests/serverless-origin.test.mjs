@@ -549,3 +549,147 @@ test("padded weak RSA material is rejected before a credential exchange", async 
 	await assert.rejects(originFetch(target(), init()));
 	assert.equal(calls.length, 0);
 });
+
+// Native Cloud Run uses the assigned frontend identity; no WIF or application bypass.
+function native(realm = "customer", options = {}) {
+	for (const name of Object.keys(process.env)) if (name.startsWith("CINENEST_") || name.startsWith("K_")) delete process.env[name];
+	Object.assign(process.env, {
+		CINENEST_FRONTEND_REALM: realm, CINENEST_ORIGIN_AUTH_MODE: "CLOUD_RUN",
+		K_SERVICE: `cinenest-${realm}-frontend-qualification`, K_REVISION: crypto.randomUUID(),
+		CINENEST_AUTH_ORIGIN: `https://cinenest-${realm}-serverless-qualification-980464067041.us-east1.run.app`,
+		CINENEST_ORIGIN_AUDIENCE: `https://cinenest-${realm}-serverless-qualification-980464067041.us-east1.run.app`,
+		CINENEST_ORIGIN_INVOKER: `cn-run-${realm}-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com`,
+	});
+	calls = [];
+	globalThis.fetch = async (input, settings = {}) => {
+		calls.push({ url: String(input), options: settings });
+		if (String(input).startsWith("http://metadata.google.internal/")) {
+			if (options.error) throw Error("SECRET-METADATA-ERROR");
+			const now = Math.floor(Date.now() / 1000);
+			const value = `${enc({ alg: "RS256", kid: "google" })}.${enc({
+				iss: "https://accounts.google.com", sub: "123456789", aud: process.env.CINENEST_ORIGIN_AUDIENCE,
+				email: process.env.CINENEST_ORIGIN_INVOKER, email_verified: true,
+				iat: now - 300, exp: now + 3000, ...options.claims,
+			})}.signature`;
+			return new Response(options.body ?? value, { status: options.status ?? 200,
+				headers: options.noFlavor ? {} : { "Metadata-Flavor": "Google" } });
+		}
+		return new Response("ok", { status: options.originStatus ?? 200 });
+	};
+}
+afterEach(() => {
+	for (const name of ["K_SERVICE", "K_REVISION"]) {
+		if (savedEnv[name] === undefined) delete process.env[name]; else process.env[name] = savedEnv[name];
+	}
+	delete globalThis.window;
+});
+for (const realm of ["customer", "staff"]) test(`native ${realm}: exact metadata identity and independent user authorization`, async () => {
+	native(realm);
+	assert.equal((await originFetch(target(), init())).status, 200);
+	assert.equal(calls.length, 2);
+	const meta = new URL(calls[0].url);
+	assert.equal(meta.origin, "http://metadata.google.internal");
+	assert.equal(meta.pathname, "/computeMetadata/v1/instance/service-accounts/default/identity");
+	assert.equal(meta.searchParams.get("audience"), process.env.CINENEST_AUTH_ORIGIN);
+	assert.equal(meta.searchParams.get("format"), "full");
+	assert.deepEqual(calls[0].options.headers, { "Metadata-Flavor": "Google" });
+	assert.equal(calls[0].options.redirect, "error");
+	assert.equal(calls[0].options.cache, "no-store");
+	assert.equal(calls[1].options.headers.get("Authorization"), "Bearer user");
+	assert.equal(calls[1].options.headers.get("Cookie"), "CINENEST_SESSION=test");
+	assert.equal(calls[1].options.headers.get("X-CSRF-TOKEN"), "csrf");
+	assert.match(calls[1].options.headers.get("X-Serverless-Authorization"), /^Bearer ey/);
+	assert.equal(calls.some(c => /sts.googleapis|iamcredentials.googleapis/.test(c.url)), false);
+});
+for (const [label, patch] of [
+	["audience", { CINENEST_ORIGIN_AUDIENCE: "https://attacker.run.app" }],
+	["http", { CINENEST_AUTH_ORIGIN: "http://cinenest-customer-serverless-qualification-x.run.app" }],
+	["userinfo", { CINENEST_AUTH_ORIGIN: "https://user@cinenest-customer-serverless-qualification-x.run.app" }],
+	["path", { CINENEST_AUTH_ORIGIN: "https://cinenest-customer-serverless-qualification-x.run.app/path" }],
+	["realm", { CINENEST_FRONTEND_REALM: "staff" }],
+	["identity", { CINENEST_ORIGIN_INVOKER: sa("customer") }],
+	["service", { K_SERVICE: "cinenest-staff-frontend-qualification" }],
+	["revision", { K_REVISION: "" }],
+	["metadata override", { CINENEST_AUTH_ORIGIN: "http://169.254.169.254" }],
+	["noncanonical URL", { CINENEST_AUTH_ORIGIN: " https://cinenest-customer-serverless-qualification-980464067041.us-east1.run.app" }],
+	["Worker context", { CINENEST_RUNTIME_TARGET: "serverless" }],
+	["staff adapter drift", { CINENEST_BANK_STAFF_ORIGIN: "https://attacker.run.app" }],
+]) test(`native denies ${label} before metadata`, async () => {
+	native(); Object.assign(process.env, patch);
+	await assert.rejects(originFetch(target(), init()), { message: "origin_auth_unavailable" });
+	assert.equal(calls.length, 0);
+});
+for (const [label, claims] of [
+	["expired", { exp: 1 }], ["wrong audience", { aud: "https://attacker.run.app" }],
+	["cross-realm identity", { email: "cn-run-staff-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com" }],
+	["unverified", { email_verified: false }], ["issuer", { iss: "https://attacker.test" }],
+	["future", { iat: 9999999999 }], ["subject", { sub: "not-google-id" }],
+]) test(`native token sanity rejects ${label}; no origin request`, async () => {
+	native("customer", { claims });
+	await assert.rejects(originFetch(target(), init()), { message: "origin_auth_unavailable" });
+	assert.equal(calls.length, 1);
+});
+for (const [label, options] of [
+	["redirect", { status: 302 }], ["error", { error: true }], ["denied", { status: 403 }], ["flavor", { noFlavor: true }],
+	["oversize", { body: "x".repeat(16385) }], ["malformed", { body: "not-a-jwt" }],
+]) test(`native metadata ${label} fails closed with sanitized message`, async () => {
+	native("customer", options);
+	await assert.rejects(originFetch(target(), init()), { message: "origin_auth_unavailable" });
+	assert.equal(calls.length, 1);
+});
+test("native origin mismatch cannot send a token to a different host", async () => {
+	native(); await assert.rejects(originFetch(new URL("https://attacker.run.app/private"), init()));
+	assert.equal(calls.length, 0);
+});
+test("native coalesces metadata and never replays denied application writes", async () => {
+	native("customer", { originStatus: 403 });
+	const transport = globalThis.fetch;
+	globalThis.fetch = async (url, options) => {
+		if (String(url).startsWith("http://metadata.google.internal/")) await new Promise(resolve => setTimeout(resolve, 20));
+		return transport(url, options);
+	};
+	await Promise.all([originFetch(target(), { ...init(), method: "POST" }), originFetch(target(), init())]);
+	assert.equal(calls.filter(c => c.url.startsWith("http://metadata.google.internal/")).length, 1);
+	assert.equal(calls.filter(c => c.url.startsWith("https://")).length, 2);
+	await originFetch(target(), init()); assert.equal(calls.length, 5);
+});
+test("native disabled mode on Cloud Run cannot fall back to unauthenticated origin", async () => {
+	native(); delete process.env.CINENEST_ORIGIN_AUTH_MODE;
+	await assert.rejects(originFetch(target(), init())); assert.equal(calls.length, 0);
+});
+test("native retains cancellation before credential acquisition", async () => {
+	native(); const controller = new AbortController(); controller.abort();
+	await assert.rejects(originFetch(target(), { ...init(), signal: controller.signal })); assert.equal(calls.length, 0);
+});
+test("native does not publish obsolete federation discovery or JWKS", async () => {
+	native(); assert.equal((await originMetadata(new Request("https://customer.test/_workload/customer/jwks"), "customer", "jwks")).status, 404);
+	assert.equal(calls.length, 0);
+});
+test("native transport refuses browser execution before metadata access", async () => {
+	native(); globalThis.window = {};
+	await assert.rejects(originFetch(target(), init())); assert.equal(calls.length, 0);
+});
+
+test("native credential cache is bounded to sixty seconds", async () => {
+	native(); const now = Date.now;
+	try {
+		await originFetch(target(), init());
+		await originFetch(target(), init());
+		assert.equal(calls.filter(c => c.url.startsWith("http://metadata.google.internal/")).length, 1);
+		Date.now = () => now() + 60001;
+		await originFetch(target(), init());
+		assert.equal(calls.filter(c => c.url.startsWith("http://metadata.google.internal/")).length, 2);
+	} finally { Date.now = now; }
+});
+
+test("native request URL cannot be changed while metadata acquisition is pending", async () => {
+	native(); const destination = target(), pinned = destination.href;
+	const transport = globalThis.fetch;
+	globalThis.fetch = async (url, options) => {
+		const response = await transport(url, options);
+		if (String(url).startsWith("http://metadata.google.internal/")) destination.href = "https://attacker.run.app/changed";
+		return response;
+	};
+	await originFetch(destination, init());
+	assert.equal(calls.at(-1).url, pinned);
+});

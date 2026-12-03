@@ -21747,5 +21747,120 @@ def ORIGIN_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=ORIGIN_errors
 inert_ci_main=ORIGIN_main
+# Exact Owner-approved Cloud Run-native source successor. Predecessor checks remain frozen.
+NATIVE_BASE = '060819a48406c4c7ba5703bbd68ff2627cde36ca'
+NATIVE_REQUEST = 'e5a79811bed9843111b47748da24b4b06c0bc90bb5d8f93a82aee049e54f357f'
+NATIVE_REVIEW = 'af93bacd45f92febbc9fc1239eae0dbc169d1890aa047f8138155e6c22056078'
+NATIVE_STATE_SHA = '9f38028f7b62fd30bce15a3c3c55ce3a6b942c858a779793770bc9a639c64741'
+NATIVE_GUARD_SHA = 'd42ab17eb4216dc8fa55c42b62d43fb0f43809866e624bb3f365572148644071'
+
+def NATIVE_errors(publication=False):
+    try:
+        current=json.loads((K/'execution/status.json').read_text());state=current.pop('cloudRunNativeSource')
+        sibling=json.loads((K/'execution/change-sets.json').read_text())
+        if state!=sibling.pop('cloudRunNativeSource'):return ['Native source registry mismatch']
+        canonical=lambda x:hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        if canonical(state)!=NATIVE_STATE_SHA:return ['Native source state drift']
+        a=state['authority'];req=json.loads(a['requestRaw']);review=json.loads(a['reviewRaw']);paths=set(req['scope'])
+        if state['status']!='READY' or state['baseline']!=NATIVE_BASE or a['status']!='APPROVED' or not a['ownerSource']:return ['Native READY authority missing']
+        if hashlib.sha256(a['requestRaw'].encode()).hexdigest()!=NATIVE_REQUEST or a['requestSha256']!=NATIVE_REQUEST or hashlib.sha256(a['reviewRaw'].encode()).hexdigest()!=NATIVE_REVIEW or a['reviewSha256']!=NATIVE_REVIEW:return ['Native exact Owner approval missing']
+        if len(paths)!=16 or state['orderedPaths']!=list(req['scope']) or state['baselineSha256']!=req['scope'] or review['exactSourcePaths']!=state['orderedPaths']:return ['Native source path expansion']
+        if state['runtimeSessions']!=0 or state['cloudMutations'] or state['additionalSpending']!=0 or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7}:return ['Native authority expansion']
+        if state['qualification']['neon']!='BLOCKED_SUPPORT_01091324' or state['qualification']['provider']!='NOT_RUN':return ['Native provider acceptance invented']
+        for n,h in req['scope'].items():
+            if h=='ABSENT_NEW_FILE':
+                if v41_git('ls-tree',NATIVE_BASE,'--',n,text=True).strip():return ['Native new path existed at baseline']
+            elif hashlib.sha256(v41_git('show',NATIVE_BASE+':'+n)).hexdigest()!=h:return ['Native baseline drift']
+        for name,obj in [('status.json',current),('change-sets.json',sibling)]:
+            old=json.loads(v41_git('show',NATIVE_BASE+':knowledge/execution/'+name,text=True))
+            previous=old['serverlessImplementation']['ciSqlQualification'];active=obj['serverlessImplementation']['ciSqlQualification']
+            if previous!=state['normalCiPredecessor'] or active.get('nativeSourceParentRequestSha256')!=previous['requestSha256']:return ['Native CI history drift']
+            before=json.loads(previous['requestRaw']);after=json.loads(active['requestRaw']);expected=dict(before['sourceSha256'])
+            for n in set(expected)&paths:expected[n]=hashlib.sha256((R/n).read_bytes()).hexdigest()
+            if after.pop('sourceSha256')!=expected or before.pop('sourceSha256') is None or after!=before:return ['Native SQL/CI scope changed']
+            if active['requestSha256']!=state['normalCiDerivedSha256'] or hashlib.sha256(active['requestRaw'].encode()).hexdigest()!=active['requestSha256'] or active['status']!='APPROVED' or not active['ownerSource']:return ['Native derived CI pins invalid']
+            import copy
+            projection=copy.deepcopy(obj);projection['serverlessImplementation']['ciSqlQualification']=previous
+            if projection!=old:return ['Native frozen registry changed']
+        for row in v41_git('ls-tree','-rz',NATIVE_BASE,text=True).split('\0'):
+            if not row:continue
+            meta,n=row.split('\t',1);mode,kind,blob=meta.split()
+            if kind!='blob' or n in paths:continue
+            p=R/n
+            if p.is_symlink() or not p.is_file():return ['Native protected source missing']
+            raw=p.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!=blob:
+                if n!='.gitignore' or hashlib.sha256(raw).hexdigest()!=state['workspacePreserved']['tracked'].get(n):return ['Native protected source changed: '+n]
+        changed=set(v41_git('diff','--name-only','-z',NATIVE_BASE,text=True).split('\0'))-{''}
+        staged=set(v41_git('diff','--cached','--name-only','-z',text=True).split('\0'))-{''}
+        if changed-paths-set(state['workspacePreserved']['tracked']) or staged-paths:return ['Native unauthorized tracked/staged source']
+        for n in set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split('\0'))-paths-{''}:
+            if n.startswith('frontend/.open-next/') and '..' not in Path(n).parts and '\\' not in n and not (R/'frontend/.open-next').is_symlink():continue
+            if n.startswith('scripts/__pycache__/') and n.endswith('.pyc'):continue
+            p=R/n
+            if p.is_symlink() or n not in state['workspacePreserved']['untracked'] or hashlib.sha256(p.read_bytes()).hexdigest()!=state['workspacePreserved']['untracked'][n]:return ['Native unauthorized new source']
+        expected={n for n in paths if not n.startswith('knowledge/')}
+        if set(state['sourceSha256'])!=expected:return ['Native incomplete source pins']
+        for n,h in state['sourceSha256'].items():
+            p=R/n
+            if p.is_symlink() or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=h:return ['Native source fingerprint drift']
+        if {str(p.relative_to(R)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}!=state['preservation'] or len(state['preservation'])!=48:return ['Native migration inventory drift']
+        code=(K/'execution/validate_execution.py').read_text();prefix,suffix=code.split('# Exact Owner-approved Cloud Run-native source successor.',1)
+        old=v41_git('show',NATIVE_BASE+':knowledge/execution/validate_execution.py',text=True).rsplit("\nif __name__ == '__main__':",1)[0]+'\n'
+        if prefix!=old:return ['Native predecessor validator rewritten']
+        for field in ['NATIVE_STATE_SHA','NATIVE_GUARD_SHA']:suffix=re.sub(r"(?m)^"+field+r" = '[a-f0-9]{64}'$",field+" = '"+'0'*64+"'",suffix)
+        if hashlib.sha256(suffix.encode()).hexdigest()!=NATIVE_GUARD_SHA:return ['Native guard drift']
+        for n in ['knowledge/ARCHITECTURE.md','knowledge/PROGRESS.md']:
+            if not (R/n).read_bytes().startswith(v41_git('show',NATIVE_BASE+':'+n)):return ['Native historical prose rewritten']
+        if publication and (state['phase']!='LOCAL_QUALIFIED' or state['qualification']['offline']!='PASS'):return ['Native offline qualification incomplete']
+    except (KeyError,TypeError,ValueError,OSError,subprocess.SubprocessError):return ['Native admission unavailable']
+    return []
+
+def NATIVE_negative_controls():
+    from unittest.mock import patch
+    load=json.loads
+    for field,value in [('status','BLOCKED'),('authority',{}),('orderedPaths',[]),('runtimeSessions',1),('cloudMutations',True),('additionalSpending',1),('productionAuthorization','GO'),('part1',{'completed':7,'total':7}),('preservation',{})]:
+        def forged(raw,*a,**kw):
+            obj=load(raw,*a,**kw)
+            if isinstance(obj,dict) and 'cloudRunNativeSource' in obj:obj['cloudRunNativeSource'][field]=value
+            return obj
+        with patch.object(json,'loads',side_effect=forged):
+            if not NATIVE_errors():raise ValueError('Native negative control accepted '+field)
+    read=Path.read_bytes
+    for n in ['frontend/lib/serverless-origin.ts','backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java','backend/src/main/resources/db/migration/V49__durable_serverless_wakeups.sql']:
+        target=R/n
+        with patch.object(Path,'read_bytes',lambda p,*a,**kw:read(p,*a,**kw)+b'UNAPPROVED' if p==target else read(p,*a,**kw)):
+            if not NATIVE_errors():raise ValueError('Native source drift accepted')
+    output=subprocess.check_output
+    for mode in ['diff','ls-files']:
+        def unknown(argv,*a,**kw):
+            result=output(argv,*a,**kw)
+            if mode in argv and (mode=='ls-files' and '--others' in argv or mode=='diff' and '--name-only' in argv):
+                extra='\0backend/unadmitted-native.java\0';return result+extra if isinstance(result,str) else result+extra.encode()
+            return result
+        with patch.object(subprocess,'check_output',side_effect=unknown):
+            if not NATIVE_errors():raise ValueError('Native unapproved path accepted')
+    print('PASS native exact authority/runtime/path/pin/migration negative controls')
+
+def NATIVE_main():
+    import sys,tempfile,os
+    admission=sys.argv[1:]==['--serverless-admission-only']
+    errors=NATIVE_errors(publication=not admission)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    NATIVE_negative_controls()
+    if admission:print('PASS native16path source admission; full replay NOT_RUN');return 0
+    if sys.argv[1:]:print('FAIL unknown native arguments');return 1
+    TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-native-replay-') as tmp:
+        target=Path(tmp)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',NATIVE_BASE],check=True,env=env)
+        if (R/'frontend/package-lock.json').read_bytes()!=(target/'frontend/package-lock.json').read_bytes():raise ValueError('Native dependency lock changed')
+        deps=R/'frontend/node_modules'
+        if deps.is_dir():
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as f:f.write('\n/frontend/node_modules\n')
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=NATIVE_errors
+inert_ci_main=NATIVE_main
 if __name__ == '__main__':
-    raise SystemExit(ORIGIN_main())
+    raise SystemExit(NATIVE_main())

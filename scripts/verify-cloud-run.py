@@ -31,6 +31,12 @@ BUILDER = 'moby/buildkit@sha256:7583a0667093d941826bcd1d2878d6a360dfd08a82c93e6d
 TRACE = []
 EXPECTED = ['bounded-temporary-builder','backend-image-build-nonroot','frontend-image-build-nonroot','image-runtime-hygiene','empty-schema-denied','postgres-tls-44-migrations-readonly-runtime-role','missing-secret','synthetic-denied','tls-denied','backend-health-and-protected-route-denials','frontend-config-denied','frontend-assets-upstream-origin-and-csrf-denials','db-failure-recovery-no-schema-or-account-mutation','graceful-shutdown']
 
+def frontend_startup_guard():
+    """Actual image entry guard, evaluated offline without starting a container/server."""
+    dockerfile=(ROOT/'frontend/Dockerfile').read_text()
+    return dockerfile.split("<<'JS' /app/start.mjs\n",1)[1].split("await import('./server.js');",1)[0]
+
+
 def complete(results):
     return len(results)==len(EXPECTED) and {r['id'] for r in results}==set(EXPECTED) and all(r['status']=='PASS' for r in results)
 
