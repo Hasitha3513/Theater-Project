@@ -128,8 +128,13 @@ jobs:
             node --version
             test "$(npm --version)" = "11.19.1"
           fi
+      - name: Bounded checksum-pinned Maven distribution preparation
+        if: env.V42_FOCUSED != 'true' && steps.classify.outputs.category != 'INERT_ONLY'
+        run: python3 -B scripts/verify-hosted-containers.py --prepare-toolchain
       - name: Backend build, isolated PostgreSQL, architecture, HTTP denial and packaged startup
         if: env.V42_FOCUSED != 'true' && steps.classify.outputs.category != 'INERT_ONLY'
+        env:
+          MAVEN_SKIP_RC: 'true'
         run: python3 scripts/verify-foundation.py
       - name: Frontend clean install and verification
         if: env.V42_FOCUSED != 'true' && steps.classify.outputs.category != 'INERT_ONLY'
@@ -343,7 +348,7 @@ jobs:
             --wait --pipe --collect --working-directory="$GITHUB_WORKSPACE" \
             --property=CPUQuota=50% --property=MemoryMax=1G --property=MemorySwapMax=0 \
             --property=TasksMax=128 --property="RuntimeMaxSec=${remaining}" --property=TimeoutStopSec=30 \
-            --setenv="PATH=$PATH" --setenv=JAVA_HOME --setenv=DOCKER_HOST --setenv=GH_TOKEN \
+            --setenv="PATH=$PATH" --setenv="JAVA_HOME=$JAVA_HOME" --setenv=DOCKER_HOST --setenv=GH_TOKEN \
             --setenv=GITHUB_ACTIONS --setenv=GITHUB_REPOSITORY --setenv=GITHUB_EVENT_NAME \
             --setenv=GITHUB_RUN_ID --setenv=GITHUB_RUN_ATTEMPT --setenv=GITHUB_STEP_SUMMARY \
             --setenv=RUNNER_TEMP --setenv=RUNNER_ENVIRONMENT --setenv=RUNNER_OS --setenv=RUNNER_ARCH \

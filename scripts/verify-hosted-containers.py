@@ -26,7 +26,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-REQUEST = '3427e4a059405c45b0a62ef9e8c82ba8cc285a499c874eba05edc9266b69ac5f'
+REQUEST = 'c562b81c3aa9d9776e434443e73b96c518d798b2770c2cdadc1dc9186c8dd491'
 BASE = '7988d4483bb0ca914714fa8b0cc0eebad7ac7ba5'
 LABEL = 'com.cinenest.hosted-v49'
 GIB = 1024**3
@@ -46,9 +46,9 @@ def sanitized_preparation_tail(output):
 class ChildFailure(RuntimeError):
     def __init__(self, operation, status, output, allow_preparation_tail=False):
         super().__init__('CHILD_FAILURE')
-        self.details = {'operation': operation if operation in {'docker','sudo','openssl','mvnw','findmnt','mkfs.ext4','truncate','git'} else 'OTHER', 'exitCode': status}
+        self.details = {'operation': operation if operation in {'docker','sudo','openssl','java','mvnw','findmnt','mkfs.ext4','truncate','git'} else 'OTHER', 'exitCode': status}
         self.details['category'] = 'OFFLINE_ARTIFACT_MISSING' if any(x in output for x in ('Cannot access central', 'has not been downloaded', 'offline mode')) else 'TEST_FAILURE' if 'There are test failures' in output else 'UNKNOWN'
-        categories = {'MAVEN_PARENT_RESOLUTION':('Non-resolvable parent POM',),'MAVEN_DEPENDENCY_RESOLUTION':('Could not resolve dependencies','Could not transfer artifact','Could not resolve artifact'),'MAVEN_PLUGIN_RESOLUTION':('PluginResolutionException','PluginResolution'),'MAVEN_COMPILATION':('COMPILATION ERROR','Compilation failure'),'MAVEN_PROJECT_PATH':('Non-readable POM','POM file','requires a project'),'JAVA_HEAP':('OutOfMemoryError','Java heap space'),'JAVA_HOME':('JAVA_HOME environment variable','JAVA_HOME is set'),'HOME_UNSET':('HOME: parameter not set','HOME: unbound variable'),'FILESYSTEM_PERMISSION':('Permission denied','Read-only file system'),'FILESYSTEM_MISSING':('No such file or directory',),'TLS_CERTIFICATE':('PKIX path building failed','certificate verify failed'),'TOOLCHAIN_ENFORCER':('RequireJavaVersion','RequireMavenVersion')}
+        categories = {'MAVEN_PARENT_RESOLUTION':('Non-resolvable parent POM',),'MAVEN_DEPENDENCY_RESOLUTION':('Could not resolve dependencies','Could not transfer artifact','Could not resolve artifact'),'MAVEN_PLUGIN_RESOLUTION':('PluginResolutionException','PluginResolution'),'MAVEN_COMPILATION':('COMPILATION ERROR','Compilation failure'),'MAVEN_PROJECT_PATH':('Non-readable POM','POM file','requires a project'),'JAVA_HEAP':('OutOfMemoryError','Java heap space'),'JAVA_HOME':('JAVA_HOME environment variable','JAVA_HOME is set'),'HOME_UNSET':('HOME: parameter not set','HOME: unbound variable'),'FILESYSTEM_PERMISSION':('Permission denied','Read-only file system'),'FILESYSTEM_MISSING':('No such file or directory',),'TLS_CERTIFICATE':('PKIX path building failed','certificate verify failed'),'TOOLCHAIN_ENFORCER':('RequireJavaVersion','RequireMavenVersion'),'MAVEN_WRAPPER_DOWNLOAD':('wget: Failed to fetch','curl: Failed to fetch'),'DISTRIBUTION_CHECKSUM':('Failed to validate Maven distribution SHA-256',)}
         self.details['failureCodes'] = sorted(k for k,v in categories.items() if any(x in output for x in v))
         self.details['errorLineCount'] = sum('[ERROR]' in line for line in output.splitlines())
         candidates = set(re.findall(r'Failed to execute goal ([A-Za-z0-9_.:-]{1,180})',output))
@@ -62,6 +62,73 @@ class ChildFailure(RuntimeError):
         if allow_preparation_tail and operation == 'mvnw':
             self.details['preparationTail'] = sanitized_preparation_tail(output)
         self.details['sqlStates'] = sorted(set(re.findall(r'(?:SQLState|SQLSTATE)[^A-Z0-9]{0,8}([A-Z0-9]{5})', output)))
+
+
+def pinned_java_environment(environment):
+    """Explicit Java selection for this process tree; never consult system java."""
+    home = Path(environment.get('JAVA_HOME', ''))
+    if not home.is_absolute() or not (home/'bin/java').is_file() or not (home/'bin/javac').is_file():
+        raise ValueError('PINNED_JAVA_HOME_REQUIRED')
+    release = (home/'release').read_text()
+    if not re.search(r'(?m)^JAVA_RUNTIME_VERSION="25\.0\.4\.1\+1-LTS"$', release) or not re.search(r'(?m)^IMPLEMENTOR="Eclipse Adoptium"$', release):
+        raise ValueError('PINNED_JAVA_RELEASE_MISMATCH')
+    return dict(environment, JAVA_HOME=str(home), PATH=str(home/'bin')+os.pathsep+environment.get('PATH',''), MAVEN_SKIP_RC='true')
+
+
+def version_command(argv, environment, timeout):
+    """Only non-secret toolchain commands; own/collect their complete process group."""
+    process = subprocess.Popen(argv, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGTERM)
+        try:
+            process.communicate(timeout=2)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL); process.communicate(timeout=2)
+        error = ChildFailure('mvnw', None, '')
+        error.details.update(category='TIMEOUT', timedOut=True)
+        raise error
+    output = stdout+stderr
+    if process.returncode:
+        raise ChildFailure(Path(argv[0]).name, process.returncode, output)
+    return output
+
+
+def prepare_toolchain(root, environment, deadline, runner=version_command, sleeper=time.sleep):
+    """Retry distribution preparation only; wrapper retains its exact checksum."""
+    env = pinned_java_environment(environment)
+    def remaining():
+        seconds = min(60, deadline-time.time()-5)
+        if seconds <= 0: raise ValueError('TOOLCHAIN_DEADLINE')
+        return seconds
+    java = str(Path(env['JAVA_HOME'])/'bin/java')
+    details = runner([java, '-XshowSettings:properties', '-version'], env, remaining())
+    if not re.search(r'(?m)^\s*java.runtime.version = 25\.0\.4\.1\+1-LTS\s*$', details) or not re.search(r'(?m)^\s*java.vendor = Eclipse Adoptium\s*$', details):
+        raise ValueError('JAVA_CHILD_RUNTIME_MISMATCH')
+    actual = re.search(r'(?m)^\s*java.home = (.+)$', details)
+    if not actual or Path(actual.group(1).strip()).resolve() != Path(env['JAVA_HOME']).resolve():
+        raise ValueError('JAVA_CHILD_HOME_MISMATCH')
+    properties = (root/'backend/.mvn/wrapper/maven-wrapper.properties').read_text()
+    if 'distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.zip' not in properties or 'distributionSha256Sum=5af3b743dd8b876b5c45da33b676251e5f1687712644abb4ee519ca56e1d89ce' not in properties:
+        raise ValueError('MAVEN_DISTRIBUTION_PIN_MISMATCH')
+    for attempt in range(3):
+        try:
+            output = runner([str(root/'backend/mvnw'), '--version'], env, remaining())
+            break
+        except ChildFailure as error:
+            retryable = 'MAVEN_WRAPPER_DOWNLOAD' in error.details['failureCodes'] or error.details['category'] == 'TIMEOUT'
+            if not retryable or attempt == 2: raise
+            print(json.dumps({'toolchainPreparationAttempt':attempt+1,'exitCode':error.details['exitCode'],'failureCodes':error.details['failureCodes'],'category':error.details['category']}), flush=True)
+            sleeper(min(2,max(0,deadline-time.time())))
+    output = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', output)
+    if not re.search(r'(?m)^Apache Maven 3\.9\.16(?:\s|$)',output) or not re.search(r'(?m)^Java version: 25\.0\.4\.1(?:,|\s)', output):
+        raise ValueError('MAVEN_CHILD_RUNTIME_MISMATCH')
+    runtime = re.search(r'(?m)^Java version: .*runtime: (.+)$', output)
+    if not runtime or Path(runtime.group(1).strip()).resolve() != Path(env['JAVA_HOME']).resolve():
+        raise ValueError('MAVEN_CHILD_HOME_MISMATCH')
+    print('PASS pinned Java25.0.4.1+1-LTS and Maven3.9.16 child runtime; distribution checksum retained', flush=True)
+    return env
 
 
 def junit_summary(root):
@@ -305,7 +372,8 @@ class Qualification:
             source.extractall(self.context,filter='data')
         archive.unlink()
         self.maven = self.cache/'m2'; self.maven.mkdir()
-        env = dict(os.environ, MAVEN_OPTS='-Xmx192m')
+        env = prepare_toolchain(self.context, dict(os.environ, MAVEN_OPTS='-Xmx192m', MAVEN_USER_HOME=str(self.maven/'wrapper-home'), TMPDIR=str(self.output)), min(time.time()+190,self.deadline-600))
+        self.toolchain_env = env
         self.command([str(self.context/'backend/mvnw'), '-B', '-f', str(self.context/'backend/pom.xml'), '-Dmaven.repo.local='+str(self.maven), '-DargLine=-Xmx192m', '-Dtest=PublicationTimeTest', 'test'],env=env,timeout=240)
         reports = [row for row in junit_summary(self.context) if row.get('suite') == 'com.cinenest.pricing.internal.PublicationTimeTest']
         if len(reports) != 1 or {key:reports[0].get(key) for key in ('tests','failures','errors','skipped')} != {'tests':3,'failures':0,'errors':0,'skipped':0}:
@@ -448,7 +516,7 @@ class Qualification:
                 pass
         self.record('strict-tls-negative')
         url = 'jdbc:postgresql://127.0.0.1:'+str(relay.ports[5432])+'/cloudrun_qualification?sslmode=verify-full&sslrootcert='+str(self.private/'server.crt')
-        env = dict(os.environ, CINENEST_CLOUD_RUN_DB_TEST='true', CINENEST_PACKAGING_DB_URL=url,
+        env = dict(self.toolchain_env, CINENEST_CLOUD_RUN_DB_TEST='true', CINENEST_PACKAGING_DB_URL=url,
                    CINENEST_PACKAGING_DB_OWNER='fixture_owner', CINENEST_PACKAGING_DB_PASSWORD=password,
                    CINENEST_PACKAGING_RUNTIME_PASSWORD=runtime_password, MAVEN_OPTS='-Xmx128m')
         for test in ['CloudRunRuntimeIT#prepareIsolatedSchema', 'ProductionRuntimeIT#inspectExistingRestrictedRole']:
@@ -626,10 +694,14 @@ def github_run_history(token):
 
 
 def main():
-    parser = argparse.ArgumentParser(); parser.add_argument('--execute', action='store_true'); args = parser.parse_args()
+    parser = argparse.ArgumentParser(); parser.add_argument('--execute', action='store_true'); parser.add_argument('--prepare-toolchain', action='store_true'); args = parser.parse_args()
+    if args.prepare_toolchain:
+        if args.execute: raise ValueError('TOOLCHAIN_MODE_CONFLICT')
+        prepare_toolchain(ROOT,dict(os.environ,MAVEN_USER_HOME=str(ROOT/'.cache/maven')),time.time()+190)
+        return 0
     if not args.execute:
         print('NOT_RUN: exact hosted approval and --execute required'); return 2
-    state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49Completion']
+    state = json.loads((ROOT/'knowledge/execution/status.json').read_text())['hostedV49JavaMavenCompletion']
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     authority(os.environ, state, sha, github_run_history(os.environ['GH_TOKEN']))
     # Offline exact successor gate runs BEFORE unit creation, images or SQL.

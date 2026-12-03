@@ -251,4 +251,95 @@ class HostedBoundaries(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,{'RUNNER_TEMP':tmp,'GITHUB_RUN_ID':Path(tmp).name.replace('tmp','')}):
             q=m.Qualification(0,Path(tmp));self.assertEqual(q.cleanup(),[]);self.assertFalse(q.private.exists())
 
+class JavaMavenRecovery(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name);self.home=self.root/'jdk25';(self.home/'bin').mkdir(parents=True)
+        for name in ('java','javac'):(self.home/'bin'/name).write_text('fixture')
+        (self.home/'release').write_text('JAVA_RUNTIME_VERSION="25.0.4.1+1-LTS"\nIMPLEMENTOR="Eclipse Adoptium"\n')
+        props=self.root/'backend/.mvn/wrapper';props.mkdir(parents=True)
+        (props/'maven-wrapper.properties').write_text('distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.zip\ndistributionSha256Sum=5af3b743dd8b876b5c45da33b676251e5f1687712644abb4ee519ca56e1d89ce\n')
+        self.env={'JAVA_HOME':str(self.home),'PATH':'/system-java17/bin','MAVEN_USER_HOME':str(self.root/'m2')}
+        self.java='    java.runtime.version = 25.0.4.1+1-LTS\n    java.vendor = Eclipse Adoptium\n    java.home = '+str(self.home)+'\n'
+        self.maven='Apache Maven 3.9.16 (fixed)\nJava version: 25.0.4.1, vendor: Eclipse Adoptium, runtime: '+str(self.home)+'\n'
+    def invoke(self,results):
+        runner=unittest.mock.Mock(side_effect=results)
+        result=m.prepare_toolchain(self.root,self.env,m.time.time()+190,runner=runner,sleeper=lambda _:None)
+        return result,runner
+    def test_absolute_java_and_nested_environment(self):
+        result,runner=self.invoke([self.java,self.maven])
+        self.assertEqual(runner.call_args_list[0].args[0][0],str(self.home/'bin/java'))
+        for call in runner.call_args_list:
+            env=call.args[1];self.assertEqual(env['JAVA_HOME'],str(self.home));self.assertTrue(env['PATH'].startswith(str(self.home/'bin')+os.pathsep));self.assertEqual(env['MAVEN_SKIP_RC'],'true');self.assertEqual(env['MAVEN_USER_HOME'],self.env['MAVEN_USER_HOME'])
+        self.assertEqual(result,runner.call_args.args[1])
+    def test_java17_release_rejected_before_spawn(self):
+        (self.home/'release').write_text('JAVA_RUNTIME_VERSION="17.0.21+1"\nIMPLEMENTOR="Eclipse Adoptium"\n')
+        with self.assertRaisesRegex(ValueError,'PINNED_JAVA_RELEASE_MISMATCH'):self.invoke([])
+    def test_missing_or_relative_java_home_no_fallback(self):
+        for home in ('','relative','/nonexistent-jdk'):
+            with self.subTest(home=home),self.assertRaisesRegex(ValueError,'PINNED_JAVA_HOME_REQUIRED'):m.pinned_java_environment({**self.env,'JAVA_HOME':home})
+    def test_java_child17_rejected(self):
+        with self.assertRaisesRegex(ValueError,'JAVA_CHILD_RUNTIME_MISMATCH'):self.invoke([self.java.replace('25.0.4.1+1-LTS','17.0.21')])
+    def test_java_child_home_mismatch_rejected(self):
+        with self.assertRaisesRegex(ValueError,'JAVA_CHILD_HOME_MISMATCH'):self.invoke([self.java.replace(str(self.home),'/system-java17')])
+    def test_maven_child17_rejected(self):
+        with self.assertRaisesRegex(ValueError,'MAVEN_CHILD_RUNTIME_MISMATCH'):self.invoke([self.java,self.maven.replace('25.0.4.1','17.0.21')])
+    def test_maven_child_home_mismatch_rejected(self):
+        with self.assertRaisesRegex(ValueError,'MAVEN_CHILD_HOME_MISMATCH'):self.invoke([self.java,self.maven.replace(str(self.home),'/system-java17')])
+    def test_wrong_maven_version_rejected(self):
+        with self.assertRaisesRegex(ValueError,'MAVEN_CHILD_RUNTIME_MISMATCH'):self.invoke([self.java,self.maven.replace('3.9.16','3.9.9')])
+    def test_exact_download_pin_cannot_change(self):
+        p=self.root/'backend/.mvn/wrapper/maven-wrapper.properties';p.write_text(p.read_text().replace('5af3b','00000'))
+        with self.assertRaisesRegex(ValueError,'MAVEN_DISTRIBUTION_PIN_MISMATCH'):self.invoke([self.java])
+    def test_download_failure_retries_only_version(self):
+        err=m.ChildFailure('mvnw',1,'wget: Failed to fetch https://registry.invalid/private-token')
+        result,runner=self.invoke([self.java,err,self.maven])
+        self.assertEqual(runner.call_count,3)
+        self.assertEqual(runner.call_args.args[0][1:],['--version'])
+        self.assertIn('MAVEN_WRAPPER_DOWNLOAD',err.details['failureCodes']);self.assertNotIn('private-token',json.dumps(err.details))
+    def test_download_three_attempt_maximum(self):
+        err=m.ChildFailure('mvnw',1,'wget: Failed to fetch')
+        runner=unittest.mock.Mock(side_effect=[self.java,err,err,err,self.maven])
+        with self.assertRaises(m.ChildFailure):m.prepare_toolchain(self.root,self.env,m.time.time()+190,runner=runner,sleeper=lambda _:None)
+        self.assertEqual(runner.call_count,4)
+    def test_checksum_failure_not_retried(self):
+        err=m.ChildFailure('mvnw',1,'Error: Failed to validate Maven distribution SHA-256')
+        runner=unittest.mock.Mock(side_effect=[self.java,err,self.maven])
+        with self.assertRaises(m.ChildFailure):m.prepare_toolchain(self.root,self.env,m.time.time()+190,runner=runner)
+        self.assertEqual(runner.call_count,2);self.assertIn('DISTRIBUTION_CHECKSUM',err.details['failureCodes'])
+    def test_test_failure_not_retried(self):
+        err=m.ChildFailure('mvnw',1,'There are test failures')
+        runner=unittest.mock.Mock(side_effect=[self.java,err,self.maven])
+        with self.assertRaises(m.ChildFailure):m.prepare_toolchain(self.root,self.env,m.time.time()+190,runner=runner)
+        self.assertEqual(runner.call_count,2)
+    def test_deadline_before_child(self):
+        runner=unittest.mock.Mock()
+        with self.assertRaisesRegex(ValueError,'TOOLCHAIN_DEADLINE'):m.prepare_toolchain(self.root,self.env,0,runner=runner)
+        runner.assert_not_called()
+    def test_child_timeout_kills_and_collects_group(self):
+        process=unittest.mock.Mock(pid=123);process.communicate.side_effect=[subprocess.TimeoutExpired(['mvnw'],1),('','')]
+        with patch.object(m.subprocess,'Popen',return_value=process) as spawn,patch.object(m.os,'killpg') as kill:
+            with self.assertRaises(m.ChildFailure) as caught:m.version_command(['mvnw','--version'],self.env,1)
+            self.assertEqual(caught.exception.details['category'],'TIMEOUT');kill.assert_called_once_with(123,m.signal.SIGTERM);self.assertTrue(spawn.call_args.kwargs['start_new_session'])
+    def test_workflow_explicit_java_and_normal_ci_preparation(self):
+        workflow=(Path(m.__file__).parents[1]/'.github/workflows/foundation.yml').read_text()
+        self.assertIn('--setenv="JAVA_HOME=$JAVA_HOME"',workflow)
+        normal=workflow.split('  hosted-containers:',1)[0]
+        self.assertIn('--prepare-toolchain',normal)
+        self.assertLess(normal.index('--prepare-toolchain'),normal.index('run: python3 scripts/verify-foundation.py\n'))
+    def test_real_subprocess_fixture_propagates_guarded_environment(self):
+        java=self.home/'bin/java'
+        java.write_text('#!/bin/sh\nprintf \"    java.runtime.version = 25.0.4.1+1-LTS\\n    java.vendor = Eclipse Adoptium\\n    java.home = %s\\n\" \"$JAVA_HOME\"\n')
+        java.chmod(0o700)
+        wrapper=self.root/'backend/mvnw'
+        wrapper.write_text('#!/bin/sh\ntest \"$MAVEN_SKIP_RC\" = true || exit 17\ncase \"$PATH\" in \"$JAVA_HOME/bin:\"*) ;; *) exit 18;; esac\nprintf \"Apache Maven 3.9.16\\nJava version: 25.0.4.1, vendor: Eclipse Adoptium, runtime: %s\\n\" \"$JAVA_HOME\"\n')
+        wrapper.chmod(0o700)
+        actual=m.prepare_toolchain(self.root,self.env,m.time.time()+10)
+        self.assertEqual(actual['JAVA_HOME'],str(self.home))
+    def test_real_subprocess_java17_fixture_rejected(self):
+        java=self.home/'bin/java';java.write_text('#!/bin/sh\nprintf \"    java.runtime.version = 17.0.21\\n    java.vendor = Eclipse Adoptium\\n\"\n');java.chmod(0o700)
+        with self.assertRaisesRegex(ValueError,'JAVA_CHILD_RUNTIME_MISMATCH'):m.prepare_toolchain(self.root,self.env,m.time.time()+10)
+    def test_database_tests_reuse_guarded_environment(self):
+        self.assertIn('env = dict(self.toolchain_env, CINENEST_CLOUD_RUN_DB_TEST=',Path(m.__file__).read_text())
+
 if __name__=='__main__':unittest.main()
