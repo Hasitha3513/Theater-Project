@@ -17270,7 +17270,7 @@
   "hostedV49PostgresReadinessCompletion": {
     "id": "CN-HOSTED-V49-POSTGRES-READINESS-COMPLETION-20261203",
     "status": "READY",
-    "phase": "IMPLEMENTING",
+    "phase": "RUNTIME_FAILED_CONSUMED",
     "baseline": "1329166e20ff1855d009226ed6fc4a04c5803550",
     "authority": {
       "status": "APPROVED",
@@ -17312,12 +17312,138 @@
       "architectureSecurityRetained": 71,
       "ciClassificationTests": 8,
       "serverlessTests": 33,
-      "runtime": "NOT_RUN",
-      "sessionsConsumed": 0,
-      "sessionsRemaining": 1,
-      "fullReplay": "PENDING_EXACT_HEAD_HOSTED",
-      "prCi": "NOT_RUN",
-      "mainCi": "NOT_RUN_UNMERGED"
+      "runtime": "FAIL",
+      "sessionsConsumed": 1,
+      "sessionsRemaining": 0,
+      "fullReplay": "PASS_HOSTED_47078524808",
+      "prCi": "SUCCESS_47078524808_47078524912",
+      "mainCi": "NOT_RUN_UNMERGED",
+      "runtimeRunId": 47083503194,
+      "runtimeJobId": 144173334834,
+      "runtimeSourceSha": "24def6af8e40cd8be04787ffe9f73e67050ee88a",
+      "cleanup": "PASS",
+      "secondsIncludingCleanup": 395.889,
+      "resultSha256": "ffc909b707b39d2a06598a6fb8cb801f09400732119c3b38438aea7422a6a5e6",
+      "groups": [
+        {
+          "id": "capacity-and-quota",
+          "status": "PASS"
+        },
+        {
+          "id": "dependency-preparation",
+          "status": "PASS"
+        },
+        {
+          "id": "image-build-and-identity",
+          "status": "PASS"
+        },
+        {
+          "id": "postgres-v49-tls-restricted-role",
+          "status": "PASS"
+        },
+        {
+          "id": "strict-tls-negative",
+          "status": "PASS"
+        },
+        {
+          "id": "startup-failure-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "four-service-startup",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "customer-connectivity-denials",
+          "status": "PASS"
+        },
+        {
+          "id": "staff-connectivity-denials",
+          "status": "FAIL"
+        },
+        {
+          "id": "realm-network-isolation",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "resource-limits",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "failure-recovery",
+          "status": "NOT_RUN"
+        },
+        {
+          "id": "graceful-shutdown",
+          "status": "NOT_RUN"
+        }
+      ],
+      "junit": [
+        {
+          "suite": "com.cinenest.CloudRunRuntimeIT",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "fixtureLines": []
+        },
+        {
+          "suite": "com.cinenest.ProductionRuntimeIT",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "fixtureLines": []
+        },
+        {
+          "suite": "com.cinenest.pricing.internal.PublicationTimeTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "fixtureLines": []
+        }
+      ],
+      "failure": {
+        "stage": "staff-connectivity-denials",
+        "kind": "HttpAssertion",
+        "code": "HTTP_STATUS_MISMATCH"
+      },
+      "httpFailure": {
+        "realm": "staff",
+        "check": "FRONTEND_SESSION",
+        "expected": [
+          503
+        ],
+        "actual": 502
+      },
+      "builtImages": [
+        {
+          "role": "backend",
+          "status": "PASS",
+          "id": "sha256:d9fa6e38eaa2683dbf59dc9f69d6650a9810b85461ec388ea1f7d40cbb891fec",
+          "sourceCommit": "24def6af8e40cd8be04787ffe9f73e67050ee88a",
+          "snapshot": "d1c07d1ca3a35756be564f1ddc7737bd3dd3434510b3cb033f56ddc1d76a937d",
+          "size": 262626293
+        },
+        {
+          "role": "frontend",
+          "status": "PASS",
+          "id": "sha256:72ce9bcda82ebf5ffc65242f8c0caef7c519f1e903860567c6d41b5b815e0e88",
+          "sourceCommit": "24def6af8e40cd8be04787ffe9f73e67050ee88a",
+          "snapshot": "d1c07d1ca3a35756be564f1ddc7737bd3dd3434510b3cb033f56ddc1d76a937d",
+          "size": 229353424
+        }
+      ],
+      "staffFailureCause": "Unconfigured staffTransport throws before network; forwardSession generic catch maps it to502 rather than required503; reproduced offline with0fetch calls",
+      "postgresReadiness": "PASS_FINAL_TCP_AND_V49_TLS_RESTRICTED_JDBC",
+      "googleIam": "NOT_RUN_LOCAL_SCOPE",
+      "providerE2E": "NOT_RUN",
+      "githubUsage": {
+        "runDurationMs": 406000,
+        "billableUbuntuMs": 0,
+        "invoice": "NOT_VERIFIED"
+      }
     },
     "workspacePreserved": {
       "tracked": {
