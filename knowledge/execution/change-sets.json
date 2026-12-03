@@ -15442,8 +15442,8 @@
     },
     "sourceSha256": {
       "frontend/Dockerfile": "d743f9f3f777f1b777fefe87aa14c9f25b52f2e59392e3005375de8cd3d0fd21",
-      "frontend/lib/serverless-origin.ts": "c5809884a2cd38ddda8ad39f61186d7360cb395660c932ef56dc761a4cb5938e",
-      "frontend/tests/serverless-origin.test.mjs": "d6bf92c31f0d0a12772650eca61abfb2b5529af60f0069fcf171cf1a2bbf1b77",
+      "frontend/lib/serverless-origin.ts": "e70544a0e62f96486f9b69374653d096d342d87ea354aeb2871e45fd1be579ce",
+      "frontend/tests/serverless-origin.test.mjs": "a7b5ae576f43bdf519979739e1dcfbb2578aace7af0cbe6c0fbd2123dfe6f832",
       "frontend/tests/serverless-transport.test.mjs": "a9bd8f2bc6c7b899139715b7a61e92604c80bd41c4873c2dee58d79f7198e1f8",
       "deployment/serverless/backend.template.yaml": "41f33753697ce557beaacd4eae854d87c485102f0149c655dcd6e0b0b3908d86",
       "deployment/cloud-run/frontend.template.yaml": "25190f3e223d4054587ea6ede2414c8d0ac99f517ac7062221e2c9067c02cfdb",
@@ -15608,7 +15608,7 @@
       "neon": "BLOCKED_SUPPORT_01091324",
       "restoreRollback": "NOT_RUN",
       "authenticationTests": {
-        "tests": 88,
+        "tests": 89,
         "failures": 0,
         "skipped": 0,
         "kind": "OFFLINE_HTTP_CONTRACTS_NOT_PROVIDER"
@@ -15639,7 +15639,8 @@
       "browserOriginCredentialScan": "PASS_NO_CLIENT_MARKERS",
       "secretScan": "PASS_NO_NEW_CREDENTIAL_PATTERNS_HISTORICAL_SYNTHETIC_FIXTURE_BYTE_VERIFIED",
       "publicationBasis": "Current explicit Owner governed PR/CI approval and AGENTS charter after checks/review; no mandatory checks waived. Full replay/standalone/hosted CI must pass before merge. No extra local/provider runtime authority.",
-      "staffOidcPackaging": "PASS_ACTUAL_ENTRY_GUARD_REGRESSION_FAILED_BEFORE_CORRECTION;native staff CONFIGURED/approval ref/HTTPS provider only; template disabled; no live activation"
+      "staffOidcPackaging": "PASS_ACTUAL_ENTRY_GUARD_REGRESSION_FAILED_BEFORE_CORRECTION;native staff CONFIGURED/approval ref/HTTPS provider only; template disabled; no live activation",
+      "immutableDestination": "PASS_REGRESSION_FAILED_BEFORE_FIX_URL_SNAPSHOT_PRECEDES_CREDENTIAL_AWAIT"
     },
     "preservation": {
       "backend/src/main/resources/db/migration/V28__local_manual_customer_identity.sql": "f7f18489b2d73fdbe164bc43581e286f77f70b5c67407140267080e0d579b4a8",

@@ -681,3 +681,15 @@ test("native credential cache is bounded to sixty seconds", async () => {
 		assert.equal(calls.filter(c => c.url.startsWith("http://metadata.google.internal/")).length, 2);
 	} finally { Date.now = now; }
 });
+
+test("native request URL cannot be changed while metadata acquisition is pending", async () => {
+	native(); const destination = target(), pinned = destination.href;
+	const transport = globalThis.fetch;
+	globalThis.fetch = async (url, options) => {
+		const response = await transport(url, options);
+		if (String(url).startsWith("http://metadata.google.internal/")) destination.href = "https://attacker.run.app/changed";
+		return response;
+	};
+	await originFetch(destination, init());
+	assert.equal(calls.at(-1).url, pinned);
+});

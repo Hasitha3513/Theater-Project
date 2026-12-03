@@ -393,6 +393,7 @@ export async function originFetch(
 ): Promise<Response> {
 	serverOnly();
 	try {
+		const destination = new URL(input.href);
 		init.signal?.throwIfAborted();
 		const headers = new Headers(init.headers);
 		headers.delete("X-Serverless-Authorization");
@@ -408,7 +409,7 @@ export async function originFetch(
 				env.CINENEST_RUNTIME_TARGET === "serverless" || env.K_SERVICE !== undefined
 			)
 				throw failure();
-			return await fetch(input, {
+			return await fetch(destination, {
 				...init,
 				headers: new Headers(init.headers).has("X-Serverless-Authorization")
 					? headers
@@ -418,16 +419,16 @@ export async function originFetch(
 		if (mode !== "WIF" && mode !== "CLOUD_RUN") throw failure();
 		const config = mode === "CLOUD_RUN" ? nativeConfiguration(env) : configuration(env);
 		if (
-			input.origin !== config.origin ||
-			input.username ||
-			input.password ||
-			input.hash
+			destination.origin !== config.origin ||
+			destination.username ||
+			destination.password ||
+			destination.hash
 		)
 			throw failure();
 		const idToken = await token(config);
 		init.signal?.throwIfAborted();
 		headers.set("X-Serverless-Authorization", `Bearer ${idToken}`);
-		const response = await fetch(input, {
+		const response = await fetch(destination, {
 			...init,
 			headers,
 			redirect: "manual",
