@@ -2300,4 +2300,29 @@ class NativeFrontendBoundaries(unittest.TestCase):
         self.assertEqual(cost['estimate_native'](300,False)['grossBeforeTaxUSD'],10.20)
         self.assertEqual(small['status'],'UNMEASURED_PLANNING_ONLY')
 
+class PortableFrontendGuard(unittest.TestCase):
+    def test_startup_guard_bytes_are_unchanged(self):
+        import hashlib
+        raw=(m.frontend_startup_guard()+"await import('./server.js');\n").encode()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),'a65d4af292254c736b997a7860ce56ceb57d335d8f76d022fddc8553c6a575d9')
+    def test_posix_shell_materializes_exact_guard_without_substitutions(self):
+        import subprocess,tempfile,hashlib
+        recipe=(m.ROOT/'frontend/Dockerfile').read_text();command='printf '+recipe.split('RUN printf ',1)[1].split('\nUSER ',1)[0]
+        with tempfile.TemporaryDirectory() as folder:
+            target=Path(folder)/'start.mjs'
+            script=command.replace('/app/start.mjs',str(target)).rsplit(' && chown ',1)[0]
+            result=subprocess.run(['/bin/sh','-c',script],capture_output=True,text=True,timeout=3)
+            self.assertEqual(result.returncode,0);self.assertEqual(result.stdout,'');self.assertEqual(result.stderr,'')
+            self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(),'a65d4af292254c736b997a7860ce56ceb57d335d8f76d022fddc8553c6a575d9')
+    def test_no_inline_heredoc_or_runtime_identity_change(self):
+        recipe=(m.ROOT/'frontend/Dockerfile').read_text()
+        self.assertNotIn("<<'JS'",recipe);self.assertIn('> /app/start.mjs && chown 10001:10001 /app/start.mjs',recipe)
+        self.assertTrue(recipe.endswith('USER 10001:10001\nCMD ["node","start.mjs"]\n'));self.assertNotIn('# syntax=',recipe)
+    def test_guard_extractor_rejects_drift_without_shell_execution(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/'frontend').mkdir();(root/'frontend/Dockerfile').write_text("RUN printf '%s\\n' 'PRIVATE' > /app/start.mjs && chown 0:0 /app/start.mjs\nUSER 10001:10001\n")
+            with patch.object(m,'ROOT',root):
+                with self.assertRaisesRegex(ValueError,'recipe changed'):m.frontend_startup_guard()
+
 if __name__=='__main__':unittest.main()
