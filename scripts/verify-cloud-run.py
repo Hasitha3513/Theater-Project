@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shlex
 import shutil
 import signal
 import socket
@@ -34,7 +35,11 @@ EXPECTED = ['bounded-temporary-builder','backend-image-build-nonroot','frontend-
 def frontend_startup_guard():
     """Actual image entry guard, evaluated offline without starting a container/server."""
     dockerfile=(ROOT/'frontend/Dockerfile').read_text()
-    return dockerfile.split("<<'JS' /app/start.mjs\n",1)[1].split("await import('./server.js');",1)[0]
+    command=dockerfile.split("RUN printf ",1)[1].split("\nUSER ",1)[0]
+    tokens=shlex.split(('printf '+command).replace('\\\n',''))
+    if tokens[:2]!=['printf','%s\\n'] or tokens[-6:]!=['>','/app/start.mjs','&&','chown','10001:10001','/app/start.mjs']:
+        raise ValueError('Portable frontend entry guard recipe changed')
+    return ('\n'.join(tokens[2:-6])+'\n').split("await import('./server.js');",1)[0]
 
 
 def complete(results):

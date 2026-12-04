@@ -22652,5 +22652,108 @@ def GWG_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=GWG_errors
 inert_ci_main=GWG_main
+# Exact source-only Dockerfile parser compatibility successor; no provider authority.
+DPC_BASE = 'bd08aed1745ce88d01d8ed44f28669a8cbd32323'
+DPC_REQUEST = '37773bc0c6548aeecb355896efbd74b7dcc30749bd1bd1912805424dadf4c296'
+DPC_STATE_SHA = '98b7664b2f351e492ca4ba1c8cffad20f69c605ad064907eb9ee341983d3bff7'
+DPC_GUARD_SHA = 'cc9969e440e309bc429d3dc8664878e2c66e938a75e26253ea93376cb5005b99'
+def DPC_normalized_guard(code):
+    tail=code.split('# Exact source-only Dockerfile parser compatibility successor; no provider authority.',1)[1]
+    tail=tail.replace(DPC_REQUEST,'OWNER_REQUEST_SHA256_PLACEHOLDER')
+    for key in ('DPC_STATE_SHA','DPC_GUARD_SHA'):
+        tail=re.sub(r"(?m)^"+key+r" = '[^']*'$",key+" = '"+'0'*64+"'",tail)
+    return hashlib.sha256(tail.encode()).hexdigest()
+def DPC_errors(publication=False):
+    try:
+        canonical=lambda x:hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        first=json.loads((K/'execution/status.json').read_text());second=json.loads((K/'execution/change-sets.json').read_text())
+        state=first.pop('dockerfileParserCompatibility');other=second.pop('dockerfileParserCompatibility')
+        normalized=json.loads(json.dumps(state).replace(DPC_REQUEST,'OWNER_REQUEST_SHA256_PLACEHOLDER'))
+        if state!=other or canonical(normalized)!=DPC_STATE_SHA:return ['Dockerfile parser compatibility state drift']
+        if not re.fullmatch('[a-f0-9]{64}',DPC_REQUEST) or state['authority']['status']!='APPROVED' or state['authority']['requestSha256']!=DPC_REQUEST or state['status']!='READY':return ['Dockerfile parser exact Owner authority missing']
+        if len(state['exactPaths'])!=8 or state['runtimeSessions']!=0 or state['providerMutations'] or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7}:return ['Dockerfile parser scope or acceptance expanded']
+        for name,current in [('status.json',first),('change-sets.json',second)]:
+            if current!=json.loads(v41_git('show',DPC_BASE+':knowledge/execution/'+name,text=True)):return ['Dockerfile parser historical registry changed']
+        for name,fingerprint in state['sourceSha256'].items():
+            f=R/name
+            if f.is_symlink() or hashlib.sha256(f.read_bytes()).hexdigest()!=fingerprint:return ['Dockerfile parser application drift: '+name]
+        expected=dict(first['hostedV49StaffSessionCompletion']['buildSourceSha256']);expected['frontend/Dockerfile']=state['sourceSha256']['frontend/Dockerfile']
+        if state['buildSourceSha256']!=expected or len(expected)!=947:return ['Dockerfile parser image source expanded']
+        digest=hashlib.sha256()
+        for name in sorted(expected):
+            f=R/name
+            if f.is_symlink() or hashlib.sha256(f.read_bytes()).hexdigest()!=expected[name]:return ['Dockerfile parser build input drift']
+            digest.update(name.encode()+b'\0'+f.read_bytes())
+        # Existing snapshot encoding uses a single NUL between path and bytes.
+        actual=hashlib.sha256(b''.join(name.encode()+bytes([0])+(R/name).read_bytes() for name in sorted(expected))).hexdigest()
+        if actual!=state['snapshot']:return ['Dockerfile parser snapshot drift']
+        pins=json.loads(first['hostedV49StaffSessionCompletion']['authority']['requestRaw'])['sql']['migrationFingerprints']
+        current={str(p.relative_to(R)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}
+        if current!=pins or len(current)!=48:return ['Dockerfile parser historical SQL changed']
+        for row in v41_git('ls-tree','-rz',DPC_BASE,text=True).split(chr(0)):
+            if not row:continue
+            meta,name=row.split(chr(9),1)
+            mode,kind,blob=meta.split()
+            if kind!='blob' or name in state['exactPaths']:continue
+            f=R/name
+            if f.is_symlink() or not f.is_file():return ['Dockerfile parser protected file missing']
+            raw=f.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest()!=blob:
+                if name!='.gitignore' or hashlib.sha256(raw).hexdigest()!=first['hostedV49StaffGatewayAmendment']['workspacePreserved']['tracked'].get(name):return ['Dockerfile parser unauthorized source: '+name]
+        changed=set(v41_git('diff','--name-only','-z',DPC_BASE,text=True).split(chr(0)))-{''}
+        staged=set(v41_git('diff','--cached','--name-only','-z',text=True).split(chr(0)))-{''}
+        preserved=first['hostedV49StaffGatewayAmendment']['workspacePreserved']
+        if changed-set(state['exactPaths'])-set(preserved['tracked']) or staged-set(state['exactPaths']):return ['Dockerfile parser unauthorized tracked or staged source']
+        for name in set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split(chr(0)))-{''}:
+            if name.startswith('scripts/__pycache__/') and name.endswith('.pyc'):continue
+            if name.startswith('frontend/.open-next/') and not (R/'frontend/.open-next').is_symlink():continue
+            # Newly authorized tracked paths may be untracked until exact staging.
+            if name in state['exactPaths']:continue
+            if name not in preserved['untracked']:return ['Dockerfile parser unauthorized new source']
+            original_path=Path(v41_git('rev-parse','--show-toplevel',text=True).strip())/name
+            f=R/name if (R/name).exists() else original_path
+            if f.is_symlink() or hashlib.sha256(f.read_bytes()).hexdigest()!=preserved['untracked'][name]:return ['Dockerfile parser untracked source drift']
+        code=(K/'execution/validate_execution.py').read_text();prefix=code.split('# Exact source-only Dockerfile parser compatibility successor; no provider authority.',1)[0]
+        previous=v41_git('show',DPC_BASE+':knowledge/execution/validate_execution.py',text=True).rsplit(chr(10)+"if __name__ == '__main__':",1)[0]+chr(10)
+        if prefix!=previous or DPC_normalized_guard(code)!=DPC_GUARD_SHA:return ['Dockerfile parser frozen guard drift']
+        if not (K/'PROGRESS.md').read_bytes().startswith(v41_git('show',DPC_BASE+':knowledge/PROGRESS.md')):return ['Dockerfile parser history rewritten']
+    except (KeyError,ValueError,TypeError,OSError,subprocess.SubprocessError):return ['Dockerfile parser exact admission unavailable']
+    return []
+def DPC_negative_controls():
+    files=[K/'execution/status.json',K/'execution/change-sets.json'];saved={p:p.read_bytes() for p in files}
+    try:
+        for field,value in [('status','BLOCKED'),('runtimeSessions',1),('productionAuthorization','GO'),('sourceSha256',{}),('buildSourceSha256',{})]:
+            for p in files:
+                d=json.loads(saved[p]);d['dockerfileParserCompatibility'][field]=value;p.write_text(json.dumps(d))
+            if not DPC_errors():raise ValueError('Dockerfile parser negative control accepted')
+            for p,raw in saved.items():p.write_bytes(raw)
+        p=R/'frontend/Dockerfile';raw=p.read_bytes()
+        try:
+            p.write_bytes(raw+b'\n# unapproved change\n')
+            if not DPC_errors():raise ValueError('Dockerfile parser source drift accepted')
+        finally:p.write_bytes(raw)
+    finally:
+        for p,raw in saved.items():p.write_bytes(raw)
+    print('PASS Dockerfile parser exact source/scope/history/provider negative controls')
+def DPC_main():
+    args=__import__('sys').argv[1:];admission=args in (['--dockerfile-parser-admission-only'],['--hosted-container-admission-only'],['--serverless-admission-only'])
+    errors=DPC_errors(publication=not admission)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    DPC_negative_controls()
+    if admission:print('PASS exact eight-path source-only parser admission; no runtime or full replay in this mode');return 0
+    if args:print('FAIL unknown parser admission arguments');return 1
+    TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()
+    import tempfile,sys
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-dockerfile-history-') as folder:
+        target=Path(folder)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',DPC_BASE],check=True,env=env)
+        deps=R/'frontend/node_modules'
+        if (R/'frontend/package-lock.json').read_bytes()!=(target/'frontend/package-lock.json').read_bytes():raise ValueError('Parser successor dependency lock changed')
+        if deps.is_dir():
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as out:out.write(chr(10)+'/frontend/node_modules'+chr(10))
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=DPC_errors
+inert_ci_main=DPC_main
 if __name__ == '__main__':
-    raise SystemExit(GWG_main())
+    raise SystemExit(DPC_main())
