@@ -22755,5 +22755,108 @@ def DPC_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=DPC_errors
 inert_ci_main=DPC_main
+# Exact source-only external health and Jobs PATCH contract successor; no provider authority.
+HJR_BASE = '49d09830d89262aa84f082c9304f9b0f1a44dc7b'
+HJR_REQUEST = 'ce03b475f0b47aefacc242ddaeb84f3522e02150e41d0bfe671ab8cff9a601e9'
+HJR_STATE_SHA = '9fcc1db3f1b2b4e1fc9863415fbe7dad688a3390a837f44db658e962833bec49'
+HJR_GUARD_SHA = '160c12dee36d92eb5d4a317840abdd7f4f87355dec2070c6864744f5a7fddf35'
+def HJR_normalized_guard(code):
+    tail=code.split('# Exact source-only external health and Jobs PATCH contract successor; no provider authority.',1)[1]
+    tail=tail.replace(HJR_REQUEST,'OWNER_REQUEST_SHA256_PLACEHOLDER')
+    for key in ('HJR_STATE_SHA','HJR_GUARD_SHA'):
+        tail=re.sub(r"(?m)^"+key+r" = '[^']*'$",key+" = '"+'0'*64+"'",tail)
+    return hashlib.sha256(tail.encode()).hexdigest()
+def HJR_errors(publication=False):
+    try:
+        canonical=lambda x:hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        first=json.loads((K/'execution/status.json').read_text());second=json.loads((K/'execution/change-sets.json').read_text())
+        state=first.pop('cloudRunHealthJobRecovery');other=second.pop('cloudRunHealthJobRecovery')
+        normalized=json.loads(json.dumps(state).replace(HJR_REQUEST,'OWNER_REQUEST_SHA256_PLACEHOLDER'))
+        if state!=other or canonical(normalized)!=HJR_STATE_SHA:return ['Health/Job successor state drift']
+        if not re.fullmatch('[a-f0-9]{64}',HJR_REQUEST) or state['authority']['status']!='APPROVED' or state['authority']['requestSha256']!=HJR_REQUEST or state['status']!='READY':return ['Health/Job exact Owner authority missing']
+        if len(state['exactPaths'])!=8 or state['runtimeSessions']!=0 or state['providerMutations'] or state['productionAuthorization']!='NONE' or state['part1']!={'completed':4,'total':7}:return ['Health/Job scope or acceptance expanded']
+        for name,current in [('status.json',first),('change-sets.json',second)]:
+            if current!=json.loads(v41_git('show',HJR_BASE+':knowledge/execution/'+name,text=True)):return ['Health/Job historical registry changed']
+        for name,fingerprint in state['sourceSha256'].items():
+            f=R/name
+            if f.is_symlink() or hashlib.sha256(f.read_bytes()).hexdigest()!=fingerprint:return ['Health/Job application drift: '+name]
+        expected=dict(first['dockerfileParserCompatibility']['buildSourceSha256'])
+        if len(expected)!=947:return ['Health/Job predecessor source count changed']
+        expected.update(state['sourceSha256'])
+        if state['buildSourceSha256']!=expected or len(expected)!=948:return ['Health/Job build scope expanded']
+        raw=[]
+        for name in sorted(expected):
+            f=R/name
+            if f.is_symlink() or hashlib.sha256(f.read_bytes()).hexdigest()!=expected[name]:return ['Health/Job build input drift']
+            raw.append(name.encode()+bytes([0])+f.read_bytes())
+        if hashlib.sha256(b''.join(raw)).hexdigest()!=state['snapshot']:return ['Health/Job snapshot drift']
+        if hashlib.sha256((R/'frontend/app/healthz/route.ts').read_bytes()).hexdigest()!=state['internalHealthzSha256']:return ['Internal healthz contract changed']
+        pins=json.loads(first['hostedV49StaffSessionCompletion']['authority']['requestRaw'])['sql']['migrationFingerprints']
+        current={str(p.relative_to(R)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}
+        if current!=pins or len(current)!=48:return ['Health/Job historical SQL changed']
+        for name,fingerprint in state['docAppendSha256'].items():
+            original=v41_git('show',HJR_BASE+':'+name);current=(R/name).read_bytes()
+            if not current.startswith(original) or hashlib.sha256(current[len(original):]).hexdigest()!=fingerprint:return ['Health/Job canonical history changed']
+        for row in v41_git('ls-tree','-rz',HJR_BASE,text=True).split(chr(0)):
+            if not row:continue
+            meta,name=row.split(chr(9),1);mode,kind,blob=meta.split()
+            if kind!='blob' or name in state['exactPaths']:continue
+            f=R/name
+            if f.is_symlink() or not f.is_file():return ['Health/Job protected file missing']
+            value=f.read_bytes()
+            if hashlib.sha1(b'blob '+str(len(value)).encode()+bytes([0])+value).hexdigest()!=blob:
+                if name!='.gitignore' or hashlib.sha256(value).hexdigest()!=first['hostedV49StaffGatewayAmendment']['workspacePreserved']['tracked'].get(name):return ['Health/Job unauthorized source: '+name]
+        changed=set(v41_git('diff','--name-only','-z',HJR_BASE,text=True).split(chr(0)))-{''}
+        staged=set(v41_git('diff','--cached','--name-only','-z',text=True).split(chr(0)))-{''}
+        preserved=first['hostedV49StaffGatewayAmendment']['workspacePreserved']
+        if changed-set(state['exactPaths'])-set(preserved['tracked']) or staged-set(state['exactPaths']):return ['Health/Job unauthorized tracked or staged source']
+        for name in set(v41_git('ls-files','--others','--exclude-standard','-z',text=True).split(chr(0)))-{''}:
+            if name.startswith('scripts/__pycache__/') and name.endswith('.pyc'):continue
+            if name.startswith('frontend/.open-next/') and not (R/'frontend/.open-next').is_symlink():continue
+            if name in state['exactPaths']:continue
+            if name not in preserved['untracked']:return ['Health/Job unauthorized new source']
+            f=R/name
+            if f.is_symlink() or hashlib.sha256(f.read_bytes()).hexdigest()!=preserved['untracked'][name]:return ['Health/Job untracked source drift']
+        code=(K/'execution/validate_execution.py').read_text();prefix=code.split('# Exact source-only external health and Jobs PATCH contract successor; no provider authority.',1)[0]
+        previous=v41_git('show',HJR_BASE+':knowledge/execution/validate_execution.py',text=True).rsplit(chr(10)+"if __name__ == '__main__':",1)[0]+chr(10)
+        if prefix!=previous or HJR_normalized_guard(code)!=HJR_GUARD_SHA:return ['Health/Job frozen guard drift']
+    except (KeyError,ValueError,TypeError,OSError,subprocess.SubprocessError):return ['Health/Job exact admission unavailable']
+    return []
+def HJR_negative_controls():
+    files=[K/'execution/status.json',K/'execution/change-sets.json'];saved={p:p.read_bytes() for p in files}
+    try:
+        for field,value in [('status','BLOCKED'),('runtimeSessions',1),('productionAuthorization','GO'),('sourceSha256',{}),('buildSourceSha256',{})]:
+            for p in files:
+                data=json.loads(saved[p]);data['cloudRunHealthJobRecovery'][field]=value;p.write_text(json.dumps(data))
+            if not HJR_errors():raise ValueError('Health/Job negative accepted '+field)
+            for p,raw in saved.items():p.write_bytes(raw)
+        p=R/'frontend/app/health/route.ts';raw=p.read_bytes()
+        try:
+            p.write_bytes(raw+b'\n// unapproved mutation\n')
+            if not HJR_errors():raise ValueError('Health/Job source drift accepted')
+        finally:p.write_bytes(raw)
+    finally:
+        for p,raw in saved.items():p.write_bytes(raw)
+    print('PASS Health/Job exact source/authority/runtime/history negative controls')
+def HJR_main():
+    args=__import__('sys').argv[1:];admission=args in (['--health-job-admission-only'],['--dockerfile-parser-admission-only'],['--hosted-container-admission-only'],['--serverless-admission-only'])
+    errors=HJR_errors(publication=not admission)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    HJR_negative_controls()
+    if admission:print('PASS exact8path Health/Job source admission; provider execution not included');return 0
+    if args:print('FAIL unknown Health/Job arguments');return 1
+    TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()
+    import tempfile,sys
+    common=v41_git('rev-parse','--path-format=absolute','--git-common-dir',text=True).strip();env=retained_replay_environment(common)
+    with tempfile.TemporaryDirectory(prefix='cinenest-health-job-history-') as folder:
+        target=Path(folder)/'predecessor';subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env);subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',HJR_BASE],check=True,env=env)
+        deps=R/'frontend/node_modules'
+        if (R/'frontend/package-lock.json').read_bytes()!=(target/'frontend/package-lock.json').read_bytes():raise ValueError('Health/Job dependency lock changed')
+        if deps.is_dir():
+            (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a') as out:out.write(chr(10)+'/frontend/node_modules'+chr(10))
+        return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
+receipt_admission_successor_errors=HJR_errors
+inert_ci_main=HJR_main
 if __name__ == '__main__':
-    raise SystemExit(DPC_main())
+    raise SystemExit(HJR_main())
