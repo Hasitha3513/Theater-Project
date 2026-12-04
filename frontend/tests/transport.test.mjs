@@ -20,6 +20,9 @@ test("packaged session adapter forwards only existing routes/cookie and preserve
  let output="";child.stdout.on("data",b=>output+=b);child.stderr.on("data",b=>output+=b);
  try{
   let ready=false;for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error(output);try{await fetch(base);ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}}assert.ok(ready);
+  const processHealth=await fetch(`${base}/health`);
+  assert.equal(processHealth.status,200);assert.deepEqual(await processHealth.json(),{status:'UP'});
+  assert.equal(processHealth.headers.get('cache-control'),'no-store');assert.equal(processHealth.headers.get('set-cookie'),null);
   const response=await fetch(`${base}/api/accounts/me?owner=other`,{headers:{Cookie:"other=private; CINENEST_SESSION=synthetic-session",Authorization:"Bearer ignored"}});
   assert.equal(response.status,200);assert.match(response.headers.get("cache-control"),/no-store/);assert.deepEqual(await response.json(),{accountId:id,eligibility:"ELIGIBLE"});
   assert.deepEqual(calls[0],{url:"/api/accounts/me",cookie:"CINENEST_SESSION=synthetic-session",authorization:undefined,csrf:undefined});
@@ -65,9 +68,34 @@ test("native staff routes preserve the pinned public host behind Next internal U
  const child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{stdio:'ignore',env:{...process.env,CINENEST_FRONTEND_REALM:'staff',CINENEST_STAFF_OIDC_ENABLED:'true',CINENEST_STAFF_OIDC_MODE:'CONTRACT_TEST',CINENEST_STAFF_OIDC_APPROVAL_REF:'SYNTHETIC_UNIT_ONLY',CINENEST_PUBLIC_ORIGIN:'https://localhost:44439',CINENEST_AUTH_ORIGIN:`http://127.0.0.1:${upstream.address().port}`,CINENEST_STAFF_AUTHORIZATION_URI:`http://127.0.0.1:${upstream.address().port}/authorize`}});
  try{
   let ready=false;for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('Next unit server exited');try{if((await fetch(base+'/healthz')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready);
+  const processHealth=await fetch(base+'/health');assert.equal(processHealth.status,200);assert.deepEqual(await processHealth.json(),{status:'UP'});
+  assert.equal(processHealth.headers.get('cache-control'),'no-store');assert.equal(processHealth.headers.get('set-cookie'),null);
   const headers={Host:'localhost:44439','X-Forwarded-Proto':'https'};
   const started=await send('/oauth2/authorization/cinenest',headers);assert.equal(started.status,303);assert.equal(new URL(started.headers.get('location')).searchParams.get('redirect_uri'),'https://localhost:44439/login/oauth2/code/cinenest');
   const callback=await send('/login/oauth2/code/cinenest?code=unit&state=unit',headers);assert.equal(callback.status,303);assert.equal(callback.headers.get('location'),'/admin');
   const spoofed=await send('/oauth2/authorization/cinenest',{Host:'evil.invalid','X-Forwarded-Host':'localhost:44439','X-Forwarded-Proto':'https'});assert.equal(spoofed.status,503);
  }finally{if(child.exitCode===null){const stopped=once(child,'exit');child.kill('SIGTERM');await stopped;}await new Promise(r=>upstream.close(r));}
+});
+
+// Process liveness only; Cloud Run IAM is qualified independently at the provider boundary.
+test("Cloud Run external health is GET-only and dynamic for both realm placements",async()=>{
+ const route=await import('../app/health/route.ts');
+ assert.equal(route.dynamic,'force-dynamic');assert.deepEqual(Object.keys(route).sort(),['GET','dynamic']);
+ const previous=process.env.CINENEST_FRONTEND_REALM;
+ try {for(const realm of ['customer','staff']){
+  process.env.CINENEST_FRONTEND_REALM=realm;
+  const response=route.GET();assert.equal(response.status,200);assert.deepEqual(await response.json(),{status:'UP'});
+  assert.equal(response.headers.get('cache-control'),'no-store');assert.equal(response.headers.get('set-cookie'),null);
+ }}finally{if(previous===undefined)delete process.env.CINENEST_FRONTEND_REALM;else process.env.CINENEST_FRONTEND_REALM=previous;}
+});
+test("Cloud Run external health never contacts backend or changes sessions",async()=>{
+ const route=await import('../app/health/route.ts');const previous=globalThis.fetch;
+ try{globalThis.fetch=()=>{throw Error('UNEXPECTED_BACKEND_REQUEST');};const response=route.GET();assert.deepEqual(await response.json(),{status:'UP'});assert.equal(response.headers.get('set-cookie'),null);}
+ finally{globalThis.fetch=previous;}
+});
+test("Cloud Run external health preserves the internal healthz contract",async()=>{
+ const {readFile}=await import('node:fs/promises');const {createHash}=await import('node:crypto');
+ const old=await readFile(new URL('../app/healthz/route.ts',import.meta.url));
+ assert.equal(createHash('sha256').update(old).digest('hex'),'9d164745760dacbc27ce57e4a1b04f0d49b84351af7059a71eccfddc29c1455c');
+ const first=await import('../app/health/route.ts'),second=await import('../app/healthz/route.ts');assert.deepEqual(await first.GET().json(),await second.GET().json());
 });
