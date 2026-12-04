@@ -1004,3 +1004,8 @@ Production deployment configuration candidate: separate customer/staff runtime r
 Staff native OIDC successor: opt-in fixed admin callback, browser routing and same-realm session/CSRF/logout integration are implemented under qualification. Existing scoped grants and credential revocation remain authoritative. A configured reference is not a real staff/provider appointment; actual provider activation/deployment and Day03/05/06 acceptance remain pending.
 
 Serverless deployment candidate — source-only checkpoint,2026-12-01: module-owned deferred-wakeup adapters,authenticated internal task boundary,polling suppression,and OpenNext build configuration are implemented as an opt-in candidate. Offline architecture/security/configuration and frontend checks pass;V49 SQL,queue/provider delivery,Neon behavior and end-to-end deployment are NOT_RUN. Existing business capabilities and qualification evidence remain unchanged. This is not a live feature,delivery-provider approval,financial acceptance or production release.
+
+
+### Proposed Staff page security candidate
+
+The source candidate protects Staff workspace rendering with a live Staff session check; generic eligible Customer sessions are insufficient. No venue permission is conferred by opening the workspace. Source admitted and offline-qualified; hosted CI/merge and provider qualification remain required. This is not production availability.

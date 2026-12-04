@@ -1,3 +1,5 @@
+import { requireStaffPage } from "../../../lib/staff-page-authorization";
+export const dynamic = "force-dynamic";
 import { StaffBookingList } from "../../../components/staff-bookings";
 import { PageHeading } from "../../../components/primitives";
 export default async function Page({
@@ -5,6 +7,8 @@ export default async function Page({
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+ await requireStaffPage();
+
 	const values = await searchParams,
 		q = new URLSearchParams();
 	for (const [key, value] of Object.entries(values)) {

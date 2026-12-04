@@ -160,7 +160,7 @@ final class CredentialEpochSessions {
 
     static boolean operationalRoute(String method, String path) {
         return switch (method) {
-            case "GET" -> staffCinemaRoute(method,path) || bankStaffRoute(method,path) || path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
+            case "GET" -> staffCinemaRoute(method,path) || bankStaffRoute(method,path) || path.equals("/api/session/staff") || path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
                 || path.matches("/api/catalog/(?:banners|venues|rooms(?:/[a-f0-9-]{36})?)")
                 || path.matches("/api/venues/[a-f0-9-]{36}/packages(?:/[a-f0-9-]{36})?")
                 || path.matches("/api/rooms/[a-f0-9-]{36}/availability(?:/calendar)?")
