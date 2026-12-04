@@ -1,7 +1,11 @@
+import { requireStaffPage } from "../../../lib/staff-page-authorization";
+export const dynamic = "force-dynamic";
 import { ManagedGrantInspection } from "../../../components/managed-grant-inspection";
 import { AdminReads } from "../../../components/admin-reads";
 import { PageHeading } from "../../../components/primitives";
-export default function Page() {
+export default async function Page() {
+ await requireStaffPage();
+
 	return (
 		<>
 			<PageHeading

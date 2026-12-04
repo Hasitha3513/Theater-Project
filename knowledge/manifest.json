@@ -418,7 +418,7 @@
       "path": "PROGRESS.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "05ff31bd59261a2f83a3856756f99df90fc72eac5929a4761932fc79ff172329",
+      "sha256": "665b0ac9381d1358feccaa79c38d9e6f860a7ce8925bd7ce8f02472f560b6453",
       "authority": "canonical-prose"
     },
     {
@@ -467,7 +467,7 @@
       "path": "execution/change-sets.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "8bede29802c81231c04ae390432f46ae0bc8bfe33c1b345532980e762adba1ed",
+      "sha256": "3c25a3137f839112e5e2a6fc08a7f0b088b287b62087e4d37dd866cd4ff92712",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -544,7 +544,7 @@
       "path": "execution/requirements.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "2cbbf23ac4d4ab9b46ef7ee015685075698da6284c9fb813d8d855ef9eb1ebd6",
+      "sha256": "70708ca3d8ea46cb717474712ecd523dcc750495bbc745b0fae444e2ed9dd51d",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -558,28 +558,28 @@
       "path": "execution/status.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "ce6dba98997682d56c27736968af85a3667edbb83bd54fb9f05dc7ca58a1fc15",
+      "sha256": "3bb387cb93915bddf4c0d88c701beb0f0dae9df386f94ccff0ad7eac42acf78a",
       "authority": "structured-asset-or-evidence"
     },
     {
       "path": "execution/test-plan.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "a1e85b05d808e327f884f2c9e7a900aab6365b15d1fe5e0ecaf05474cba0cb79",
+      "sha256": "f6c0f2382471036e2101175c0bcd40af36b5ce4be913c19860577fe0ff7949ba",
       "authority": "structured-asset-or-evidence"
     },
     {
       "path": "execution/validate_execution.py",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "9eda5647a5527b2c8921fcc8924fd270fc4e5ade6781c7e7b64186a5fe60ff0f",
+      "sha256": "a402c206a39f4624e78290fd9a4966564a43bf92cbf8a195c059b713ae7500e0",
       "authority": "structured-asset-or-evidence"
     },
     {
       "path": "guides/USER_GUIDE.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "4fe329302b8b7956e182ef96f90e6af64096034f813e75c1d477b06eda651c01",
+      "sha256": "1a868e5f844ce6a703b54719a7e5015c2e6d30c3a923063a2c0110bf04cb425f",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -592,7 +592,7 @@
       "path": "product/FEATURE_CATALOG.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "d2d79a558a74f000b96f2d12feeb0ab3038f23b9edecb6550225aa00e7f0a0f7",
+      "sha256": "a26f538fe1217871f64513eb46c5220895e18e8c3b814c59984ca63f7febe973",
       "authority": "structured-asset-or-evidence"
     },
     {

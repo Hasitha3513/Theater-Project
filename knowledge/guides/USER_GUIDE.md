@@ -711,3 +711,8 @@ Release readiness: the existing customer and staff journeys remain separately au
 Staff sign-in is available at `/admin/login` only when the staff realm is explicitly configured. Continue to the approved staff provider, return to the fixed admin site, and use Check session/current-session logout. Unconfigured access remains unavailable; sign-in never grants venue or Finance permissions. Real provider onboarding and staff appointment require separate approval. Qualification is not production activation.
 
 Serverless candidate restriction — 2026-12-01: customer and staff workflows retain their existing screens and authorization rules. No public site or staff endpoint was activated by this source work. Operators must not apply V49,enable deferred processing,install provider secrets,change DNS or treat deployment templates as executable release authority before the exact SQL/runtime/provider and release gates pass. Unknown delivery and exhausted work require independent investigation;never retry uncertain financial or message effects merely to clear a queue.
+
+
+### Proposed Staff page security candidate
+
+Candidate behavior after approved integration: open /admin/login and use the existing Staff OIDC flow. Protected Staff pages redirect anonymous sessions to that fixed login entry. Expired or revoked sessions require sign-in again; venue and Finance permissions remain separately enforced. Provider qualification and production activation remain pending. Source admitted and offline-qualified; hosted CI/merge and provider qualification remain required. This is not production availability.

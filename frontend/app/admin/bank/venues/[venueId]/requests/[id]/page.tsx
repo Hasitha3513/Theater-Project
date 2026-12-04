@@ -1,3 +1,5 @@
+import { requireStaffPage } from "../../../../../../../lib/staff-page-authorization";
+export const dynamic = "force-dynamic";
 import { PageHeading } from "../../../../../../../components/primitives";
 import { StaffReviewDetail } from "../../../../../../../components/staff-review-detail";
 export default async function Page({
@@ -5,6 +7,8 @@ export default async function Page({
 }: {
 	params: Promise<{ venueId: string; id: string }>;
 }) {
+ await requireStaffPage();
+
 	const { venueId, id } = await params;
 	return (
 		<>

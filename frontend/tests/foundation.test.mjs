@@ -68,7 +68,14 @@ test("packaged frontend serves an honest foundation and unconfigured synthetic b
 			"/account",
 			"/admin/account",
 		]) {
-			const page = await fetch(`http://127.0.0.1:${port}${path}`);
+			const page = await fetch(`http://127.0.0.1:${port}${path}`, { redirect: "manual" });
+            if (path.startsWith("/admin")) {
+                assert.equal(page.status, 307);
+                assert.equal(page.headers.get("location"), "/admin/login");
+                assert.match(page.headers.get("cache-control"), /no-store/);
+                assert.doesNotMatch(await page.text(), /Your cinema workspace/);
+                continue;
+            }
 			assert.equal(page.status, 200);
 			const content = await page.text();
 			assert.equal((content.match(/<main[ >]/g) ?? []).length, 1);

@@ -1,3 +1,5 @@
+import { requireStaffPage } from "../../../lib/staff-page-authorization";
+export const dynamic = "force-dynamic";
 import { AccessWorkspace } from "../../../components/access";
 import { bookingAccessContext } from "../../../lib/staff-booking-access";
 export default async function Page({
@@ -5,6 +7,8 @@ export default async function Page({
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+ await requireStaffPage();
+
 	const query = await searchParams;
 	let context: ReturnType<typeof bookingAccessContext>;
 	try {

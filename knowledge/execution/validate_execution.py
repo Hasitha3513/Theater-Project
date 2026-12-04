@@ -22858,5 +22858,77 @@ def HJR_main():
         return subprocess.run([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env).returncode
 receipt_admission_successor_errors=HJR_errors
 inert_ci_main=HJR_main
+def STAFF_PAGE_candidate_errors(record=None):
+    record=record or json.loads((R/'knowledge/execution/status.json').read_text()).get('staffPageSecurity',{})
+    errors=[]
+    if record.get('baseline')!='76608c2a752d82083caa41766f74cdd295fac359':errors.append('Staff page baseline mismatch')
+    pins=record.get('sourceSha256',{})
+    if not pins:errors.append('Staff page source manifest missing')
+    for name,expected in pins.items():
+        path=R/name
+        if not path.is_file() or __import__('hashlib').sha256(path.read_bytes()).hexdigest()!=expected:errors.append('Staff page fingerprint '+name)
+    protected=[p for p in (R/'frontend/app/admin').rglob('page.tsx') if p.relative_to(R).as_posix()!='frontend/app/admin/login/page.tsx']
+    if len(protected)!=24:errors.append('Staff page inventory changed')
+    for path in protected:
+        if 'await requireStaffPage();' not in path.read_text() or 'force-dynamic' not in path.read_text():errors.append('Staff page gate missing '+str(path.relative_to(R)))
+    if 'requireStaffPage' in (R/'frontend/app/admin/login/page.tsx').read_text():errors.append('Staff login must remain exempt')
+    if record.get('runtimeAuthority')!='NONE':errors.append('Staff source scope cannot grant runtime')
+    return errors
+
+def STAFF_PAGE_main(admission=False):
+    record=json.loads((R/'knowledge/execution/status.json').read_text()).get('staffPageSecurity',{})
+    errors=STAFF_PAGE_candidate_errors(record)
+    if admission and (record.get('status')!='READY' or record.get('authority',{}).get('status')!='APPROVED' or not __import__('re').fullmatch('[0-9a-f]{64}',record.get('authority',{}).get('requestSha256') or '')):errors.append('Exact external Owner source approval and READY admission missing')
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    import copy
+    for field,value in [('baseline','forged'),('runtimeAuthority','ALLOWED')]:
+        forged=copy.deepcopy(record);forged[field]=value
+        if not STAFF_PAGE_candidate_errors(forged):raise ValueError('Staff negative control accepted '+field)
+    forged=copy.deepcopy(record);name=next(iter(forged['sourceSha256']));forged['sourceSha256'][name]='0'*64
+    if not STAFF_PAGE_candidate_errors(forged):raise ValueError('Staff fingerprint negative control accepted')
+    if admission:
+        for field,value in [('status','BLOCKED'),('authority',{'status':'APPROVED','requestSha256':'0'*64}),('historicalEvidenceDecision',{'status':'APPROVED','main':'forged'})]:
+            forged=copy.deepcopy(record);forged[field]=value
+            if not STAFF_PAGE_authority_errors(forged):raise ValueError('Staff approval negative control accepted '+field)
+    print('PASS Staff candidate exact fingerprints,24page gate inventory,login exemption and baseline/runtime/tamper negative controls; no publication/runtime/replay PASS implied')
+    return 0
+
+def STAFF_PAGE_authority_errors(record):
+    errors=[]
+    if record.get('status')!='READY' or record.get('authority',{}).get('status')!='APPROVED' or record.get('authority',{}).get('requestSha256')!='aea67a11f557d59f0ccbce7719880694f69d41a38249c30dc75c7b61d071f5bc':errors.append('Exact Staff Owner request/status mismatch')
+    evidence=record.get('historicalEvidenceDecision',{})
+    if evidence.get('status')!='APPROVED' or evidence.get('main')!='76608c2a752d82083caa41766f74cdd295fac359' or evidence.get('foundationRun')!=47320995245 or evidence.get('serverlessRun')!=47320994993 or evidence.get('freshLocalReplay')!='INCOMPLETE' or evidence.get('fullReadingClaim') is not False:errors.append('Task-specific historical evidence scope mismatch')
+    return errors
+
+def STAFF_PAGE_successor_errors(publication=False):
+    record=json.loads((R/'knowledge/execution/status.json').read_text()).get('staffPageSecurity',{})
+    errors=STAFF_PAGE_candidate_errors(record)
+    before=(R/'knowledge/execution/validate_execution.py').read_text().split('def STAFF_PAGE_candidate_errors(',1)[0]+"if __name__ == '__main__':\n    raise SystemExit(HJR_main())\n"
+    if __import__('hashlib').sha256(before.encode()).hexdigest()!='9eda5647a5527b2c8921fcc8924fd270fc4e5ade6781c7e7b64186a5fe60ff0f':errors.append('Historical validator prefix changed')
+    for name in ['status.json','change-sets.json','test-plan.json','requirements.json']:
+        current=json.loads((R/'knowledge/execution'/name).read_text())
+        if current.pop('staffPageSecurity',None)!=record:errors.append('Staff successor registry mismatch '+name)
+        baseline=json.loads(v41_git('show',record['baseline']+':knowledge/execution/'+name,text=True))
+        if current!=baseline:errors.append('Historical registry changed '+name)
+    for name,pin in record.get('baselineInputs',{}).items():
+        expected=record.get('sourceSha256',{}).get(name,pin)
+        if not (R/name).is_file() or __import__('hashlib').sha256((R/name).read_bytes()).hexdigest()!=expected:errors.append('Unadmitted build input changed '+name)
+    errors.extend(STAFF_PAGE_authority_errors(record))
+    return errors
+
+receipt_admission_successor_errors=STAFF_PAGE_successor_errors
 if __name__ == '__main__':
+    args=__import__('sys').argv[1:]
+    if args==['--staff-page-candidate-checks']:
+        raise SystemExit(STAFF_PAGE_main())
+    if args==['--staff-page-admission-only']:
+        errors=STAFF_PAGE_successor_errors()
+        if errors:print('\n'.join('FAIL '+e for e in errors));raise SystemExit(1)
+        raise SystemExit(STAFF_PAGE_main(admission=True))
+    if (R/'knowledge/execution/status.json').is_file() and json.loads((R/'knowledge/execution/status.json').read_text()).get('staffPageSecurity'):
+        if args not in ([],['--serverless-admission-only'],['--hosted-container-admission-only'],['--dockerfile-parser-admission-only'],['--health-job-admission-only']):
+            print('FAIL unknown Staff successor arguments');raise SystemExit(1)
+        errors=STAFF_PAGE_successor_errors(publication=True)
+        if errors:print('\n'.join('FAIL '+e for e in errors));raise SystemExit(1)
+        raise SystemExit(STAFF_PAGE_main(admission=True))
     raise SystemExit(HJR_main())

@@ -5,7 +5,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { isActive } from "../lib/navigation.ts";
 import Home from "../app/page.tsx";
-import Admin from "../app/admin/page.tsx";
+import Admin from "../components/staff-workspace.tsx"; // View-only assertions; protected-page authorization is tested separately.
 const source = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 test("active sections match segment boundaries without matching the admin root everywhere", () => {
 	assert.ok(isActive("/rooms/a", "/rooms"));
