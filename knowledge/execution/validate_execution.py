@@ -22900,23 +22900,84 @@ def STAFF_PAGE_authority_errors(record):
     if evidence.get('status')!='APPROVED' or evidence.get('main')!='76608c2a752d82083caa41766f74cdd295fac359' or evidence.get('foundationRun')!=47320995245 or evidence.get('serverlessRun')!=47320994993 or evidence.get('freshLocalReplay')!='INCOMPLETE' or evidence.get('fullReadingClaim') is not False:errors.append('Task-specific historical evidence scope mismatch')
     return errors
 
-def STAFF_PAGE_successor_errors(publication=False):
+def STAFF_PAGE_ci_projection(current,amendment):
+    if not amendment:return
+    if __import__('hashlib').sha256(json.dumps(amendment,sort_keys=True,separators=(',',':')).encode()).hexdigest()!='7098bbd7834d1ec266d8cb99f21d0a930d5e413525b3376c70fe7907d2ff63d3':raise ValueError('Staff mandatory CI fingerprint lineage changed')
+    before=amendment['priorAuthority'];after=amendment['successorAuthority']
+    if current['serverlessImplementation']['ciSqlQualification']!=after:raise ValueError('Staff mandatory CI installed authority mismatch')
+    if __import__('hashlib').sha256(before['requestRaw'].encode()).hexdigest()!='f27d88c18599bfb31a3f0c75ba092c5725431289b333aeccc12c610558ad1a24' or __import__('hashlib').sha256(after['requestRaw'].encode()).hexdigest()!='3e05ad72250a7c455c99269c39d1778310a586df46f7181fad51df5c87850faa':raise ValueError('Staff mandatory CI exact request mismatch')
+    prior=json.loads(before['requestRaw']);successor=json.loads(after['requestRaw'])
+    for name in ['frontend/package.json','backend/src/main/java/com/cinenest/identity/internal/IdentitySecurity.java']:
+        if successor['sourceSha256'][name]!=__import__('hashlib').sha256((R/name).read_bytes()).hexdigest():raise ValueError('Staff mandatory CI source mismatch')
+        successor['sourceSha256'][name]=prior['sourceSha256'][name]
+    if successor!=prior:raise ValueError('Staff mandatory CI changed more than two exact source fingerprints')
+    current['serverlessImplementation']['ciSqlQualification']=before
+
+STAFF_PAGE_MANIFEST_NORMALIZED_SHA = 'eed1226ba7ba83ded17a1f57a92e4984bd0c1191e87100b55c67a35cffc9a338'
+def STAFF_PAGE_knowledge_errors():
+    errors=[]
+    try:
+        manifest=json.loads((R/'knowledge/manifest.json').read_text())
+        normalized=json.loads(json.dumps(manifest))
+        for item in normalized['files']:
+            if item['path']=='execution/validate_execution.py':item['sha256']='0'*64
+        digest=__import__('hashlib').sha256(json.dumps(normalized,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        if digest!=STAFF_PAGE_MANIFEST_NORMALIZED_SHA:errors.append('Staff exact Knowledge Base manifest drift')
+        for item in manifest['files']:
+            if item['path']=='manifest.json':continue
+            path=R/'knowledge'/item['path']
+            if not path.is_file() or path.is_symlink() or __import__('hashlib').sha256(path.read_bytes()).hexdigest()!=item['sha256']:errors.append('Staff Knowledge Base content drift '+item['path'])
+        for item in manifest.get('externalInstructionFiles',[]):
+            if __import__('hashlib').sha256((R/item['path']).read_bytes()).hexdigest()!=item['sha256']:errors.append('Staff instruction drift')
+    except (OSError,KeyError,ValueError,TypeError):errors.append('Staff Knowledge Base integrity unavailable')
+    return errors
+
+def _STAFF_PAGE_successor_errors_checked(publication=False):
     record=json.loads((R/'knowledge/execution/status.json').read_text()).get('staffPageSecurity',{})
     errors=STAFF_PAGE_candidate_errors(record)
+    errors.extend(STAFF_PAGE_knowledge_errors())
+    allowed=set(record.get('sourceSha256',{}))|{'knowledge/execution/change-sets.json','knowledge/execution/status.json','knowledge/execution/test-plan.json','knowledge/execution/requirements.json','knowledge/execution/validate_execution.py','knowledge/manifest.json','knowledge/PROGRESS.md','knowledge/product/FEATURE_CATALOG.md','knowledge/guides/USER_GUIDE.md'}
+    changed=parse_git_paths(subprocess.check_output(['git','-C',str(R),'diff',record['baseline'],'--name-only','--'],text=True))
+    if '.gitignore' in changed:
+        observed=__import__('hashlib').sha256((R/'.gitignore').read_bytes()).hexdigest()
+        committed=__import__('hashlib').sha256(v41_git('show',record['baseline']+':.gitignore')).hexdigest()
+        if observed in {committed,'2250d8fe7c55dc27e375e2f0f8d5e50b7ed8f1654c4ee2b28fe936da694d70d1'}:changed.remove('.gitignore')
+    if changed-allowed:errors.append('Unadmitted Staff successor changed path')
+    if __import__('hashlib').sha256((R/'scripts/test-governance-controls.py').read_bytes()).hexdigest()!='0b7f3409cc537da92f8076ff2a4d6725d568f2194761f0a9b4e83458b7fc97ad':errors.append('Standalone governance controls changed')
     before=(R/'knowledge/execution/validate_execution.py').read_text().split('def STAFF_PAGE_candidate_errors(',1)[0]+"if __name__ == '__main__':\n    raise SystemExit(HJR_main())\n"
     if __import__('hashlib').sha256(before.encode()).hexdigest()!='9eda5647a5527b2c8921fcc8924fd270fc4e5ade6781c7e7b64186a5fe60ff0f':errors.append('Historical validator prefix changed')
     for name in ['status.json','change-sets.json','test-plan.json','requirements.json']:
         current=json.loads((R/'knowledge/execution'/name).read_text())
         if current.pop('staffPageSecurity',None)!=record:errors.append('Staff successor registry mismatch '+name)
+        amendment=current.pop('staffPageCiFingerprint',None)
+        try:STAFF_PAGE_ci_projection(current,amendment)
+        except (ValueError,KeyError,TypeError) as failure:errors.append(str(failure))
         baseline=json.loads(v41_git('show',record['baseline']+':knowledge/execution/'+name,text=True))
         if current!=baseline:errors.append('Historical registry changed '+name)
+    migrationRoot=R/'backend/src/main/resources/db/migration'
+    expectedMigrations={name for name in record.get('baselineInputs',{}) if name.startswith('backend/src/main/resources/db/migration/V') and name.endswith('.sql')}
+    actualMigrations={path.relative_to(R).as_posix() for path in migrationRoot.glob('V*.sql')}
+    if len(expectedMigrations)!=48 or actualMigrations!=expectedMigrations:errors.append('Staff successor migration inventory drift')
     for name,pin in record.get('baselineInputs',{}).items():
         expected=record.get('sourceSha256',{}).get(name,pin)
         if not (R/name).is_file() or __import__('hashlib').sha256((R/name).read_bytes()).hexdigest()!=expected:errors.append('Unadmitted build input changed '+name)
     errors.extend(STAFF_PAGE_authority_errors(record))
     return errors
 
+def STAFF_PAGE_successor_errors(publication=False):
+    try:return _STAFF_PAGE_successor_errors_checked(publication=publication)
+    except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):return ['Staff successor integrity unavailable or malformed']
+
+def STAFF_PAGE_inert_ci_main():
+    args=__import__('sys').argv[1:]
+    if args not in ([],['--serverless-admission-only'],['--hosted-container-admission-only'],['--dockerfile-parser-admission-only'],['--health-job-admission-only'],['--staff-page-admission-only']):
+        print('FAIL unknown Staff successor arguments');return 1
+    errors=STAFF_PAGE_successor_errors(publication=True)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    return STAFF_PAGE_main(admission=True)
+
 receipt_admission_successor_errors=STAFF_PAGE_successor_errors
+inert_ci_main=STAFF_PAGE_inert_ci_main
 if __name__ == '__main__':
     args=__import__('sys').argv[1:]
     if args==['--staff-page-candidate-checks']:

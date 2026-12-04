@@ -467,7 +467,7 @@
       "path": "execution/change-sets.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "3c25a3137f839112e5e2a6fc08a7f0b088b287b62087e4d37dd866cd4ff92712",
+      "sha256": "81c10c2d80448c4a542f3c2a4efc8f7f63585f086e5a08bfbb26f2c095e4f8f9",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -558,7 +558,7 @@
       "path": "execution/status.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "3bb387cb93915bddf4c0d88c701beb0f0dae9df386f94ccff0ad7eac42acf78a",
+      "sha256": "6514d9c27c1c5651af425abc60931b23d9b7c77582f523eea74586af2b9bc796",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -572,7 +572,7 @@
       "path": "execution/validate_execution.py",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "a402c206a39f4624e78290fd9a4966564a43bf92cbf8a195c059b713ae7500e0",
+      "sha256": "69373d975cf637a0aef4c01ede11401cbf6029e2c88945fc489a1016bc491765",
       "authority": "structured-asset-or-evidence"
     },
     {
