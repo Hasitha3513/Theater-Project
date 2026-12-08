@@ -1,4 +1,4 @@
-# OFFLINE TEMPLATE. No deployment, IAM binding, credential installation or production authority.
+# OFFLINE TEMPLATE. NOT DEPLOYABLE. No deployment, IAM binding, credential installation or production authority.
 # Resolve every placeholder and qualify the native frontend-to-backend identity before admission.
 apiVersion: serving.knative.dev/v1
 kind: Service
@@ -31,13 +31,33 @@ spec:
             - name: SPRING_PROFILES_ACTIVE
               value: production
             - name: CINENEST_WORKER_MODEL
-              value: EVENT_DRIVEN
+              value: INSTANCE_CPU # Validator-supported inactive Customer configuration; all polling remains disabled.
             - name: CINENEST_DB_POOL_MAX
               value: '2'
             - name: CINENEST_PRODUCTION_REALM
               value: customer
             - name: CINENEST_DEFERRED_ENABLED
               value: 'false' # Remains closed until V49, provider transport and protected origin qualify.
+            - name: CINENEST_PRICING_PUBLICATION_WORKER_ENABLED
+              value: 'false'
+            - name: CINENEST_BOOKING_WORKER_ENABLED
+              value: 'false'
+            - name: CINENEST_BOOKING_EXTENSION_RESERVATIONS_WORKER_ENABLED
+              value: 'false'
+            - name: CINENEST_VERIFICATION_WORKER_ENABLED
+              value: 'false'
+            - name: CINENEST_IDENTITY_CUSTOMER_DELIVERY_WORKER_ENABLED
+              value: 'false'
+            - name: CINENEST_NOTIFICATIONS_WORKER_ENABLED
+              value: 'false'
+            - name: CINENEST_BANK_WORKER_ENABLED
+              value: 'false'
+            - name: CINENEST_BANK_LEDGER_WORKER_ENABLED
+              value: 'false'
+            - name: CINENEST_ACCESS_WORKER_ENABLED
+              value: 'false'
+            - name: CINENEST_IOT_WORKER_ENABLED
+              value: 'false'
           startupProbe:
             httpGet:
               path: /health/ready
