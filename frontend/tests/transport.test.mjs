@@ -9,7 +9,7 @@ test("packaged session adapter forwards only existing routes/cookie and preserve
  const backend=createServer((req,res)=>{
   calls.push({url:req.url,cookie:req.headers.cookie,authorization:req.headers.authorization,csrf:req.headers["x-csrf-token"]});
   if(req.url==="/api/bookings"){res.writeHead(401);res.end();return;}
-  if(req.url==="/api/session/logout"){res.writeHead(req.headers["x-csrf-token"]==="synthetic-csrf"?204:403);res.end();return;}
+  if(req.url==="/api/session/logout"){res.writeHead(req.headers["x-csrf-token"]==="synthetic-csrf"?204:req.headers["x-csrf-token"]==="synthetic-expired"?401:403);res.end();return;}
   res.setHeader("Content-Type","application/json");
   if(req.url==="/api/session/csrf")res.end(JSON.stringify({token:"synthetic-csrf",headerName:"X-CSRF-TOKEN"}));
   else res.end(JSON.stringify({accountId:id,eligibility:"ELIGIBLE",privateField:"must-not-forward"}));
@@ -27,10 +27,17 @@ test("packaged session adapter forwards only existing routes/cookie and preserve
   assert.equal(response.status,200);assert.match(response.headers.get("cache-control"),/no-store/);assert.deepEqual(await response.json(),{accountId:id,eligibility:"ELIGIBLE"});
   assert.deepEqual(calls[0],{url:"/api/accounts/me",cookie:"CINENEST_SESSION=synthetic-session",authorization:undefined,csrf:undefined});
   const count=calls.length;
-  assert.equal((await fetch(`${base}/api/session/logout`,{method:"POST",headers:{Origin:"https://other.invalid","X-CSRF-TOKEN":"synthetic-csrf"}})).status,403);assert.equal(calls.length,count);
+  const crossOriginDenial=await fetch(`${base}/api/session/logout`,{method:"POST",headers:{Origin:"https://other.invalid","X-CSRF-TOKEN":"synthetic-csrf"}});
+  assert.equal(crossOriginDenial.status,403);assert.equal(crossOriginDenial.headers.get("cache-control"),"no-store");assert.equal(crossOriginDenial.headers.get("set-cookie"),null);assert.equal(await crossOriginDenial.text(),"");assert.equal(calls.length,count);
+  const missingTokenDenial=await fetch(`${base}/api/session/logout`,{method:"POST",headers:{Origin:base}});
+  assert.equal(missingTokenDenial.status,403);assert.equal(missingTokenDenial.headers.get("cache-control"),"no-store");assert.equal(missingTokenDenial.headers.get("set-cookie"),null);assert.equal(await missingTokenDenial.text(),"");assert.equal(calls.length,count);
   const csrf=await(await fetch(`${base}/api/session/csrf`)).json();
   assert.equal((await fetch(`${base}/api/session/logout`,{method:"POST",headers:{Origin:base,[csrf.headerName]:csrf.token}})).status,204);
   assert.equal(calls.at(-1).csrf,"synthetic-csrf");
+  for(const [token,status] of [["synthetic-wrong",403],["synthetic-expired",401]]){
+   const denial=await fetch(`${base}/api/session/logout`,{method:"POST",headers:{Origin:base,"X-CSRF-TOKEN":token}});
+   assert.equal(denial.status,status);assert.equal(denial.headers.get("cache-control"),"no-store");assert.equal(denial.headers.get("set-cookie"),null);assert.equal(await denial.text(),"");assert.equal(calls.at(-1).csrf,token);
+  }
   assert.equal((await fetch(`${base}/api/bookings`)).status,401);
  }finally{const stopped=once(child,"exit");child.kill("SIGTERM");await stopped;await new Promise(r=>backend.close(r));}
 });

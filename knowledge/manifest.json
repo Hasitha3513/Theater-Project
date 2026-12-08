@@ -418,7 +418,7 @@
       "path": "PROGRESS.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "665b0ac9381d1358feccaa79c38d9e6f860a7ce8925bd7ce8f02472f560b6453",
+      "sha256": "f459eca7f5781bcc826630f23e073e9c303415132bdbe62fa27c1ac9d55c1925",
       "authority": "canonical-prose"
     },
     {
@@ -467,7 +467,7 @@
       "path": "execution/change-sets.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "81c10c2d80448c4a542f3c2a4efc8f7f63585f086e5a08bfbb26f2c095e4f8f9",
+      "sha256": "8be7e9e37dbeb68c52cee11659111e3e0676014c2a8eaf00683fab85a7bbd1a5",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -544,7 +544,7 @@
       "path": "execution/requirements.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "70708ca3d8ea46cb717474712ecd523dcc750495bbc745b0fae444e2ed9dd51d",
+      "sha256": "db89f0006f57fe28ef16345857e268abdd558c681ddadaff6d542a017daab1ee",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -558,21 +558,21 @@
       "path": "execution/status.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "6514d9c27c1c5651af425abc60931b23d9b7c77582f523eea74586af2b9bc796",
+      "sha256": "971b7b4bac9c47a19bfdc93990f494b7907de5c6bb99823ec48b5fc2cffb1002",
       "authority": "structured-asset-or-evidence"
     },
     {
       "path": "execution/test-plan.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "f6c0f2382471036e2101175c0bcd40af36b5ce4be913c19860577fe0ff7949ba",
+      "sha256": "8b34c98d1323c472ebe35dfa8b0502c1c65b68cabb623c8820614457c1794bc4",
       "authority": "structured-asset-or-evidence"
     },
     {
       "path": "execution/validate_execution.py",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "69373d975cf637a0aef4c01ede11401cbf6029e2c88945fc489a1016bc491765",
+      "sha256": "105d1d54d6da644446c769a870f2e94b99b43b2695cc5247f1f3695a68f16521",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -939,7 +939,7 @@
   "externalInstructionFiles": [
     {
       "path": "AGENTS.md",
-      "sha256": "c6c7f1afc8c8b5c90dc7f6148aee99d9acc461b9a267647dc574169610ba9c9c",
+      "sha256": "933d9a1c9ccadb9213f6ba37a73548d3f17672c856e51298a0bd6e6d1d341a83",
       "purpose": "Current root entry; charter consolidated into PROGRESS.md"
     }
   ],
