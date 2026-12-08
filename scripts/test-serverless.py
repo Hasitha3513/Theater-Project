@@ -155,4 +155,25 @@ class HostedOfflineDependencyPreparation(unittest.TestCase):
         self.assertLess(workflow.index(warm),workflow.index('python3 -B scripts/verify-serverless.py --qualify-mandatory-ci-sql'))
         self.assertNotIn('-DskipTests test-compile',workflow)
         self.assertIn("'./mvnw','-B','-o'",(ROOT/'scripts/verify-serverless.py').read_text())
+
+class InactiveBackendTemplate(unittest.TestCase):
+    FLAGS = ['CINENEST_PRICING_PUBLICATION_WORKER_ENABLED','CINENEST_BOOKING_WORKER_ENABLED','CINENEST_BOOKING_EXTENSION_RESERVATIONS_WORKER_ENABLED','CINENEST_VERIFICATION_WORKER_ENABLED','CINENEST_IDENTITY_CUSTOMER_DELIVERY_WORKER_ENABLED','CINENEST_NOTIFICATIONS_WORKER_ENABLED','CINENEST_BANK_WORKER_ENABLED','CINENEST_BANK_LEDGER_WORKER_ENABLED','CINENEST_ACCESS_WORKER_ENABLED','CINENEST_IOT_WORKER_ENABLED']
+    def template(self):return (ROOT/'deployment/serverless/backend.template.yaml').read_text()
+    def test_customer_inactive_model_and_deferred_disabled(self):
+        text=self.template();self.assertIn('value: INSTANCE_CPU',text);self.assertNotIn('value: EVENT_DRIVEN',text);self.assertNotIn('value: NO_BACKGROUND_WORKERS',text)
+        self.assertIn("- name: CINENEST_DEFERRED_ENABLED\n              value: 'false'",text)
+    def test_all_ten_actual_polling_configuration_flags_disabled(self):
+        text=self.template()
+        for flag in self.FLAGS:
+            with self.subTest(flag=flag):self.assertIn('- name: '+flag+"\n              value: 'false'",text)
+    def test_request_billing_resources_and_non_deployable_notice(self):
+        text=self.template()
+        for fragment in ['# OFFLINE TEMPLATE.',"run.googleapis.com/cpu-throttling: 'true'","autoscaling.knative.dev/minScale: '0'","autoscaling.knative.dev/maxScale: '2'",'containerConcurrency: 4',"cpu: '1'",'memory: 2Gi',"- name: CINENEST_DB_POOL_MAX\n              value: '2'",'/health/ready','/health/live','sslmode=verify-full']:
+            with self.subTest(fragment=fragment):self.assertIn(fragment,text)
+    def test_validator_activation_and_staff_contract_not_weakened(self):
+        code=(ROOT/'backend/src/main/java/com/cinenest/foundation/internal/ProductionRuntimeConfiguration.java').read_text()
+        self.assertIn('if(deferred!=workers.equals("EVENT_DRIVEN"))throw new IllegalArgumentException();',code)
+        self.assertIn('if(!realm.equals("staff"))throw new IllegalArgumentException();',code)
+        self.assertIn('"CINENEST_SERVERLESS_QUALIFICATION_REF","CINENEST_DB_NETWORK_APPROVAL_REF","CINENEST_ORIGIN_SECURITY_APPROVAL_REF"',code)
+
 if __name__=='__main__':unittest.main()
