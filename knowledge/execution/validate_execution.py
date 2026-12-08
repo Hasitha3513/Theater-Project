@@ -23140,10 +23140,118 @@ def CSRF_inert_ci_main():
 
 receipt_admission_successor_errors=CSRF_candidate_errors
 inert_ci_main=CSRF_inert_ci_main
-if __name__=='__main__':
-    if _csrf_sys.argv[1:]==['--csrf-cache-candidate-checks']:
-        errors=CSRF_candidate_errors(publication=False)
-        if not errors:errors.extend(CSRF_baseline_errors())
-        if errors:print('\n'.join('FAIL '+x for x in errors));raise SystemExit(1)
-        print('PASS private CSRF candidate only; Owner/source/CI admission remains PENDING, fresh full local replay INCOMPLETE');raise SystemExit(0)
-    raise SystemExit(CSRF_inert_ci_main())
+
+# CN-SOLO-DEVELOPER-GOVERNANCE-20261208 bounded successor
+SOLO_BASE = '21a14dc29ddb716eab7fd9d7b5eae90f8335598d'
+SOLO_PATHS = ['AGENTS.md', 'knowledge/PROGRESS.md', 'knowledge/execution/status.json', 'knowledge/execution/change-sets.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json']
+SOLO_BODY = {'id': 'CN-SOLO-DEVELOPER-GOVERNANCE-20261208', 'baseline': '21a14dc29ddb716eab7fd9d7b5eae90f8335598d', 'owner': 'Hasitha3513', 'scope': 'Ordinary application PRs only; explicit inclusion of PR51 CSRF source successor once this exact amendment is approved and effective. No general approval of unrelated governance changes.', 'requirements': ['Explicit Owner source approval', 'Documented AI-assisted code review with exact head, scope, findings, dispositions and limitations; AI review is not independent human approval', 'Mandatory automated security and architecture checks', 'Required regression and integration tests', 'Foundation and Serverless CI SUCCESS on the exact merge candidate', 'Complete historical replay where required; no substitution of partial admission checks', 'Verified source fingerprints and KB/manifest integrity', 'Explicit Owner-authorized merge for the exact candidate; no merge from source approval alone'], 'limitations': ['No waiver of physical safety, financial, legal, privacy, database or provider acceptance', 'No new spending, provider execution, SQL, IAM, DNS or production authority', 'No collaborator invitations, access grants, invented reviewer or claimed human review', 'A policy change or security weakening requires its own exact admission; this ordinary-PR rule cannot authorize itself', 'Unresolved blocking findings or failed/missing checks prevent merge'], 'reviewEvidenceOwner': 'Existing status/change-set records plus immutable task evidence and PR description; no new KB file', 'supersedes': 'Only independent-human ordinary code-review requirement, prospectively after exact Owner approval; historical requirements/evidence remain unchanged', 'applicationToPR51': 'Permitted under this amendment only after READY, with updated exact-head CI and full replay; no automatic merge', 'paths': ['AGENTS.md', 'knowledge/PROGRESS.md', 'knowledge/execution/status.json', 'knowledge/execution/change-sets.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json']}
+SOLO_FIXED = {'AGENTS.md': '933d9a1c9ccadb9213f6ba37a73548d3f17672c856e51298a0bd6e6d1d341a83', 'knowledge/PROGRESS.md': 'f459eca7f5781bcc826630f23e073e9c303415132bdbe62fa27c1ac9d55c1925'}
+SOLO_PREFIX_SHA = '05074eed8fe48bf767065ddf2a39787bf514a1e5a6d05f3dc52c52138a2ebd20'
+SOLO_KB_SHA = 'e692bc2d4581cab4419d634952c54005785bf9da2009c1fb0007c429746356bf'
+def SOLO_normalize(data):
+    data=_csrf_copy.deepcopy(data)
+    if 'soloDeveloperGovernance'in data:
+        data['soloDeveloperGovernance']['status']='PROPOSED'
+        data['soloDeveloperGovernance']['authority']={'status':'PENDING','requestSha256':'PENDING','ownerEvidenceSha256':'PENDING'}
+    return data
+def SOLO_errors(publication=True):
+    errors=[]
+    try:
+        record=json.loads((R/'knowledge/execution/status.json').read_text()).get('soloDeveloperGovernance',{})
+        body=_csrf_copy.deepcopy(record);body.pop('status',None);authority=body.pop('authority',{})
+        if body!=SOLO_BODY:errors.append('Solo policy scope or mandatory gates changed')
+        if publication and (record.get('status')!='READY'or authority.get('status')!='APPROVED'or any(not re.fullmatch('[a-f0-9]{64}',str(authority.get(k,'')))for k in ['requestSha256','ownerEvidenceSha256'])):errors.append('Solo exact Owner approval/READY missing')
+        for name in ['status.json','change-sets.json']:
+            current=json.loads((R/'knowledge/execution'/name).read_text())
+            if current.pop('soloDeveloperGovernance',None)!=record:errors.append('Solo registry disagreement')
+            base=json.loads(subprocess.check_output(['git','-C',str(R),'show',SOLO_BASE+':knowledge/execution/'+name]))
+            if current!=base:errors.append('Historical registry changed '+name)
+        for name,pin in SOLO_FIXED.items():
+            if (R/name).is_symlink()or CSRF_digest((R/name).read_bytes())!=pin:errors.append('Solo exact policy content drift '+name)
+        prefix=(R/'knowledge/execution/validate_execution.py').read_text().split('# CN-SOLO-DEVELOPER-GOVERNANCE-20261208 bounded successor',1)[0]
+        if CSRF_digest(prefix.encode())!=SOLO_PREFIX_SHA:errors.append('Solo frozen validator prefix changed')
+        manifest=json.loads((R/'knowledge/manifest.json').read_text());norm=_csrf_copy.deepcopy(manifest)
+        for row in norm['files']:
+            if row['path']=='execution/validate_execution.py':row['sha256']='0'*64
+            elif row['path']in ['execution/status.json','execution/change-sets.json']:row['sha256']=CSRF_digest((json.dumps(SOLO_normalize(json.loads((R/'knowledge'/row['path']).read_text())),indent=2)+'\n').encode())
+        if CSRF_digest(json.dumps(norm,sort_keys=True,separators=(',',':')).encode())!=SOLO_KB_SHA:errors.append('Solo exact KB manifest scope drift')
+        for row in manifest['files']:
+            if row['path']=='manifest.json':continue
+            f=R/'knowledge'/row['path']
+            if f.is_symlink()or CSRF_digest(f.read_bytes())!=row['sha256']:errors.append('Solo KB hash drift '+row['path'])
+        if {p.relative_to(R/'knowledge').as_posix()for p in (R/'knowledge').rglob('*')if p.is_file()and'__pycache__'not in p.parts}!={row['path']for row in manifest['files']}:errors.append('Solo KB inventory drift')
+        changed=set(parse_git_paths(subprocess.check_output(['git','-C',str(R),'diff',SOLO_BASE,'--name-only'],text=True)))
+        if '.gitignore'in changed and CSRF_digest((R/'.gitignore').read_bytes())==CSRF_UNRELATED_GITIGNORE_SHA:changed.remove('.gitignore')
+        if changed-set(SOLO_PATHS):errors.append('Solo unadmitted tracked path')
+        untracked=parse_git_paths(subprocess.check_output(['git','-C',str(R),'ls-files','--others','--exclude-standard'],text=True))
+        if CSRF_unadmitted_source_paths(untracked):errors.append('Solo unadmitted new source')
+        if (R/'frontend/.open-next').is_symlink():errors.append('Solo generated output symlink denied')
+        if (R/'scripts/test-governance-controls.py').read_bytes()!=subprocess.check_output(['git','-C',str(R),'show',SOLO_BASE+':scripts/test-governance-controls.py']):errors.append('Solo standalone controls changed')
+        baseline=json.loads(subprocess.check_output(['git','-C',str(R),'show',SOLO_BASE+':knowledge/execution/status.json']))
+        pins=dict(baseline['staffPageSecurity']['baselineInputs']);pins.update(baseline['staffPageSecurity']['sourceSha256']);pins.update(CSRF_APP_PINS)
+        for name,pin in pins.items():
+            if CSRF_digest((R/name).read_bytes())!=pin:errors.append('Solo application/migration drift '+name)
+        expected={p for p in pins if p.startswith('backend/src/main/resources/db/migration/V')and p.endswith('.sql')}
+        actual={p.relative_to(R).as_posix()for p in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}
+        if len(expected)!=48 or actual!=expected:errors.append('Solo migration inventory drift')
+    except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):errors.append('Solo malformed or unavailable admission')
+    return errors
+def SOLO_full_historical_replay():
+    """Run the unchanged pre-shortcut chain on the existing Foundation runner."""
+    import os,sys,tempfile,shutil,signal,time
+    env=dict(os.environ)
+    if env.get('GITHUB_ACTIONS')!='true' or env.get('GITHUB_REPOSITORY')!='Hasitha3513/Theater-Project' or env.get('GITHUB_WORKFLOW')!='CineNest foundation':
+        print('FAIL full historical replay requires the existing admitted Foundation runner');return 1
+    head=subprocess.check_output(['git','-C',str(R),'rev-parse','HEAD'],text=True).strip()
+    binding={'head':head,'validatorSha256':CSRF_digest((R/'knowledge/execution/validate_execution.py').read_bytes()),'frozenEntry':'76608c2a752d82083caa41766f74cdd295fac359','frozenValidatorSha256':'9eda5647a5527b2c8921fcc8924fd270fc4e5ade6781c7e7b64186a5fe60ff0f'}
+    runner=Path(env['RUNNER_TEMP']).resolve(strict=True)
+    receipt=runner/('cinenest-solo-full-history-'+head+'.json')
+    if receipt.exists():
+        saved=json.loads(receipt.read_text())
+        if saved==dict(binding,status='PASS',exitCode=0,cleanup='PASS'):
+            print('PASS full historical replay already executed for these exact head/validator bindings');return 0
+        print('FAIL historical receipt mismatch; no silent reuse');return 1
+    if shutil.disk_usage('/tmp').free<5*1024**3:
+        print('FAIL full historical replay persistent temporary capacity below5GiB');return 1
+    try:
+        TRUSTED_BANK_prepare_jdbc();TRUSTED_BANK_jdbc_controls()
+        common=subprocess.check_output(['git','-C',str(R),'rev-parse','--absolute-git-dir'],text=True).strip()
+        env=retained_replay_environment(common,env);env['TMPDIR']='/tmp';env['GIT_OPTIONAL_LOCKS']='0'
+        with tempfile.TemporaryDirectory(prefix='cinenest-solo-full-history-')as folder:
+            target=Path(folder)/'predecessor'
+            subprocess.run(['git','clone','--quiet','--shared','--no-checkout','--',common,str(target)],check=True,env=env)
+            subprocess.run(['git','-C',str(target),'checkout','--quiet','--detach',binding['frozenEntry']],check=True,env=env)
+            if CSRF_digest((target/'knowledge/execution/validate_execution.py').read_bytes())!=binding['frozenValidatorSha256']:raise ValueError('Frozen entry validator identity mismatch')
+            if (target/'frontend/package-lock.json').read_bytes()!=(R/'frontend/package-lock.json').read_bytes():raise ValueError('Frozen entry dependency lock mismatch')
+            dependencies=R/'frontend/node_modules'
+            if not (dependencies/'typescript/package.json').is_file():raise ValueError('Current exact dependency installation missing')
+            (target/'frontend/node_modules').symlink_to(dependencies.resolve(),target_is_directory=True)
+            with (target/'.git/info/exclude').open('a')as stream:stream.write('\n/frontend/node_modules\n')
+            # No admission-only flag: execute every frozen predecessor and assertion.
+            process=subprocess.Popen([sys.executable,'-u','-B','knowledge/execution/validate_execution.py'],cwd=target,env=env,start_new_session=True)
+            try:code=process.wait(timeout=1200)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid,signal.SIGTERM)
+                try:process.wait(timeout=10)
+                except subprocess.TimeoutExpired:os.killpg(process.pid,signal.SIGKILL);process.wait()
+                print('FAIL full historical replay bounded1200seconds exhausted; no PASS receipt');return 1
+            if code:
+                print('FAIL unchanged full historical replay exit '+str(code));return 1
+        receipt.write_text(json.dumps(dict(binding,status='PASS',exitCode=0,cleanup='PASS'),indent=2)+'\n')
+        print('PASS COMPLETE full immutable historical replay; actual frozen entry and all predecessors exited0; owned root cleanup PASS')
+        return 0
+    except (OSError,ValueError,KeyError,subprocess.SubprocessError)as failure:
+        print('FAIL full historical replay '+type(failure).__name__);return 1
+
+def SOLO_main():
+    args=_csrf_sys.argv[1:]
+    candidate=args==['--solo-candidate-checks']
+    if args not in [[],['--solo-candidate-checks'],['--solo-admission-only'],['--serverless-admission-only'],['--hosted-container-admission-only'],['--dockerfile-parser-admission-only'],['--health-job-admission-only'],['--staff-page-admission-only']]:print('FAIL unknown Solo arguments');return 1
+    errors=SOLO_errors(publication=not candidate)
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    if not args and _csrf_os.environ.get('GITHUB_ACTIONS')=='true' and _csrf_os.environ.get('GITHUB_WORKFLOW')=='CineNest foundation':
+        if SOLO_full_historical_replay():return 1
+    print('PASS exact Solo candidate'if candidate else 'PASS Owner-admitted Solo source scope; merge still requires actual review/test/CI/history evidence and explicit Owner merge authority');return 0
+receipt_admission_successor_errors=SOLO_errors
+inert_ci_main=SOLO_main
+if __name__=='__main__':raise SystemExit(SOLO_main())

@@ -48128,5 +48128,45 @@
       "PRCI": "PENDING",
       "mainCI": "NOT_RUN"
     }
+  },
+  "soloDeveloperGovernance": {
+    "id": "CN-SOLO-DEVELOPER-GOVERNANCE-20261208",
+    "status": "READY",
+    "authority": {
+      "status": "APPROVED",
+      "requestSha256": "b230781d1a3cd035865d9dcd5a0520157660f92641438589a00e3c209b7254b1",
+      "ownerEvidenceSha256": "0a377a12e9b1ad25ad9c9c174c1bcc2897b5d355834a856276bfd89d815a2be4"
+    },
+    "baseline": "21a14dc29ddb716eab7fd9d7b5eae90f8335598d",
+    "owner": "Hasitha3513",
+    "scope": "Ordinary application PRs only; explicit inclusion of PR51 CSRF source successor once this exact amendment is approved and effective. No general approval of unrelated governance changes.",
+    "requirements": [
+      "Explicit Owner source approval",
+      "Documented AI-assisted code review with exact head, scope, findings, dispositions and limitations; AI review is not independent human approval",
+      "Mandatory automated security and architecture checks",
+      "Required regression and integration tests",
+      "Foundation and Serverless CI SUCCESS on the exact merge candidate",
+      "Complete historical replay where required; no substitution of partial admission checks",
+      "Verified source fingerprints and KB/manifest integrity",
+      "Explicit Owner-authorized merge for the exact candidate; no merge from source approval alone"
+    ],
+    "limitations": [
+      "No waiver of physical safety, financial, legal, privacy, database or provider acceptance",
+      "No new spending, provider execution, SQL, IAM, DNS or production authority",
+      "No collaborator invitations, access grants, invented reviewer or claimed human review",
+      "A policy change or security weakening requires its own exact admission; this ordinary-PR rule cannot authorize itself",
+      "Unresolved blocking findings or failed/missing checks prevent merge"
+    ],
+    "reviewEvidenceOwner": "Existing status/change-set records plus immutable task evidence and PR description; no new KB file",
+    "supersedes": "Only independent-human ordinary code-review requirement, prospectively after exact Owner approval; historical requirements/evidence remain unchanged",
+    "applicationToPR51": "Permitted under this amendment only after READY, with updated exact-head CI and full replay; no automatic merge",
+    "paths": [
+      "AGENTS.md",
+      "knowledge/PROGRESS.md",
+      "knowledge/execution/status.json",
+      "knowledge/execution/change-sets.json",
+      "knowledge/execution/validate_execution.py",
+      "knowledge/manifest.json"
+    ]
   }
 }
