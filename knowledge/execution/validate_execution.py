@@ -23057,6 +23057,17 @@ def CSRF_ci_errors(current,baseline,publication):
     current['serverlessImplementation']['ciSqlQualification']=before
     return errors
 
+def CSRF_unadmitted_source_paths(paths):
+    # OpenNext emits this task-local artifact before the mandatory SQL gate.
+    # It is not admitted source and must never be staged or used as authority.
+    return [p for p in paths if p.startswith(('frontend/','backend/','deployment/','scripts/'))
+            and '/__pycache__/' not in p and not p.startswith('frontend/.open-next/')]
+
+def CSRF_generated_output_controls():
+    if CSRF_unadmitted_source_paths(['frontend/.open-next/worker.js']):raise ValueError('Generated adapter artifact misclassified as source')
+    for name in ['frontend/unapproved.ts','frontend/.open-next-evil/source.ts','backend/unapproved.java','scripts/unapproved.py','deployment/unapproved.yaml']:
+        if CSRF_unadmitted_source_paths([name])!=[name]:raise ValueError('Unadmitted source accepted '+name)
+
 def _CSRF_candidate_errors(publication=True):
     record=CSRF_record();errors=[];body=_csrf_copy.deepcopy(record);body.pop('status',None);body.pop('authority',None);results=body.pop('executionResults',None)
     if not isinstance(results,dict)or set(results)!=set(CSRF_RESULTS_DEFAULT)or any(value not in ['NOT_RUN','PENDING','PASS','FAIL']for value in results.values()):errors.append('CSRF execution-result scope/status malformed')
@@ -23076,7 +23087,8 @@ def _CSRF_candidate_errors(publication=True):
     if '.gitignore'in changed and CSRF_digest((R/'.gitignore').read_bytes())==CSRF_UNRELATED_GITIGNORE_SHA:changed.remove('.gitignore')
     if changed-set(CSRF_PATHS):errors.append('CSRF unadmitted changed tracked path')
     untracked=parse_git_paths(subprocess.check_output(['git','-C',str(R),'ls-files','--others','--exclude-standard'],text=True))
-    if any(p.startswith(('frontend/','backend/','deployment/','scripts/'))and'/__pycache__/'not in p for p in untracked):errors.append('CSRF unadmitted new source path')
+    if CSRF_unadmitted_source_paths(untracked):errors.append('CSRF unadmitted new source path')
+    if (R/'frontend/.open-next').is_symlink():errors.append('CSRF generated adapter output cannot be a symlink')
     if (R/'scripts/test-governance-controls.py').read_bytes()!=CSRF_base_file('scripts/test-governance-controls.py'):errors.append('CSRF standalone governance controls changed')
     baseline_record=json.loads(CSRF_base_file('knowledge/execution/status.json'))['staffPageSecurity']
     protected_inputs=dict(baseline_record['baselineInputs']);protected_inputs.update(baseline_record['sourceSha256']);protected_inputs.update(CSRF_APP_PINS)
@@ -23120,6 +23132,7 @@ def CSRF_inert_ci_main():
     args=_csrf_sys.argv[1:]
     known=[[],['--serverless-admission-only'],['--hosted-container-admission-only'],['--dockerfile-parser-admission-only'],['--health-job-admission-only'],['--staff-page-admission-only'],['--csrf-cache-admission-only']]
     if args not in known:print('FAIL unknown CSRF successor arguments');return 1
+    CSRF_generated_output_controls()
     errors=CSRF_candidate_errors(publication=True)
     if not errors:errors.extend(CSRF_baseline_errors())
     if errors:print('\n'.join('FAIL '+x for x in errors));return 1

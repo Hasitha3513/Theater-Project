@@ -572,7 +572,7 @@
       "path": "execution/validate_execution.py",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "0406d6bc02dbe851722c04c0b2fcb009426a29c0b6dc8256f29b57af66b28203",
+      "sha256": "a3ca11f73adae40b9988d19589058e67998ce228050ca43c35da18322317e7b4",
       "authority": "structured-asset-or-evidence"
     },
     {
