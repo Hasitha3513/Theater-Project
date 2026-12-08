@@ -5813,5 +5813,83 @@
       "publication": "PR_PENDING",
       "providerSessions": 0
     }
+  },
+  "csrfDenialCache": {
+    "id": "CN-CSRF-DENIAL-CACHE-20261208",
+    "qualifiedMain": "e2b9f9ac37a82a187da54ff2fd0977b30216b2b5",
+    "status": "READY",
+    "authority": {
+      "status": "APPROVED",
+      "requestSha256": "f7937b110317b6a2eee97abe26842f7f7ee60e1a930f7c3984a80dbc992502ec",
+      "ownerDirectiveSha256": "6c51bc130159cbbb2726b7e647ebd0c905f1ec468475039c1427a1e919555208",
+      "historicalMethodStatus": "APPROVED",
+      "mandatoryCiFingerprintStatus": "APPROVED"
+    },
+    "paths": [
+      "frontend/lib/backend.ts",
+      "frontend/tests/transport.test.mjs",
+      "knowledge/PROGRESS.md",
+      "knowledge/execution/status.json",
+      "knowledge/execution/change-sets.json",
+      "knowledge/execution/test-plan.json",
+      "knowledge/execution/requirements.json",
+      "knowledge/execution/validate_execution.py",
+      "knowledge/manifest.json"
+    ],
+    "applicationBeforeSha256": {
+      "frontend/lib/backend.ts": "da13393ca847c0e0d5d7e604672eed35467ec5e3811ab8ea654473c4febb3050",
+      "frontend/tests/transport.test.mjs": "40a2b9a9d0236b4fa774f4ccf2b004eb3e7b4a86a88227c1253e9df4b411bbd8"
+    },
+    "applicationSha256": {
+      "frontend/lib/backend.ts": "a964220ed8d52868b44832afd039d9c6fb60f5c26e584dc369373f78c4f11b34",
+      "frontend/tests/transport.test.mjs": "f83f9109e2df4dca6dfcad28af77cac296d6bae446b8f55773560a89e5ece5b3"
+    },
+    "requirements": [
+      "CN-AUTH-001"
+    ],
+    "invariants": [
+      "403unchanged",
+      "emptybody",
+      "noSetCookie",
+      "noUpstreamForLocalDenial",
+      "Cache-Control:no-store",
+      "existingCSRF/CORS/realm/cookiefiltersunchanged"
+    ],
+    "mandatoryCi": {
+      "priorRequestSha256": "3e05ad72250a7c455c99269c39d1778310a586df46f7181fad51df5c87850faa",
+      "successorRequestSha256": "287d089bc6d5d57273318791c620a5f217eaac94979f4779bda8f1a21a086eca",
+      "changedSourceField": "sourceSha256.frontend/lib/backend.ts",
+      "SQLAnd14TestsLimitsImagePrivileges": "UNCHANGED",
+      "additionalStandaloneSessions": 0
+    },
+    "historicalEvidenceMethod": {
+      "requested": "Exact-main retainedFoundation47373197142/Serverless47373198562 replay+standaloneevidence, currentbaselineprojectionandtaskdiff/negativecontrols",
+      "freshFullLocalReplay": "INCOMPLETE",
+      "fullKnowledgeReadingClaim": false,
+      "scope": "This9pathsuccessoronly; no genericexception"
+    },
+    "evidenceAtProposal": {
+      "baselineDefect": "CurrentcloudCSRF_DENIAL403missingno-store; offline4assertionsfailacross2branches",
+      "privateModuleTests": "14PASS; stubbedimports, no packaged/provideracceptance",
+      "packagedNextTests": "NOT_RUN_PENDING_ADMISSION_AND_BUILD",
+      "fullFrontendBuildTypecheckLint": "NOT_RUN_PENDING_ADMISSION",
+      "providerRetest": "NOT_RUN_PREVIOUSSESSIONCONSUMED"
+    },
+    "publication": "OnlyafterOwnerREADYandmandatoryPRCI; verifyautomaticmainCI",
+    "providerRuntimeAuthority": "NONE",
+    "newSpendingAuthorityUSD": 0,
+    "officialAcceptance": "4/7",
+    "production": "NO_GO",
+    "executionResults": {
+      "frontendBuild": "PASS",
+      "typecheck": "PASS",
+      "lint": "PASS",
+      "frontendTests": "PASS",
+      "packagedTransport": "PASS",
+      "architectureSecurity": "PASS",
+      "governance": "PASS",
+      "PRCI": "PENDING",
+      "mainCI": "NOT_RUN"
+    }
   }
 }

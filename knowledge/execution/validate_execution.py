@@ -22978,18 +22978,159 @@ def STAFF_PAGE_inert_ci_main():
 
 receipt_admission_successor_errors=STAFF_PAGE_successor_errors
 inert_ci_main=STAFF_PAGE_inert_ci_main
-if __name__ == '__main__':
-    args=__import__('sys').argv[1:]
-    if args==['--staff-page-candidate-checks']:
-        raise SystemExit(STAFF_PAGE_main())
-    if args==['--staff-page-admission-only']:
-        errors=STAFF_PAGE_successor_errors()
-        if errors:print('\n'.join('FAIL '+e for e in errors));raise SystemExit(1)
-        raise SystemExit(STAFF_PAGE_main(admission=True))
-    if (R/'knowledge/execution/status.json').is_file() and json.loads((R/'knowledge/execution/status.json').read_text()).get('staffPageSecurity'):
-        if args not in ([],['--serverless-admission-only'],['--hosted-container-admission-only'],['--dockerfile-parser-admission-only'],['--health-job-admission-only']):
-            print('FAIL unknown Staff successor arguments');raise SystemExit(1)
-        errors=STAFF_PAGE_successor_errors(publication=True)
-        if errors:print('\n'.join('FAIL '+e for e in errors));raise SystemExit(1)
-        raise SystemExit(STAFF_PAGE_main(admission=True))
-    raise SystemExit(HJR_main())
+
+# CN-CSRF-DENIAL-CACHE-20261208 exact successor
+import hashlib as _csrf_hashlib
+import copy as _csrf_copy
+import tempfile as _csrf_tempfile
+import tarfile as _csrf_tarfile
+import io as _csrf_io
+import os as _csrf_os
+import sys as _csrf_sys
+CSRF_BASE = 'e2b9f9ac37a82a187da54ff2fd0977b30216b2b5'
+CSRF_TASK = 'CN-CSRF-DENIAL-CACHE-20261208'
+CSRF_PATHS = ['frontend/lib/backend.ts', 'frontend/tests/transport.test.mjs', 'knowledge/PROGRESS.md', 'knowledge/execution/status.json', 'knowledge/execution/change-sets.json', 'knowledge/execution/test-plan.json', 'knowledge/execution/requirements.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json']
+CSRF_APP_PINS = {'frontend/lib/backend.ts': 'a964220ed8d52868b44832afd039d9c6fb60f5c26e584dc369373f78c4f11b34', 'frontend/tests/transport.test.mjs': 'f83f9109e2df4dca6dfcad28af77cac296d6bae446b8f55773560a89e5ece5b3'}
+CSRF_BEFORE_PINS = {'frontend/lib/backend.ts': 'da13393ca847c0e0d5d7e604672eed35467ec5e3811ab8ea654473c4febb3050', 'frontend/tests/transport.test.mjs': '40a2b9a9d0236b4fa774f4ccf2b004eb3e7b4a86a88227c1253e9df4b411bbd8'}
+CSRF_RECORD_BODY = {'id': 'CN-CSRF-DENIAL-CACHE-20261208', 'qualifiedMain': 'e2b9f9ac37a82a187da54ff2fd0977b30216b2b5', 'paths': ['frontend/lib/backend.ts', 'frontend/tests/transport.test.mjs', 'knowledge/PROGRESS.md', 'knowledge/execution/status.json', 'knowledge/execution/change-sets.json', 'knowledge/execution/test-plan.json', 'knowledge/execution/requirements.json', 'knowledge/execution/validate_execution.py', 'knowledge/manifest.json'], 'applicationBeforeSha256': {'frontend/lib/backend.ts': 'da13393ca847c0e0d5d7e604672eed35467ec5e3811ab8ea654473c4febb3050', 'frontend/tests/transport.test.mjs': '40a2b9a9d0236b4fa774f4ccf2b004eb3e7b4a86a88227c1253e9df4b411bbd8'}, 'applicationSha256': {'frontend/lib/backend.ts': 'a964220ed8d52868b44832afd039d9c6fb60f5c26e584dc369373f78c4f11b34', 'frontend/tests/transport.test.mjs': 'f83f9109e2df4dca6dfcad28af77cac296d6bae446b8f55773560a89e5ece5b3'}, 'requirements': ['CN-AUTH-001'], 'invariants': ['403unchanged', 'emptybody', 'noSetCookie', 'noUpstreamForLocalDenial', 'Cache-Control:no-store', 'existingCSRF/CORS/realm/cookiefiltersunchanged'], 'mandatoryCi': {'priorRequestSha256': '3e05ad72250a7c455c99269c39d1778310a586df46f7181fad51df5c87850faa', 'successorRequestSha256': '287d089bc6d5d57273318791c620a5f217eaac94979f4779bda8f1a21a086eca', 'changedSourceField': 'sourceSha256.frontend/lib/backend.ts', 'SQLAnd14TestsLimitsImagePrivileges': 'UNCHANGED', 'additionalStandaloneSessions': 0}, 'historicalEvidenceMethod': {'requested': 'Exact-main retainedFoundation47373197142/Serverless47373198562 replay+standaloneevidence, currentbaselineprojectionandtaskdiff/negativecontrols', 'freshFullLocalReplay': 'INCOMPLETE', 'fullKnowledgeReadingClaim': False, 'scope': 'This9pathsuccessoronly; no genericexception'}, 'evidenceAtProposal': {'baselineDefect': 'CurrentcloudCSRF_DENIAL403missingno-store; offline4assertionsfailacross2branches', 'privateModuleTests': '14PASS; stubbedimports, no packaged/provideracceptance', 'packagedNextTests': 'NOT_RUN_PENDING_ADMISSION_AND_BUILD', 'fullFrontendBuildTypecheckLint': 'NOT_RUN_PENDING_ADMISSION', 'providerRetest': 'NOT_RUN_PREVIOUSSESSIONCONSUMED'}, 'publication': 'OnlyafterOwnerREADYandmandatoryPRCI; verifyautomaticmainCI', 'providerRuntimeAuthority': 'NONE', 'newSpendingAuthorityUSD': 0, 'officialAcceptance': '4/7', 'production': 'NO_GO'}
+CSRF_RESULTS_DEFAULT = {'frontendBuild': 'NOT_RUN', 'typecheck': 'NOT_RUN', 'lint': 'NOT_RUN', 'frontendTests': 'NOT_RUN', 'packagedTransport': 'NOT_RUN', 'architectureSecurity': 'NOT_RUN', 'governance': 'NOT_RUN', 'PRCI': 'NOT_RUN', 'mainCI': 'NOT_RUN'}
+CSRF_PREFIX_SHA = '045de42339c8eb064030517f6025d61f11d1055ce9dd9d4da4b4f0529776999e'
+CSRF_BASE_VALIDATOR_SHA = '69373d975cf637a0aef4c01ede11401cbf6029e2c88945fc489a1016bc491765'
+CSRF_UNRELATED_GITIGNORE_SHA = '2250d8fe7c55dc27e375e2f0f8d5e50b7ed8f1654c4ee2b28fe936da694d70d1'
+CSRF_CI_AFTER_SHA = '287d089bc6d5d57273318791c620a5f217eaac94979f4779bda8f1a21a086eca'
+CSRF_KB_NORMALIZED_SHA = 'eb605115f439e57e9227c44833d6d789b78802eb1600aa843aa3c81022b6a08a'
+
+def CSRF_digest(raw):return _csrf_hashlib.sha256(raw).hexdigest()
+def CSRF_base_file(name):return subprocess.check_output(['git','-C',str(R),'show',CSRF_BASE+':'+name])
+def CSRF_record():return json.loads((R/'knowledge/execution/status.json').read_text()).get('csrfDenialCache',{})
+def CSRF_authority_errors(record):
+    errors=[];authority=record.get('authority',{})
+    if record.get('status')!='READY':errors.append('CSRF source admission not READY')
+    for field in ['status','historicalMethodStatus','mandatoryCiFingerprintStatus']:
+        if authority.get(field)!='APPROVED':errors.append('CSRF Owner decision missing '+field)
+    for field in ['requestSha256','ownerDirectiveSha256']:
+        if not isinstance(authority.get(field),str)or not re.fullmatch('[a-f0-9]{64}',authority[field]):errors.append('CSRF exact Owner evidence missing '+field)
+    return errors
+
+def CSRF_normalized_registry(data,name):
+    data=_csrf_copy.deepcopy(data)
+    if 'csrfDenialCache'in data:
+        data['csrfDenialCache']['status']='PROPOSED'
+        data['csrfDenialCache']['executionResults']=dict(CSRF_RESULTS_DEFAULT)
+        data['csrfDenialCache']['authority']={'status':'PENDING','requestSha256':'PENDING','ownerDirectiveSha256':'PENDING','historicalMethodStatus':'PENDING','mandatoryCiFingerprintStatus':'PENDING'}
+    if name in ['execution/status.json','execution/change-sets.json']:
+        data['serverlessImplementation']['ciSqlQualification']['status']='PENDING_CSRF_SUCCESSOR_OWNER'
+    return (json.dumps(data,indent=2)+'\n').encode()
+
+def CSRF_knowledge_errors():
+    errors=[];manifest=json.loads((R/'knowledge/manifest.json').read_text());normalized=_csrf_copy.deepcopy(manifest)
+    for row in normalized['files']:
+        name=row['path']
+        if name=='execution/validate_execution.py':row['sha256']='0'*64
+        elif name in ['execution/status.json','execution/change-sets.json','execution/test-plan.json','execution/requirements.json']:
+            row['sha256']=CSRF_digest(CSRF_normalized_registry(json.loads((R/'knowledge'/name).read_text()),name))
+    if CSRF_digest(json.dumps(normalized,sort_keys=True,separators=(',',':')).encode())!=CSRF_KB_NORMALIZED_SHA:errors.append('CSRF exact normalized KB manifest drift')
+    expected={row['path']for row in manifest['files']}
+    actual={p.relative_to(R/'knowledge').as_posix()for p in (R/'knowledge').rglob('*')if p.is_file()and'__pycache__'not in p.parts}
+    if actual!=expected:errors.append('CSRF KB inventory drift')
+    for row in manifest['files']:
+        if row['path']=='manifest.json':continue
+        file=R/'knowledge'/row['path']
+        if file.is_symlink()or not file.is_file()or CSRF_digest(file.read_bytes())!=row['sha256']:errors.append('CSRF KB content drift '+row['path'])
+    for row in manifest.get('externalInstructionFiles',[]):
+        if CSRF_digest((R/row['path']).read_bytes())!=row['sha256']:errors.append('CSRF instruction drift')
+    return errors
+
+def CSRF_ci_errors(current,baseline,publication):
+    errors=[];before=baseline['serverlessImplementation']['ciSqlQualification'];after=current['serverlessImplementation']['ciSqlQualification']
+    if CSRF_digest(before['requestRaw'].encode())!=before['requestSha256']:return ['CSRF prior CI authority malformed']
+    if after.get('status')not in ['PENDING_CSRF_SUCCESSOR_OWNER','APPROVED']or publication and after.get('status')!='APPROVED':errors.append('CSRF CI fingerprint authority not approved')
+    if after.get('requestSha256')!=CSRF_CI_AFTER_SHA or CSRF_digest(after.get('requestRaw','').encode())!=CSRF_CI_AFTER_SHA:errors.append('CSRF exact successor CI request mismatch')
+    prior=json.loads(before['requestRaw']);successor=json.loads(after['requestRaw'])
+    name='frontend/lib/backend.ts'
+    if successor['sourceSha256'].get(name)!=CSRF_APP_PINS[name]:errors.append('CSRF CI adapter fingerprint mismatch')
+    successor['sourceSha256'][name]=prior['sourceSha256'][name]
+    if successor!=prior:errors.append('CSRF CI changed more than one frontend fingerprint')
+    restored=_csrf_copy.deepcopy(after)
+    for field in ['status','requestSha256','requestRaw']:restored[field]=before[field]
+    if restored!=before:errors.append('CSRF prior CI authority metadata changed')
+    current['serverlessImplementation']['ciSqlQualification']=before
+    return errors
+
+def _CSRF_candidate_errors(publication=True):
+    record=CSRF_record();errors=[];body=_csrf_copy.deepcopy(record);body.pop('status',None);body.pop('authority',None);results=body.pop('executionResults',None)
+    if not isinstance(results,dict)or set(results)!=set(CSRF_RESULTS_DEFAULT)or any(value not in ['NOT_RUN','PENDING','PASS','FAIL']for value in results.values()):errors.append('CSRF execution-result scope/status malformed')
+    if body!=CSRF_RECORD_BODY:errors.append('CSRF exact source scope/contract record drift')
+    if publication:errors.extend(CSRF_authority_errors(record))
+    for name,pin in CSRF_APP_PINS.items():
+        file=R/name
+        if not file.is_file()or file.is_symlink()or CSRF_digest(file.read_bytes())!=pin:errors.append('CSRF application fingerprint drift '+name)
+    for name in ['status.json','change-sets.json','test-plan.json','requirements.json']:
+        current=json.loads((R/'knowledge/execution'/name).read_text());baseline=json.loads(CSRF_base_file('knowledge/execution/'+name))
+        if current.pop('csrfDenialCache',None)!=record:errors.append('CSRF registry record mismatch '+name)
+        if name in ['status.json','change-sets.json']:errors.extend(CSRF_ci_errors(current,baseline,publication))
+        if current!=baseline:errors.append('CSRF historical registry changed '+name)
+    code=(R/'knowledge/execution/validate_execution.py').read_text().split('# CN-CSRF-DENIAL-CACHE-20261208 exact successor',1)[0]
+    if CSRF_digest(code.encode())!=CSRF_PREFIX_SHA:errors.append('CSRF historical validator prefix changed')
+    changed=set(parse_git_paths(subprocess.check_output(['git','-C',str(R),'diff',CSRF_BASE,'--name-only','--'],text=True)))
+    if '.gitignore'in changed and CSRF_digest((R/'.gitignore').read_bytes())==CSRF_UNRELATED_GITIGNORE_SHA:changed.remove('.gitignore')
+    if changed-set(CSRF_PATHS):errors.append('CSRF unadmitted changed tracked path')
+    untracked=parse_git_paths(subprocess.check_output(['git','-C',str(R),'ls-files','--others','--exclude-standard'],text=True))
+    if any(p.startswith(('frontend/','backend/','deployment/','scripts/'))and'/__pycache__/'not in p for p in untracked):errors.append('CSRF unadmitted new source path')
+    if (R/'scripts/test-governance-controls.py').read_bytes()!=CSRF_base_file('scripts/test-governance-controls.py'):errors.append('CSRF standalone governance controls changed')
+    baseline_record=json.loads(CSRF_base_file('knowledge/execution/status.json'))['staffPageSecurity']
+    protected_inputs=dict(baseline_record['baselineInputs']);protected_inputs.update(baseline_record['sourceSha256']);protected_inputs.update(CSRF_APP_PINS)
+    for name,pin in protected_inputs.items():
+        path=R/name
+        if not path.is_file()or path.is_symlink()or CSRF_digest(path.read_bytes())!=pin:errors.append('CSRF unadmitted baseline build input '+name)
+    actual={p.relative_to(R).as_posix()for p in (R/'backend/src/main/resources/db/migration').glob('V*.sql')}
+    listed=subprocess.check_output(['git','-C',str(R),'ls-tree','-r','--name-only',CSRF_BASE,'--','backend/src/main/resources/db/migration'],text=True).splitlines();expected={p for p in listed if p.endswith('.sql')and Path(p).name.startswith('V')}
+    if len(actual)!=48 or actual!=expected:errors.append('CSRF migration inventory drift')
+    for name in actual&expected:
+        if (R/name).read_bytes()!=CSRF_base_file(name):errors.append('CSRF migration changed '+name)
+    errors.extend(CSRF_knowledge_errors())
+    return errors
+
+def CSRF_candidate_errors(publication=True):
+    try:return _CSRF_candidate_errors(publication)
+    except (OSError,KeyError,ValueError,TypeError,subprocess.SubprocessError):return ['CSRF successor integrity unavailable/malformed']
+
+_CSRF_BASELINE_RESULT=None
+def CSRF_baseline_errors():
+    global _CSRF_BASELINE_RESULT
+    if _CSRF_BASELINE_RESULT is not None:return list(_CSRF_BASELINE_RESULT)
+    try:
+        original=CSRF_base_file('knowledge/execution/validate_execution.py')
+        if CSRF_digest(original)!=CSRF_BASE_VALIDATOR_SHA:return ['CSRF baseline validator identity mismatch']
+        rows=subprocess.check_output(['git','-C',str(R),'ls-tree','-r','-l',CSRF_BASE],text=True).splitlines()
+        if sum(int(row.split()[3])for row in rows if row.split()[3].isdigit())>128*1024*1024:return ['CSRF baseline projection exceeds bounded size']
+        archive=subprocess.check_output(['git','-C',str(R),'archive','--format=tar',CSRF_BASE],timeout=60)
+        if len(archive)>128*1024*1024:return ['CSRF baseline archive exceeds bounded size']
+        with _csrf_tempfile.TemporaryDirectory(prefix='cinenest-csrf-baseline-')as folder:
+            root=Path(folder)
+            with _csrf_tarfile.open(fileobj=_csrf_io.BytesIO(archive))as tar:tar.extractall(root,filter='data')
+            gitdir=subprocess.check_output(['git','-C',str(R),'rev-parse','--absolute-git-dir'],text=True).strip();(root/'.git').write_text('gitdir: '+gitdir+'\n')
+            env=dict(_csrf_os.environ,GIT_OPTIONAL_LOCKS='0')
+            result=subprocess.run([_csrf_sys.executable,str(root/'knowledge/execution/validate_execution.py')],cwd=root,env=env,capture_output=True,text=True,timeout=90)
+            _CSRF_BASELINE_RESULT=[]if result.returncode==0 else['CSRF exact-main historical gate projection failed']
+        return list(_CSRF_BASELINE_RESULT)
+    except (OSError,ValueError,subprocess.SubprocessError):return ['CSRF bounded baseline projection unavailable']
+
+def CSRF_inert_ci_main():
+    args=_csrf_sys.argv[1:]
+    known=[[],['--serverless-admission-only'],['--hosted-container-admission-only'],['--dockerfile-parser-admission-only'],['--health-job-admission-only'],['--staff-page-admission-only'],['--csrf-cache-admission-only']]
+    if args not in known:print('FAIL unknown CSRF successor arguments');return 1
+    errors=CSRF_candidate_errors(publication=True)
+    if not errors:errors.extend(CSRF_baseline_errors())
+    if errors:print('\n'.join('FAIL '+x for x in errors));return 1
+    print('PASS exact CSRF source/Owner/CI/KB/migration scope and unchanged exact-main historical gate; no provider/replay acceptance implied');return 0
+
+receipt_admission_successor_errors=CSRF_candidate_errors
+inert_ci_main=CSRF_inert_ci_main
+if __name__=='__main__':
+    if _csrf_sys.argv[1:]==['--csrf-cache-candidate-checks']:
+        errors=CSRF_candidate_errors(publication=False)
+        if not errors:errors.extend(CSRF_baseline_errors())
+        if errors:print('\n'.join('FAIL '+x for x in errors));raise SystemExit(1)
+        print('PASS private CSRF candidate only; Owner/source/CI admission remains PENDING, fresh full local replay INCOMPLETE');raise SystemExit(0)
+    raise SystemExit(CSRF_inert_ci_main())

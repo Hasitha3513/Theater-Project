@@ -418,7 +418,7 @@
       "path": "PROGRESS.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "665b0ac9381d1358feccaa79c38d9e6f860a7ce8925bd7ce8f02472f560b6453",
+      "sha256": "520f8dbf93f3b5544d91c321a5f4552e40516b6646f3240e89667f842997f9e4",
       "authority": "canonical-prose"
     },
     {
@@ -467,7 +467,7 @@
       "path": "execution/change-sets.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "81c10c2d80448c4a542f3c2a4efc8f7f63585f086e5a08bfbb26f2c095e4f8f9",
+      "sha256": "6524aa49a2195e612c1b19ab0b119d071d3a7d042f05bdc574a82504e851125e",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -544,7 +544,7 @@
       "path": "execution/requirements.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "70708ca3d8ea46cb717474712ecd523dcc750495bbc745b0fae444e2ed9dd51d",
+      "sha256": "db89f0006f57fe28ef16345857e268abdd558c681ddadaff6d542a017daab1ee",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -558,21 +558,21 @@
       "path": "execution/status.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "6514d9c27c1c5651af425abc60931b23d9b7c77582f523eea74586af2b9bc796",
+      "sha256": "4cce3cbe74121d60c843fc9ae1208f31c9613a42cc0f73f2ed896c3d16eec0f1",
       "authority": "structured-asset-or-evidence"
     },
     {
       "path": "execution/test-plan.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "f6c0f2382471036e2101175c0bcd40af36b5ce4be913c19860577fe0ff7949ba",
+      "sha256": "8b34c98d1323c472ebe35dfa8b0502c1c65b68cabb623c8820614457c1794bc4",
       "authority": "structured-asset-or-evidence"
     },
     {
       "path": "execution/validate_execution.py",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "69373d975cf637a0aef4c01ede11401cbf6029e2c88945fc489a1016bc491765",
+      "sha256": "0406d6bc02dbe851722c04c0b2fcb009426a29c0b6dc8256f29b57af66b28203",
       "authority": "structured-asset-or-evidence"
     },
     {

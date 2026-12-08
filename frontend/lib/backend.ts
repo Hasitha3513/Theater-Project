@@ -53,7 +53,10 @@ export async function forwardSession(
 			request.headers.get("origin") !==
 				`${new URL(request.url).protocol}//${request.headers.get("host") ?? new URL(request.url).host}`
 		)
-			return new Response(null, { status: 403 });
+			return new Response(null, {
+				status: 403,
+				headers: { "Cache-Control": "no-store" },
+			});
 		const headers = new Headers({ Accept: "application/json" });
 		const cookie = request.headers
 			.get("cookie")
@@ -63,7 +66,11 @@ export async function forwardSession(
 		if (cookie) headers.set("Cookie", cookie);
 		if (logout) {
 			const token = request.headers.get("x-csrf-token");
-			if (!token) return new Response(null, { status: 403 });
+			if (!token)
+				return new Response(null, {
+					status: 403,
+					headers: { "Cache-Control": "no-store" },
+				});
 			headers.set("X-CSRF-TOKEN", token);
 		}
 		const upstream = await originFetch(new URL(path, target), {
