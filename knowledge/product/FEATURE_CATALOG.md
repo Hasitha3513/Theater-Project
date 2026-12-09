@@ -1009,3 +1009,7 @@ Serverless deployment candidate — source-only checkpoint,2026-12-01: module-ow
 ### Proposed Staff page security candidate
 
 The source candidate protects Staff workspace rendering with a live Staff session check; generic eligible Customer sessions are insufficient. No venue permission is conferred by opening the workspace. Source admitted and offline-qualified; hosted CI/merge and provider qualification remain required. This is not production availability.
+
+
+## Isolated Customer staging package — source only
+The separate staging build reuses existing manual synthetic Customer login,package browsing,advisory availability,explicit temporary holds/overlap rejection and synthetic quotations. Protected Bank GETs can show separately admitted seeded pending/unfunded/unconfirmed observations;this does not create a bank request or verify money. Ledger-dependent purchased-booking management,Staff,public signup/recovery,real payments/notifications/physical devices remain unavailable. No hosted URL,live login or provider acceptance is established. [Technical boundaries](../ARCHITECTURE.md#customer-staging-source);[actual evidence](../PROGRESS.md#customer-staging-source).

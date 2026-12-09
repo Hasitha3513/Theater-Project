@@ -127,7 +127,7 @@
       ],
       "documentationClosureApproval": {
         "status": "OWNER_APPROVED_DOCUMENTATION_ONLY",
-        "source": "Owner conversation: CN-GATE-001 \u2014 Approve Documentation Closure Boundary and Reconcile Task Status",
+        "source": "Owner conversation: CN-GATE-001 — Approve Documentation Closure Boundary and Reconcile Task Status",
         "date": "2026-10-17",
         "canonicalSpecification": "PROJECT.md#accountability-appointments",
         "retainedDecisionGates": [
@@ -665,7 +665,7 @@
       "affectedFilesModules": "Pricing quotation domain/application/persistence/HTTP; public Booking hold port; Identity explicit route security; frontend quote transport/UI/tests; existing knowledge",
       "dbApiUiImpact": "Seven Pricing quotation tables; POST /api/quotes, GET /api/quotes/{quoteId}, POST /api/quotes/{quoteId}/revisions, POST /api/quotes/{quoteId}/accept; synthetic-only itemized review/acceptance",
       "securityIotRisks": "Owner/venue denial, evidence/secret leakage, financial integrity, safe egress/offline uncertainty; no live operation authorized",
-      "migrationNeeds": "V7__synthetic_quotations.sql additive only; preserve V1\u2013V6; no production seed/down migration",
+      "migrationNeeds": "V7__synthetic_quotations.sql additive only; preserve V1–V6; no production seed/down migration",
       "plannedChecks": "Exact unit/guest/included-extra/quote-expiry/snapshot fixture tests",
       "rollback": "Revert only this reviewed documentation/isolated-code change via normal history-preserving revert; future data/external compensation requires explicit plan before READY",
       "definitionOfDone": "Accepted versioned quote and explicit channel basis preserved",
@@ -756,7 +756,7 @@
       "affectedFilesModules": "Verification module/private encrypted synthetic storage; Pricing public quotation context; Identity exact scoped permissions; customer/reviewer UI",
       "dbApiUiImpact": "Exactly eight approved tables and ten operations; synthetic manual review only",
       "securityIotRisks": "Owner/venue denial, evidence/secret leakage, financial integrity, safe egress/offline uncertainty; no live operation authorized",
-      "migrationNeeds": "Additive V8 with eight Verification-owned tables; preserve V1\u2013V7",
+      "migrationNeeds": "Additive V8 with eight Verification-owned tables; preserve V1–V7",
       "plannedChecks": "Upload/private scope/retention/review/consent tests and operational gate",
       "rollback": "Revert only this reviewed documentation/isolated-code change via normal history-preserving revert; future data/external compensation requires explicit plan before READY",
       "definitionOfDone": "Restricted booker eligibility separate from on-site guest entry",
@@ -2052,7 +2052,7 @@
         "changeSets": [
           {
             "id": "CN-GRANT-COMMANDS-001",
-            "scope": "Proposal-creation command only under approved A\u2013G policy; bootstrap/approver assignments and command authority still separately required",
+            "scope": "Proposal-creation command only under approved A–G policy; bootstrap/approver assignments and command authority still separately required",
             "status": "PROPOSED_SEPARATE_SCOPE_REQUIRED",
             "definitionOfDone": "One reviewed bounded slice; authorization/negative/architecture/appropriate integration tests and exact-source CI; catalogue/guide/evidence updated; no acceptance inference",
             "rollback": "Scoped code revert/forward fix retaining all durable history; never destructive schema rollback"
@@ -2202,7 +2202,7 @@
         "boundedImplementedAndVerified": "Synthetic bank requests/evidence/credit allocation/refund primitives; Release1 Day2 real-stack37PASS including pending bank request,original-command timeout recovery and PostgreSQL concurrency/zero premature finance/access evidence;not real-provider/physical acceptance",
         "partiallyImplemented": "All related full requirements remain unaccepted; bounded receipts do not establish full feature completion",
         "missing": "Hosted gateway and real banking qualification; extension funding preparation",
-        "blockers": "PayHere deferred; extension A\u2013P and V26 financial scope not approved",
+        "blockers": "PayHere deferred; extension A–P and V26 financial scope not approved",
         "requirementIds": [
           "PR-BANK-001",
           "CN-C06",
@@ -2326,7 +2326,7 @@
         "boundedImplementedAndVerified": "Zero-delta reschedule,pre-start never-issued cancellation,extension preview and temporary tail reservation with customer UI,status/CREATE recovery/withdrawal;typed owner-only public context;real-backend browser preview/reservation/status/recovery/withdrawal,authorization,concurrency,expiry and fresh-backend reads verified",
         "partiallyImplemented": "All related full requirements remain unaccepted; bounded receipts do not establish full feature completion",
         "missing": "Policy-gated funding,purchased extension commit and wider commercial/issued-credential lifecycle;full acceptance",
-        "blockers": "Funding A\u2013P/financial/migration authority remain open;bounded synthetic reservation E2E now verified",
+        "blockers": "Funding A–P/financial/migration authority remain open;bounded synthetic reservation E2E now verified",
         "requirementIds": [
           "PR-PKG-001",
           "CN-C08",
@@ -3598,7 +3598,7 @@
         "W06": {
           "boundedImplementedAndVerified": "Zero-delta reschedule,pre-start never-issued cancellation,extension preview and temporary tail reservation with customer UI,status/CREATE recovery/withdrawal;typed owner-only public context",
           "missing": "Real-backend browser extension reservation/recovery/withdrawal evidence;policy-gated funding,purchased extension commit and wider commercial/issued-credential lifecycle",
-          "blockers": "Existing synthetic reservation contracts permit separately authorized E2E verification;funding A\u2013P/financial/migration authority remain open"
+          "blockers": "Existing synthetic reservation contracts permit separately authorized E2E verification;funding A–P/financial/migration authority remain open"
         },
         "W11": {
           "boundedImplementedAndVerified": "Historical real-backend campaign24 PASS; focused application/architecture CI",
@@ -6725,7 +6725,7 @@
     "weeks": [
       {
         "week": 1,
-        "label": "W1 \u00b7 Oct 25\u201331",
+        "label": "W1 · Oct 25–31",
         "target": "Online Booking",
         "focus": "Customer discovery, availability, holds, quotations, synthetic bank-pending booking and recovery. Bounded Week 1 gate already 15/15 PASS at commit `45145a71d53322e824d476927ac62314ec5f1ee6`.",
         "caveat": "Does not establish real commercial booking acceptance.",
@@ -6733,7 +6733,7 @@
       },
       {
         "week": 2,
-        "label": "W2 \u00b7 Nov 1\u20137",
+        "label": "W2 · Nov 1–7",
         "target": "Manual Bank Payment",
         "focus": "Approved bank instructions, private receipt intake, independent verified credit, allocation, guarded booking confirmation.",
         "caveat": "Finance/venue/privacy/commercial policy and authority gates.",
@@ -6741,7 +6741,7 @@
       },
       {
         "week": 3,
-        "label": "W3 \u00b7 Nov 8\u201314",
+        "label": "W3 · Nov 8–14",
         "target": "Physical Smart Lock",
         "focus": "Selected lock/firmware adapter, booking-bound PIN, staff-assisted ID check-in, real installed-door testing, offline/re-entry/expiry/egress, UAT and GO/NO-GO.",
         "caveat": "Physical safety, installer, reviewer and operational gates; target is conditional.",
@@ -6749,7 +6749,7 @@
       },
       {
         "week": 4,
-        "label": "W4 \u00b7 Nov 15\u201321",
+        "label": "W4 · Nov 15–21",
         "target": "Hosted Payment Gateway",
         "focus": "Provider sandbox, authenticated callback, payment-attempt durability, duplicate/late/unknown payments and notification reliability.",
         "caveat": "Provider and legal/financial approvals; existing gateway dependency not waived.",
@@ -6757,7 +6757,7 @@
       },
       {
         "week": 5,
-        "label": "W5 \u00b7 Nov 22\u201328",
+        "label": "W5 · Nov 22–28",
         "target": "Booking Lifecycle",
         "focus": "Reschedule, cancellation, funded purchased extension and revision consistency.",
         "caveat": "Funding and commercial policy gates remain.",
@@ -6765,7 +6765,7 @@
       },
       {
         "week": 6,
-        "label": "W6 \u00b7 Nov 29\u2013Dec 5",
+        "label": "W6 · Nov 29–Dec 5",
         "target": "Finance and Refunds",
         "focus": "Refund approval/repayment evidence, exceptions, reconciliation and financial audit.",
         "caveat": "Independent finance authority and live-provider policies.",
@@ -6773,7 +6773,7 @@
       },
       {
         "week": 7,
-        "label": "W7 \u00b7 Dec 6\u201312",
+        "label": "W7 · Dec 6–12",
         "target": "IoT and Room Operations",
         "focus": "Device observation, maintenance/room closure and reopening, cleaning readiness and incident recovery.",
         "caveat": "G-ROOM-BLOCK approval and independent physical readiness review.",
@@ -6781,7 +6781,7 @@
       },
       {
         "week": 8,
-        "label": "W8 \u00b7 Dec 13\u201319",
+        "label": "W8 · Dec 13–19",
         "target": "Admin and Customer Operations",
         "focus": "Scoped roles/grants, admin/customer interfaces, support, messaging.",
         "caveat": "Authorization and notification provider gates.",
@@ -6789,7 +6789,7 @@
       },
       {
         "week": 9,
-        "label": "W9 \u00b7 Dec 20\u201326",
+        "label": "W9 · Dec 20–26",
         "target": "Reporting and Analytics",
         "focus": "Revenue, bookings, utilization, payment/device/incident reporting and exports.",
         "caveat": "Authoritative metric reconciliation and privacy.",
@@ -6797,7 +6797,7 @@
       },
       {
         "week": 10,
-        "label": "W10 \u00b7 Dec 27\u2013Jan 2",
+        "label": "W10 · Dec 27–Jan 2",
         "target": "Hardening and Recovery",
         "focus": "Security/RBAC/ABAC, accessibility, performance, backup-restore, resilience and privacy.",
         "caveat": "Exact source/build evidence required.",
@@ -6805,7 +6805,7 @@
       },
       {
         "week": 11,
-        "label": "W11 \u00b7 Jan 3\u20139",
+        "label": "W11 · Jan 3–9",
         "target": "Integrated E2E and UAT",
         "focus": "Real-stack and physical-hardware flows, bank/payment exceptions, customer-led review.",
         "caveat": "Real reviewer signoff; simulator evidence is insufficient for hardware.",
@@ -6813,7 +6813,7 @@
       },
       {
         "week": 12,
-        "label": "W12 \u00b7 Jan 10\u201316",
+        "label": "W12 · Jan 10–16",
         "target": "Controlled Pilot and Handover",
         "focus": "Production readiness, limited approved pilot, support/training, signoff and handover.",
         "caveat": "Explicit deployment/launch authorization; no calendar-based automatic acceptance.",
@@ -7868,7 +7868,7 @@
     "authority": {
       "name": "Hasitha Wijerathna",
       "role": "Recorded Project Owner",
-      "source": "Direct Owner message in this conversation: EXPLICIT OWNER APPROVAL \u2014 DAY 03 HARDWARE MAPPING",
+      "source": "Direct Owner message in this conversation: EXPLICIT OWNER APPROVAL — DAY 03 HARDWARE MAPPING",
       "dateLocal": "2026-11-20",
       "timezone": "Asia/Colombo",
       "evidenceStatus": "OWNER_DIRECTED_IN_CHAT",
@@ -7907,7 +7907,7 @@
     "status": "READY",
     "authority": {
       "name": "Hasitha Wijerathna",
-      "source": "Direct Owner message: CINENEST \u2014 PR #20 CI TIMEOUT RECOVERY; EXPLICIT BOUNDED OWNER AUTHORIZATION",
+      "source": "Direct Owner message: CINENEST — PR #20 CI TIMEOUT RECOVERY; EXPLICIT BOUNDED OWNER AUTHORIZATION",
       "dateLocal": "2026-11-20",
       "timezone": "Asia/Colombo",
       "evidenceStatus": "OWNER_DIRECTED_IN_CHAT_NOT_VERIFIED_SIGNATURE",
@@ -7947,7 +7947,7 @@
     "status": "READY",
     "authority": {
       "name": "Hasitha Wijerathna",
-      "source": "Direct Owner message EXPLICIT OWNER AUTHORIZATION \u2014 EIGHT-PRINCIPAL DEMO QUALIFICATION",
+      "source": "Direct Owner message EXPLICIT OWNER AUTHORIZATION — EIGHT-PRINCIPAL DEMO QUALIFICATION",
       "dateLocal": "2026-11-20",
       "evidence": "OWNER_DIRECTED_IN_CHAT_NOT_SIGNATURE_VERIFICATION"
     },
@@ -8060,7 +8060,7 @@
     "status": "READY",
     "authority": {
       "name": "Hasitha Wijerathna",
-      "source": "Direct Owner message CLOUD RUN PACKAGING \u2014 BOUNDED OWNER AUTHORIZATION in this conversation",
+      "source": "Direct Owner message CLOUD RUN PACKAGING — BOUNDED OWNER AUTHORIZATION in this conversation",
       "recordedUtc": "2026-11-20T11:32:23.330338+00:00",
       "evidence": "OWNER_DIRECTED_IN_CHAT_NOT_SIGNATURE_VERIFICATION",
       "proposalSha256": "0a6f2fb1562c66c8c3c7d985fa16a1568365450d2fc83406c95ee5e72abdea87"
@@ -8136,7 +8136,7 @@
           "referenceSha256": "2e9e416b892afb89f9ec5ad53469c30f176e7cb2757ebf11dfeca3b4e419b82c"
         },
         {
-          "source": "Direct Owner CLOUD RUN PACKAGING \u2014 RESOURCE-SAFE FINAL QUALIFICATION in this conversation",
+          "source": "Direct Owner CLOUD RUN PACKAGING — RESOURCE-SAFE FINAL QUALIFICATION in this conversation",
           "recordedUtc": "2026-11-20T14:32:31.931356+00:00",
           "sessions": 1,
           "maximumSecondsIncludingCleanup": 1800,
@@ -8144,7 +8144,7 @@
           "referenceSha256": "4f01071e22adbb63ac5a6243bea3917d8c3aa658fe4d7fbdded761fddd709a93"
         },
         {
-          "source": "New direct Owner CLOUD RUN PACKAGING \u2014 RESOURCE-SAFE FINAL QUALIFICATION following storage cleanup in this conversation",
+          "source": "New direct Owner CLOUD RUN PACKAGING — RESOURCE-SAFE FINAL QUALIFICATION following storage cleanup in this conversation",
           "recordedUtc": "2026-11-20T14:46:03.451893+00:00",
           "sessions": 1,
           "maximumSecondsIncludingCleanup": 1800,
@@ -8353,7 +8353,7 @@
         "knowledge/product/FEATURE_CATALOG.md"
       ],
       "baselineInventory": {
-        "knowledge/\u0db1\u0dc0\u0dd3\u0db1 \u0dc3\u0dca\u0dc0\u0dba\u0d82\u0d9a\u0dca_\u0dbb\u0dd3\u0dba \u0db4\u0dde\u0daf\u0dca\u0d9c\u0dbd\u0dd2\u0d9a \u0dc3\u0dd2\u0db1\u0db8\u0dcf \u0dc1\u0dcf\u0dbd\u0dcf \u0dc3\u0dc4 IoT \u0db4\u0daf\u0dca\u0db0\u0dad\u0dd2 \u0dba\u0ddd\u0da2\u0db1\u0dcf \u0dc0\u0dcf\u0dbb\u0dca\u0dad\u0dcf\u0dc0 (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
+        "knowledge/නවීන ස්වයංක්_රීය පෞද්ගලික සිනමා ශාලා සහ IoT පද්ධති යෝජනා වාර්තාව (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
         "knowledge/validate_design_kb.py": "260a417b3201f3fb62a9a59009b62ad6d5e1e4c39d42b49859d411830045e803",
         "knowledge/manifest.json": "34c7549c464e3857e2383f9910eb06e496abbef8abcd5a34f62ed6dcea05f4fa",
         "knowledge/Smart_Cinema_Platform.pdf": "f414d822f6c5ce4f3c2e8fd9eb3558220ce9c82fa96ca3dfdab74b29da7e115f",
@@ -8814,7 +8814,7 @@
       "knowledge/guides/USER_GUIDE.md"
     ],
     "authority": {
-      "source": "Owner message: OWNER APPROVAL \u2014 CINENEST PRIVATE GOOGLE ACCESS SOURCE SUCCESSOR; current conversation",
+      "source": "Owner message: OWNER APPROVAL — CINENEST PRIVATE GOOGLE ACCESS SOURCE SUCCESSOR; current conversation",
       "requestSha256": "83bcc200c67d3032cf2fbe6c3dd517fb0be683cbe52048a3a056beefb0315bca",
       "decision": "APPROVED_EXACT_TEN_PATH_SOURCE_SUCCESSOR",
       "recordedAtUtc": "2026-11-24T01:36:22.795744+00:00",
@@ -12299,12 +12299,12 @@
     ],
     "authority": {
       "status": "APPROVED",
-      "source": "Direct Owner message CINENEST OWNER APPROVAL \u2014 COST OPTIMIZATION AND SAFE CLEANUP",
+      "source": "Direct Owner message CINENEST OWNER APPROVAL — COST OPTIMIZATION AND SAFE CLEANUP",
       "requestSha256": "27e96437c6d4be2df92ef96dcfbc6d2c91a35549fa23ecf57d6018ca62d77ae2",
       "recordedAtUtc": "2026-11-29T13:47:06.117165+00:00",
       "acceptanceTimestamp": "Not supplied; recording time is not acceptance time",
       "reviewMethodApproved": true,
-      "reviewMethodSource": "Direct Owner reply: OWNER APPROVAL \u2014 CINENEST KB REVIEW METHOD, current task only"
+      "reviewMethodSource": "Direct Owner reply: OWNER APPROVAL — CINENEST KB REVIEW METHOD, current task only"
     },
     "review": {
       "sha256": "d8c68843e766badf0476c7f77dbe2dc569b1b63505e121ee3f4460adc51a261a",
@@ -15042,7 +15042,7 @@
             "sha256": "260a417b3201f3fb62a9a59009b62ad6d5e1e4c39d42b49859d411830045e803"
           },
           {
-            "path": "knowledge/\u0db1\u0dc0\u0dd3\u0db1 \u0dc3\u0dca\u0dc0\u0dba\u0d82\u0d9a\u0dca_\u0dbb\u0dd3\u0dba \u0db4\u0dde\u0daf\u0dca\u0d9c\u0dbd\u0dd2\u0d9a \u0dc3\u0dd2\u0db1\u0db8\u0dcf \u0dc1\u0dcf\u0dbd\u0dcf \u0dc3\u0dc4 IoT \u0db4\u0daf\u0dca\u0db0\u0dad\u0dd2 \u0dba\u0ddd\u0da2\u0db1\u0dcf \u0dc0\u0dcf\u0dbb\u0dca\u0dad\u0dcf\u0dc0 (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf",
+            "path": "knowledge/නවීන ස්වයංක්_රීය පෞද්ගලික සිනමා ශාලා සහ IoT පද්ධති යෝජනා වාර්තාව (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf",
             "sha256": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2"
           }
         ],
@@ -15231,7 +15231,7 @@
         "05_ActivityDiagram_Scoped_RBAC_and_ABAC_Authorization.md": "7c59f7f67fff37a7009be325d1097fdc1e8f4b9c8ca07b9b58d1abedf46f9a40",
         "06_Sequence_Diagrams_Booking_Amendment_and_Session_Extension.md": "1aa3721afa0271e9cf29612344deaa0ae23d6683e8bf0a44b38351fd1dfab588",
         "CineNest End-to-End Architecture Mind Map.png": "007dd3ce47cd495fb51cbe23bbf27291b0b1b1a220f300ef8588f3b19b80dd6f",
-        "\u0db1\u0dc0\u0dd3\u0db1 \u0dc3\u0dca\u0dc0\u0dba\u0d82\u0d9a\u0dca_\u0dbb\u0dd3\u0dba \u0db4\u0dde\u0daf\u0dca\u0d9c\u0dbd\u0dd2\u0d9a \u0dc3\u0dd2\u0db1\u0db8\u0dcf \u0dc1\u0dcf\u0dbd\u0dcf \u0dc3\u0dc4 IoT \u0db4\u0daf\u0dca\u0db0\u0dad\u0dd2 \u0dba\u0ddd\u0da2\u0db1\u0dcf \u0dc0\u0dcf\u0dbb\u0dca\u0dad\u0dcf\u0dc0 (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
+        "නවීන ස්වයංක්_රීය පෞද්ගලික සිනමා ශාලා සහ IoT පද්ධති යෝජනා වාර්තාව (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
         "06_ER_Diagrams_Identity_Evidence_Guest_Check_In_and_Access_Credentials.md": "2d91f322d22760a86b9e13db4883bd038b07779795ac6ba24cb73915b2015dd0",
         "04_ActivityDiagram_Identity_Evidence_and_Eligibility_Review.md": "9c55c1bbb69e1f2f77170a483ceacffb95d83eaae115daa422b76f426325b41a",
         "06_ActivityDiagram_Booking_Amendment_and_Session_Extension.md": "f7e374edcd32caacd8efb11a6f9cfcd6e279b0ce4e2a08a7b8400411cae3a66a",
@@ -15517,7 +15517,7 @@
         "05_ActivityDiagram_Scoped_RBAC_and_ABAC_Authorization.md": "7c59f7f67fff37a7009be325d1097fdc1e8f4b9c8ca07b9b58d1abedf46f9a40",
         "06_Sequence_Diagrams_Booking_Amendment_and_Session_Extension.md": "1aa3721afa0271e9cf29612344deaa0ae23d6683e8bf0a44b38351fd1dfab588",
         "CineNest End-to-End Architecture Mind Map.png": "007dd3ce47cd495fb51cbe23bbf27291b0b1b1a220f300ef8588f3b19b80dd6f",
-        "\u0db1\u0dc0\u0dd3\u0db1 \u0dc3\u0dca\u0dc0\u0dba\u0d82\u0d9a\u0dca_\u0dbb\u0dd3\u0dba \u0db4\u0dde\u0daf\u0dca\u0d9c\u0dbd\u0dd2\u0d9a \u0dc3\u0dd2\u0db1\u0db8\u0dcf \u0dc1\u0dcf\u0dbd\u0dcf \u0dc3\u0dc4 IoT \u0db4\u0daf\u0dca\u0db0\u0dad\u0dd2 \u0dba\u0ddd\u0da2\u0db1\u0dcf \u0dc0\u0dcf\u0dbb\u0dca\u0dad\u0dcf\u0dc0 (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
+        "නවීන ස්වයංක්_රීය පෞද්ගලික සිනමා ශාලා සහ IoT පද්ධති යෝජනා වාර්තාව (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
         "06_ER_Diagrams_Identity_Evidence_Guest_Check_In_and_Access_Credentials.md": "2d91f322d22760a86b9e13db4883bd038b07779795ac6ba24cb73915b2015dd0",
         "04_ActivityDiagram_Identity_Evidence_and_Eligibility_Review.md": "9c55c1bbb69e1f2f77170a483ceacffb95d83eaae115daa422b76f426325b41a",
         "06_ActivityDiagram_Booking_Amendment_and_Session_Extension.md": "f7e374edcd32caacd8efb11a6f9cfcd6e279b0ce4e2a08a7b8400411cae3a66a",
@@ -18716,7 +18716,7 @@
         "knowledge/05_ActivityDiagram_Scoped_RBAC_and_ABAC_Authorization.md": "7c59f7f67fff37a7009be325d1097fdc1e8f4b9c8ca07b9b58d1abedf46f9a40",
         "knowledge/06_Sequence_Diagrams_Booking_Amendment_and_Session_Extension.md": "1aa3721afa0271e9cf29612344deaa0ae23d6683e8bf0a44b38351fd1dfab588",
         "knowledge/CineNest End-to-End Architecture Mind Map.png": "007dd3ce47cd495fb51cbe23bbf27291b0b1b1a220f300ef8588f3b19b80dd6f",
-        "knowledge/\u0db1\u0dc0\u0dd3\u0db1 \u0dc3\u0dca\u0dc0\u0dba\u0d82\u0d9a\u0dca_\u0dbb\u0dd3\u0dba \u0db4\u0dde\u0daf\u0dca\u0d9c\u0dbd\u0dd2\u0d9a \u0dc3\u0dd2\u0db1\u0db8\u0dcf \u0dc1\u0dcf\u0dbd\u0dcf \u0dc3\u0dc4 IoT \u0db4\u0daf\u0dca\u0db0\u0dad\u0dd2 \u0dba\u0ddd\u0da2\u0db1\u0dcf \u0dc0\u0dcf\u0dbb\u0dca\u0dad\u0dcf\u0dc0 (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
+        "knowledge/නවීන ස්වයංක්_රීය පෞද්ගලික සිනමා ශාලා සහ IoT පද්ධති යෝජනා වාර්තාව (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
         "knowledge/06_ER_Diagrams_Identity_Evidence_Guest_Check_In_and_Access_Credentials.md": "2d91f322d22760a86b9e13db4883bd038b07779795ac6ba24cb73915b2015dd0",
         "knowledge/04_ActivityDiagram_Identity_Evidence_and_Eligibility_Review.md": "9c55c1bbb69e1f2f77170a483ceacffb95d83eaae115daa422b76f426325b41a",
         "knowledge/06_ActivityDiagram_Booking_Amendment_and_Session_Extension.md": "f7e374edcd32caacd8efb11a6f9cfcd6e279b0ce4e2a08a7b8400411cae3a66a",
@@ -19896,7 +19896,7 @@
           "knowledge/05_ActivityDiagram_Scoped_RBAC_and_ABAC_Authorization.md": "7c59f7f67fff37a7009be325d1097fdc1e8f4b9c8ca07b9b58d1abedf46f9a40",
           "knowledge/06_Sequence_Diagrams_Booking_Amendment_and_Session_Extension.md": "1aa3721afa0271e9cf29612344deaa0ae23d6683e8bf0a44b38351fd1dfab588",
           "knowledge/CineNest End-to-End Architecture Mind Map.png": "007dd3ce47cd495fb51cbe23bbf27291b0b1b1a220f300ef8588f3b19b80dd6f",
-          "knowledge/\u0db1\u0dc0\u0dd3\u0db1 \u0dc3\u0dca\u0dc0\u0dba\u0d82\u0d9a\u0dca_\u0dbb\u0dd3\u0dba \u0db4\u0dde\u0daf\u0dca\u0d9c\u0dbd\u0dd2\u0d9a \u0dc3\u0dd2\u0db1\u0db8\u0dcf \u0dc1\u0dcf\u0dbd\u0dcf \u0dc3\u0dc4 IoT \u0db4\u0daf\u0dca\u0db0\u0dad\u0dd2 \u0dba\u0ddd\u0da2\u0db1\u0dcf \u0dc0\u0dcf\u0dbb\u0dca\u0dad\u0dcf\u0dc0 (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
+          "knowledge/නවීන ස්වයංක්_රීය පෞද්ගලික සිනමා ශාලා සහ IoT පද්ධති යෝජනා වාර්තාව (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
           "knowledge/06_ER_Diagrams_Identity_Evidence_Guest_Check_In_and_Access_Credentials.md": "2d91f322d22760a86b9e13db4883bd038b07779795ac6ba24cb73915b2015dd0",
           "knowledge/04_ActivityDiagram_Identity_Evidence_and_Eligibility_Review.md": "9c55c1bbb69e1f2f77170a483ceacffb95d83eaae115daa422b76f426325b41a",
           "knowledge/06_ActivityDiagram_Booking_Amendment_and_Session_Extension.md": "f7e374edcd32caacd8efb11a6f9cfcd6e279b0ce4e2a08a7b8400411cae3a66a",
@@ -24061,5 +24061,1342 @@
     "mergeAuthority": "NONE_FOR_NEW_PR",
     "providerAuthority": "NONE",
     "production": "NO_GO"
+  },
+  "customerAccessibleStagingSource": {
+    "task": "CN-CUSTOMER-ACCESSIBLE-STAGING-001",
+    "status": "READY",
+    "phase": "SOURCE_IMPLEMENTED_OFFLINE_QUALIFIED",
+    "baseline": "990f1551dfc68d332a11b5e3fcfa8e9dfa048f7a",
+    "baselineTree": "ff4e8791ed7481955bf2ca7c0c51d62624d577ec",
+    "orderedPaths": [
+      "deployment/staging/backend.Dockerfile",
+      "deployment/staging/frontend.Dockerfile",
+      "deployment/staging/backend-overlay/com/cinenest/staging/StagingBoundary.java",
+      "deployment/staging/identity-overlay/com/cinenest/identity/internal/StagingAccountProvisioner.java",
+      "deployment/staging/frontend-start.mjs",
+      "deployment/staging/customer.properties",
+      "deployment/staging/bootstrap.sql",
+      "deployment/staging/customer.template.yaml",
+      "scripts/verify-staging-package.py",
+      "scripts/test-staging-package.py",
+      "frontend/tests/staging-customer-e2e.mjs",
+      "knowledge/ARCHITECTURE.md",
+      "knowledge/PROGRESS.md",
+      "knowledge/execution/status.json",
+      "knowledge/execution/change-sets.json",
+      "knowledge/execution/validate_execution.py",
+      "knowledge/manifest.json",
+      "knowledge/product/FEATURE_CATALOG.md",
+      "knowledge/guides/USER_GUIDE.md"
+    ],
+    "authority": {
+      "status": "APPROVED",
+      "owner": "Hasitha3513",
+      "sourceAdmissionCanonicalSha256": "4d22dafa28d79ea92cab52eb07ccfe76614d282bf1a4b0be3d9d83a8a94a734a",
+      "sourceAdmission": {
+        "kind": "EXACT_STAGING_ONLY_SOURCE_SCOPE",
+        "status": "REQUESTED_NOT_READY_NOT_APPROVED",
+        "baselineCommit": "990f1551dfc68d332a11b5e3fcfa8e9dfa048f7a",
+        "baselineTree": "ff4e8791ed7481955bf2ca7c0c51d62624d577ec",
+        "newPathsExactly": [
+          "deployment/staging/backend.Dockerfile",
+          "deployment/staging/frontend.Dockerfile",
+          "deployment/staging/backend-overlay/com/cinenest/staging/StagingBoundary.java",
+          "deployment/staging/identity-overlay/com/cinenest/identity/internal/StagingAccountProvisioner.java",
+          "deployment/staging/frontend-start.mjs",
+          "deployment/staging/customer.properties",
+          "deployment/staging/bootstrap.sql",
+          "deployment/staging/customer.template.yaml",
+          "scripts/verify-staging-package.py",
+          "scripts/test-staging-package.py",
+          "frontend/tests/staging-customer-e2e.mjs"
+        ],
+        "newPathBaselines": "ABSENT_VERIFIED",
+        "existingGovernancePathsExactly": [
+          "knowledge/ARCHITECTURE.md",
+          "knowledge/PROGRESS.md",
+          "knowledge/execution/status.json",
+          "knowledge/execution/change-sets.json",
+          "knowledge/execution/validate_execution.py",
+          "knowledge/manifest.json",
+          "knowledge/product/FEATURE_CATALOG.md",
+          "knowledge/guides/USER_GUIDE.md"
+        ],
+        "existingGovernanceBaselineSha256": {
+          "knowledge/ARCHITECTURE.md": "c71401d1d6c32c12dc126d2b81565f80cf5cf1bf6655a048d8785998cbdb29d3",
+          "knowledge/PROGRESS.md": "0c837ea2fcf5d8d221aa7ff4701230a6cbc53568d9f0e45ad79956dd4feb050a",
+          "knowledge/execution/status.json": "7ce43631baaf34a1ea78e8f3774e36b0fcd82ed1fcdc41048cf1db2c4d9555a0",
+          "knowledge/execution/change-sets.json": "7301e104b613d2652dee678912237cdd9d9a855a0822a4bf45dc48424f6a005c",
+          "knowledge/execution/validate_execution.py": "5b104b76d69b81ea96737558b61c81bd9f19ad95fd76bab83b3acb8a7fda5952",
+          "knowledge/manifest.json": "edca970ffa0bbd3751900f2c0dacdb381b6f266c7ad42940cdfbc5ce7ddf48a4",
+          "knowledge/product/FEATURE_CATALOG.md": "a26f538fe1217871f64513eb46c5220895e18e8c3b814c59984ca63f7febe973",
+          "knowledge/guides/USER_GUIDE.md": "1a868e5f844ce6a703b54719a7e5015c2e6d30c3a923063a2c0110bf04cb425f"
+        },
+        "productionSourceEdits": 0,
+        "owningBoundaries": {
+          "foundationStagingBoundary": "Staging-only overlay copied only by separate staging Dockerfile; no production configuration or Dockerfile changes",
+          "identityProvisioning": "Identity-owned staging-only overlay, reuses existing LocalCustomerIdentity within its module; no cross-module internal imports",
+          "syntheticDataBootstrap": "Separate operator/migration job; exact isolated database and grants only; never application startup migration or public fixture endpoint",
+          "frontend": "Reuse original app; separate staging start guard pins exact approved customer service/origin/identity and expires access; Staff disabled"
+        },
+        "implementation": {
+          "backendImage": "Exact original backend source projection plus two staging-only overlays; original production image build receives neither overlay. Original POM and 48 migrations remain byte-identical.",
+          "profiles": "Explicitly Owner-admitted isolated staging use of existing local-synthetic + synthetic-quotation mechanisms, behind an independent staging-only boundary; this is a proposed scope extension, not existing remote authorization. Do not enable customer-credential mode which explicitly prohibits these profiles.",
+          "identity": "Pre-enrolled named example.test aliases mapped privately to authorized testers. Existing password hashing, JDBC session rotation, credential epoch, Secure/HttpOnly/Lax cookie, CSRF and logout remain real. No public registration, verification-mail, recovery, synthetic OIDC issuer or mutable subject endpoint.",
+          "provisioner": "Separate Owner/operator mode only; console or protected secret-file input, no passwords/tokens in arguments or receipts; reuse Identity register/verify lifecycle and remove private enrollment artifacts after completion. No application HTTP provisioning endpoint.",
+          "database": "Validate exact admitted host/database/user/CA before connection; strict TLS, restricted non-owner runtime identity, no elevated/set-role paths, pool2, Flyway mutation disabled and pre-migrated exact V49 history. Explicit separate bootstrap identity for approved SQL only.",
+          "seed": "Deterministic versioned synthetic venue, room, package and test-account scope; optional clearly-labelled pending/unfunded/unconfirmed bank fixture. Seeded observations must be distinguished from customer-created operations; no credit, confirmed booking or admission inserted. No staff grant to Customer aliases.",
+          "backendBoundary": "Before accepting requests, reject production profile/DB/service identities, unknown enabled side effects, missing resource binding/expiry and unsafe TLS/role/schema. Block all Staff/admin, registration/recovery and real settlement/notification/IoT routes; preserve core application authorization.",
+          "frontendBoundary": "Customer realm only, exact approved HTTPS frontend/backend audience and metadata identity, no public backend credentials; startup and request-time expiry enforcement, no public Staff routes.",
+          "paymentBoundary": "Only existing synthetic pending workflow/read; never enable trusted-bank, ledger/credit matching, settlement, refunds, gateway capture or admission. Do not bypass genuine review steps to claim a completed end-to-end financial flow.",
+          "deploymentTemplate": "Two separate IAM identities, min0,max2,requestCPU,concurrency4,pool2; digest-pinned separate staging images, exact Secret Manager references, immutable expiry and protected backend invocation. All placeholders fail preflight."
+        },
+        "candidateCompleteness": "DESIGN_AND_PATH_BINDINGS_COMPLETE; implementation candidate bytes are NOT yet complete/compiled/reviewed. No installation, READY or runnable-image claim.",
+        "acceptance": [
+          "Production backend/frontend source and production validator hashes unchanged; no test/staging overlay in production image",
+          "Reject all production/foreign/unapproved DB/service/origin/secret bindings and unsafe role/SSL/schema",
+          "Reject missing/expired staging authorization and all unknown enabled feature flags",
+          "Restrict named tester alias enrollment; no public signup, secrets, mutable test issuer or public control endpoint",
+          "Actual staged login/session/CSRF/logout/expiry; Customer cannot access Staff routes",
+          "Package,calendar,hold,overlap and pending-state browser checks recorded individually against real staged backend",
+          "Seeded pending fixtures never represented as customer-created bank requests; no fake money or confirmation",
+          "No real network payment/notification/IoT routes and all polling/deferred workers disabled",
+          "Source/module/architecture/KB/history/negative controls and required CI; exact source review and Owner merge requirements unchanged",
+          "Separate runtime and provider approval before SQL/IAM/secret/build/deploy/E2E; full cleanup evidence required"
+        ],
+        "rollback": "Reject or remove only private candidate overlays before publication. If later admitted and published, governed revert of exact source changes; no production/provider mutation follows source rollback.",
+        "reviewRequirement": "Applicable AGENTS full reading/reuse conditions must pass before protected installation. This read-only architecture/source-scope preparation is not a completed full KB review.",
+        "authorityBeforeReady": "Exact Owner approval of completed candidate source fingerprints plus all mandatory review/governance gates; source approval cannot authorize unspecified provider operations."
+      },
+      "ownerSource": "Explicit source-only approval; latest attached53cf8bb4 directive requires implementation after full review without repeat approval",
+      "ownerDirectiveRaw": "# CINENEST — COMPLETE REVIEW AND STAGING DELIVERY\n\nI am the sole Owner and Developer of CineNest.\n\nRepository: Hasitha3513/Theater-Project\n\n## PRIMARY OBJECTIVE\n\nComplete the remaining mandatory Knowledge Base review and immediately implement the already approved customer-accessible staging source.\n\nMy priority is delivering a working CineNest application that customers can access through HTTPS and test using secure accounts.\n\nStop repetitive planning, completed investigations and unnecessary modification cycles.\n\n## CURRENT VERIFIED STATE\n\nStaging source-only approval: APPROVED.\n\nCanonical source-scope SHA-256:\n\n4d22dafa28d79ea92cab52eb07ccfe76614d282bf1a4b0be3d9d83a8a94a734a\n\nExpected authorized scope:\n\n11 staging-only files.\n8 governance paths.\n\nExisting decision:\n\n/home/hasitha-wijerathna/Documents/Theater Project/.cache/neon-jdbc-qualification-20261202/read-only-diagnosis-20261208/customer-accessible-staging.deployment.requested.json\n\nNo repeat Owner source approval is required.\n\nMandatory KB review remains incomplete.\n\nPreviously completed review evidence must be preserved.\n\n## PHASE 1 — FINISH REMAINING REVIEW\n\nRead the actual AGENTS.md and existing review ledger.\n\nContinue from recorded coverage.\n\nDo not repeat completed full reviews unless integrity or governance requires it.\n\nComplete actual content review for:\n\n- 71 remaining text/source/JSON files.\n- 33 remaining PNG diagrams/screenshots.\n- Remaining pages and visual content of two partially reviewed PDFs.\n\nUse appropriate tools to inspect complete source contents.\n\nFor text and source files:\n\nRead actual complete contents, including relevant configuration and relationships.\n\nFor JSON:\n\nInspect full records and cross-file relationships.\n\nFor PNG:\n\nOpen and visually inspect each image.\n\nFor PDFs:\n\nRead all remaining text, tables and relevant diagrams and visually inspect remaining pages.\n\nDo not count filenames, checksums, inventories or extracted text alone as complete visual review.\n\nRecord:\n\n- File path.\n- SHA-256.\n- Actual review method.\n- Content/visual coverage.\n- Relevant findings.\n- Unresolved limitations.\n\nReuse the existing ledger.\n\nDo not create another duplicate review document.\n\nProcess independent files efficiently, using parallel read-only review where available, but keep one controlled writer for authoritative records.\n\nIf a genuine review gap cannot be resolved, report the exact blocker. Never fabricate complete coverage.\n\n## PHASE 2 — ESTABLISH READY\n\nWhen mandatory review coverage is genuinely complete:\n\n1. Verify the existing source approval.\n2. Verify authorized paths.\n3. Verify baseline fingerprints.\n4. Complete mandatory governance validation.\n5. Establish READY under the existing approved change set.\n\nDo not request the same Owner approval again.\n\nDo not broaden approved scope.\n\n## PHASE 3 — IMPLEMENT STAGING SOURCE\n\nImmediately continue into implementation after READY.\n\nDo not stop merely to report review completion.\n\nImplement all 11 approved staging-only files.\n\nUpdate only the eight admitted governance paths as required.\n\nReuse:\n\n- Existing Next.js frontend.\n- Existing Spring backend.\n- Existing manual test-account authentication.\n- Existing synthetic quotation logic.\n- Existing booking and availability functionality.\n\nRequired behavior:\n\n1. Customer test login.\n2. Package browsing.\n3. Availability checks.\n4. Temporary reservations.\n5. Overlap rejection.\n6. Payment-pending workflow.\n7. Booking management where supported.\n8. Secure session handling.\n9. Explicit staging isolation.\n10. Safe cleanup.\n\nPreserve production validation unchanged.\n\nKeep demo fixtures outside production images.\n\nNever use production customer data or credentials.\n\nDisable real payment settlement, customer notifications and physical IoT operations.\n\nPreserve Customer/Staff security separation.\n\n## PHASE 4 — AUTOMATIC TECHNICAL CORRECTION\n\nWithin the existing READY source scope:\n\nDETECT → FIX → FOCUSED TEST → VERIFY.\n\nAutomatically resolve ordinary compilation, configuration and test errors.\n\nDo not create a new approval request for routine permitted corrections.\n\nDo not weaken authentication, security or tests.\n\n## PHASE 5 — COMPLETE SOURCE DELIVERY\n\nAfter implementation:\n\n1. Run focused staging regression tests.\n2. Run applicable security and negative-control tests.\n3. Complete required governance and KB integrity checks.\n4. Verify final source fingerprints.\n5. Complete AI-assisted code review.\n6. Publish one focused PR if existing publication authority permits.\n7. Verify exact-head mandatory CI.\n8. Correct authorized CI defects.\n9. Merge only under applicable Owner merge authority and branch protections.\n10. Verify main CI after an authorized merge.\n\nDo not repeat unrelated successful suites.\n\nDo not mark implementation complete without actual evidence.\n\n## PHASE 6 — PREPARE REMOTE DEPLOYMENT\n\nContinue all independently authorized deployment preparation.\n\nUse the existing consolidated staging decision.\n\nResolve technical configuration for:\n\n- Isolated staging PostgreSQL.\n- Restricted staging database credentials.\n- HTTPS hosting.\n- Customer test accounts.\n- Secure onboarding.\n- Protected backend invocation.\n- Staff OIDC prerequisites.\n- Financial limits.\n- Deployment expiry.\n- Data retention.\n- Cleanup and rollback.\n\nDo not create paid resources or deploy without exact applicable authority.\n\nDo not substitute production Neon credentials for staging credentials.\n\nConsolidate any genuinely missing Owner decisions into one bounded approval.\n\n## FINAL OUTPUT\n\nReport only:\n\nSTEP 06 — STAGING SOURCE:\nCOMPLETE / BLOCKED\n\nSTEP 07 — DATABASE:\nREADY / BLOCKED\n\nSTEP 08 — HTTPS DEPLOYMENT:\nLIVE / BLOCKED\n\nSTEP 09 — CUSTOMER LOGIN:\nPASS / NOT_RUN\n\nSTEP 10 — STAFF OIDC:\nPASS / BLOCKED\n\nSTEP 11 — STAFF WORKFLOWS:\nPASS / NOT_RUN\n\nSTEP 12 — CUSTOMER HANDOFF:\nREADY / BLOCKED\n\nAlso include:\n\n- Mandatory review coverage actually completed.\n- Source files implemented.\n- Tests actually passed.\n- PR/CI status.\n- Actual staging URL, if deployed.\n- Remaining Owner decisions.\n- Next executable action.\n- MVP Part 1: x/7.\n- Production checklist: x/20.\n- Production GO/NO-GO.\n\nDo not end the execution after review if implementation is authorized and technically executable.\n\nPrioritize completed engineering deliverables over more planning.\n\nBEGIN."
+    },
+    "sourceSha256": {
+      "deployment/staging/backend.Dockerfile": "3e24f8b7e35f9dead8c86aff7fb5faece3f550af9bec6ee07250d1606583ff9d",
+      "deployment/staging/frontend.Dockerfile": "4d71f8bb6520f66eac4397e874b21a9af581da6cee0d4bc09fde7fc8460157d5",
+      "deployment/staging/backend-overlay/com/cinenest/staging/StagingBoundary.java": "8a7d1f7e18f0c39d31b3d48cef7e481cf6f916d3bf8c909b9f46a0be33b10135",
+      "deployment/staging/identity-overlay/com/cinenest/identity/internal/StagingAccountProvisioner.java": "262fcf012fb959489dfb0966ad292bf88e5ff402fb069e71f771f769c313aed8",
+      "deployment/staging/frontend-start.mjs": "ce5a6c0454399d5a51627783e04f94283531d0068f45842ef8510f8d9c3be18e",
+      "deployment/staging/customer.properties": "0643e48825231c31396008003d78cfcf5c8ced6dd604126d738ae5bccf5899d3",
+      "deployment/staging/bootstrap.sql": "415811f1db347d38f81f8651d8988645ef6ca9fa48618cecd67537af8268105b",
+      "deployment/staging/customer.template.yaml": "634049c685810c60e9fe6935951787161b0d2f656faa692c65a1112358476578",
+      "scripts/verify-staging-package.py": "9f8db8d90dc81b0b4d933b53ea14dca33b76037a74e235cc623e044aec50b35b",
+      "scripts/test-staging-package.py": "7615b1cb2fb9ba240a63839b23d11715c713e80826a82f6cf086f0d6d249d523",
+      "frontend/tests/staging-customer-e2e.mjs": "2268f650eb74a3e8b87489b490d899dbdf52ce70d348c26e72e71e3fa0ae4bd1"
+    },
+    "baselineGovernanceSha256": {
+      "knowledge/ARCHITECTURE.md": "c71401d1d6c32c12dc126d2b81565f80cf5cf1bf6655a048d8785998cbdb29d3",
+      "knowledge/PROGRESS.md": "0c837ea2fcf5d8d221aa7ff4701230a6cbc53568d9f0e45ad79956dd4feb050a",
+      "knowledge/execution/status.json": "7ce43631baaf34a1ea78e8f3774e36b0fcd82ed1fcdc41048cf1db2c4d9555a0",
+      "knowledge/execution/change-sets.json": "7301e104b613d2652dee678912237cdd9d9a855a0822a4bf45dc48424f6a005c",
+      "knowledge/execution/validate_execution.py": "5b104b76d69b81ea96737558b61c81bd9f19ad95fd76bab83b3acb8a7fda5952",
+      "knowledge/manifest.json": "edca970ffa0bbd3751900f2c0dacdb381b6f266c7ad42940cdfbc5ce7ddf48a4",
+      "knowledge/product/FEATURE_CATALOG.md": "a26f538fe1217871f64513eb46c5220895e18e8c3b814c59984ca63f7febe973",
+      "knowledge/guides/USER_GUIDE.md": "1a868e5f844ce6a703b54719a7e5015c2e6d30c3a923063a2c0110bf04cb425f"
+    },
+    "docAppendSha256": {
+      "knowledge/ARCHITECTURE.md": "099ce60b3ea3110208712675a5261679180bc3da540e2dd7974b7efd6155b6a6",
+      "knowledge/PROGRESS.md": "d4138a4f21bc6459301992165c0fd6b0f6d887cac7902792a3ee01002f3c987f",
+      "knowledge/product/FEATURE_CATALOG.md": "538bd16b18cfb6c5264a7fc82a200b99db4dc03fa671a6b3f869d15b8640589f",
+      "knowledge/guides/USER_GUIDE.md": "12216cad90a93434b4fc1d77b4933260981c0edc8a3bd4e6e4805d038930328d"
+    },
+    "review": {
+      "complete": true,
+      "baselineFiles": 114,
+      "ledger": [
+        {
+          "path": "knowledge/01_ActivityDiagram_Customer_Booking_and_Online_Payment.md",
+          "sha256": "c966f0290f7b3d00b3545f972a4481a6896f50411b5654a9c1e62083e7a5ac9b",
+          "status": "FULL_TEXT_AND_MERMAID_SOURCE_REVIEW",
+          "method": "Read complete file contents in tool output and reconciled source authority/constraints",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/01_Component Architecture Diagram_Platform_Components_and_Integration_Boundaries.md",
+          "sha256": "4780fb3f761cabd4be1748fa7cf67696564ac8a89b2a121a4f12026e9db1e662",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/01_ER_Diagrams_Core_Relationship_Overview.md",
+          "sha256": "5ace6f964b784bf7a4423e464baf92690f24cb93c83ce198fce15551c35857a1",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/01_Sequence_Diagrams_Customer_Booking_and_Online_Payment.md",
+          "sha256": "ea6150b4cd8912a98df55889a536bc7176c75208d9dfa8b785a59f5ffd8b51cc",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/01_System_Context_Overview.md",
+          "sha256": "1337d7c9cd0a8cd9a75f70cc15126fff0432f821958ddbc9a7749e4bf8aa3c1f",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/01_Use case_Customer_Booking_and_Account.md",
+          "sha256": "e0e7632fbcefcdb46deb9bc864757328af339043939b3906cd5bff34ae159b05",
+          "status": "FULL_TEXT_AND_MERMAID_SOURCE_REVIEW",
+          "method": "Read complete file contents in tool output and reconciled source authority/constraints",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/02_ActivityDiagram_Bank_Deposit_Receipt_Review_and_Approval.md",
+          "sha256": "8caf610bb9080c45dced24b20e48045ee4eb582506b04d5e50d3d8a6bfeb7d2c",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/02_Component Architecture Diagram_Payments_Module_Hexagonal_Ports_and_Adapters.md",
+          "sha256": "a616e07fee58640ac3eb22c234372b520950fd3172ef3f8ba329fa572c7d4ec7",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/02_ER_Diagrams_Identity_Sessions_and_Scoped_RBAC_ABAC.md",
+          "sha256": "efb68d1da16443fe89da02257c39e9e40b353f850a16ebec0409f5084b10c5b3",
+          "status": "FULL_TEXT_AND_MERMAID_SOURCE_REVIEW",
+          "method": "Read complete file contents in tool output and reconciled source authority/constraints",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/02_Sequence_Diagrams_Bank_Deposit_Receipt_Review_and_Approval.md",
+          "sha256": "b572974e8d52a8467fac313efdf812e8badfcec6bdef7870841cfd32956ffb71",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/02_System_Context_External_Actors_and_Data_Exchanges.md",
+          "sha256": "f7bdd5ba48a5beef1c7fa8cf931e0bd078be08ba7f002495fdeaf007a130dd0e",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/02_Use case_Package_and_Venue_Administration.md",
+          "sha256": "1ce618104c6812a625984afaef72dad8083b2701bad25c6edd6b2148cc7104f0",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/03_ActivityDiagram_Package_Editing_Publication_and_Deactivation.md",
+          "sha256": "cf8da514f9618fac071c91aeffda019a47bd95aa6bf48e675c03c716613eb5fb",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/03_ER_Diagrams_Venues_Versioned_Packages_and_Add_Ons.md",
+          "sha256": "6d9ffe75f6e4941aed7f352240872d13429a0c27e8f27a428f5e5622690dd100",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/03_Sequence_Diagrams_Package_Editing_Publication_and_Deactivation.md",
+          "sha256": "45f65b9fbff49ba581e780805c016963f31724c66509ec45565634ce2c4d5533",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/03_Use case_Payments_Bank_Review_and_Refunds.md",
+          "sha256": "f943e4507e954ef5f9dbc0bf3e7a511e5dd75beca42dd0d4fdb2b928083d0b96",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/04_ActivityDiagram_Identity_Evidence_and_Eligibility_Review.md",
+          "sha256": "9c55c1bbb69e1f2f77170a483ceacffb95d83eaae115daa422b76f426325b41a",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/04_ER_Diagrams_Quotes_Reservation_Holds_and_Booking_Revisions.md",
+          "sha256": "97ab66bcaf7aa82bf5a1c6015f8d209e209d13e216d96340894f869c14b014da",
+          "status": "FULL_TEXT_AND_MERMAID_SOURCE_REVIEW",
+          "method": "Read complete file contents in tool output and reconciled source authority/constraints",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/04_Sequence_Diagrams_Identity_Evidence_and_Eligibility_Review.md",
+          "sha256": "db351d9357efe128f8a9ee19b0de1a9fb858881786447fe7d64224453a9d7642",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/04_Use case_Identity_Verification_and_Authorization.md",
+          "sha256": "02d007e2d4800106d8f565981063f1afb5e19500076ad0f3cd5f6cc2de399247",
+          "status": "FULL_TEXT_AND_MERMAID_SOURCE_REVIEW",
+          "method": "Read complete file contents in tool output and reconciled source authority/constraints",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/05_ActivityDiagram_Scoped_RBAC_and_ABAC_Authorization.md",
+          "sha256": "7c59f7f67fff37a7009be325d1097fdc1e8f4b9c8ca07b9b58d1abedf46f9a40",
+          "status": "FULL_TEXT_AND_MERMAID_SOURCE_REVIEW",
+          "method": "Read complete file contents in tool output and reconciled source authority/constraints",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/05_ER_Diagrams_Payments_Bank_Evidence_Allocations_and_Refunds.md",
+          "sha256": "1bcb6600d96f2205fc57fa60499caf53424d4109047b3a11cb7c2d873af9638e",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/05_Sequence_Diagrams_Scoped_RBAC_and_ABAC_Authorization.md",
+          "sha256": "2f50e2e2a1fd68439dff7344c2a5974853bec8dfa6a6161deec1d239baa5bb0b",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/05_Use case_Cinema_Access_and_IoT_Operations.md",
+          "sha256": "69e586cdff1e8e2aa1bbd0e8b73e6b417d0c862442600ac1cc3e3c9140330c54",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/06_ActivityDiagram_Booking_Amendment_and_Session_Extension.md",
+          "sha256": "f7e374edcd32caacd8efb11a6f9cfcd6e279b0ce4e2a08a7b8400411cae3a66a",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/06_ER_Diagrams_Identity_Evidence_Guest_Check_In_and_Access_Credentials.md",
+          "sha256": "2d91f322d22760a86b9e13db4883bd038b07779795ac6ba24cb73915b2015dd0",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/06_Sequence_Diagrams_Booking_Amendment_and_Session_Extension.md",
+          "sha256": "1aa3721afa0271e9cf29612344deaa0ae23d6683e8bf0a44b38351fd1dfab588",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/07_ActivityDiagram_Booking_Cancellation_and_Refund_Execution.md",
+          "sha256": "6c529adef0c63e6507878bf38a2887d3399de4d745a18f6d738e628ad2f05a44",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/07_ER_Diagrams_Sessions_Devices_Maintenance_and_Readiness.md",
+          "sha256": "ea8754a7b0acc0530a115ccaf08d2ec42361db684a5892c066fc718c81b2c497",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/07_Sequence_Diagrams_Cancellation_and_Refund_Execution.md",
+          "sha256": "0b42ef9c1eb756ca8dc5f406ad79c4118cd4587937dec6424b9d83b445a5b45a",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/08_ActivityDiagram_Cinema_Entry_IoT_Control_and_Room_Reset.md",
+          "sha256": "94e17ac06403a52a622ab2943c32ef6a369f03add81259e58779584d77b63a34",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/08_ER_Diagrams_Durable_Work_Notifications_and_Audit.md",
+          "sha256": "5771f7abbfcc403aca0e638f92c0695bef5366aee431f5aa87e48320c1ce15ba",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/08_Sequence_Diagrams_Cinema_Entry_IoT_Control_and_Room_Reset.md",
+          "sha256": "3219d3fc2fa5b1e0fc2cb1eaf131ce37899b4dce00ba8a4bf3054b483b175ac2",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/09_ActivityDiagram_Room_Maintenance_and_Controlled_Closure.md",
+          "sha256": "041ae51c6712800d143512b04bad966340765a657bbda6ec5560d2b13da1504f",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/09_Sequence_Diagrams_Room_Maintenance_and_Controlled_Closure.md",
+          "sha256": "5d65ef724b5687756a10584db66be165729d22f8502e89ad244f277821821da2",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/10_ActivityDiagram_Operational_Incident_and_Recovery.md",
+          "sha256": "3134b63a975314ed0989b332456fa9314944cd0e74f426c63c4c95678e04f19d",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/10_Sequence_Diagrams_Operational_Incident_and_Recovery.md",
+          "sha256": "f6c3bcb355afcf667616fb7f9723363a8cbe361490647971b2cfd9c21b4ebb31",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/ARCHITECTURE.md",
+          "sha256": "c71401d1d6c32c12dc126d2b81565f80cf5cf1bf6655a048d8785998cbdb29d3",
+          "status": "FULL_CONTENT_AND_RELATIONSHIPS_REVIEW",
+          "method": "Actual full-content review with lossless exact duplicate mapping where recorded; detailed per-range/method findings in retained evidence",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/Analysis output 1.png",
+          "sha256": "e4b6d0b2b7f56dbefb381e58f6e48ccadfc3bdb027a8e9f18bf4af89900a3045",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Corrected proposed ER overview separates immutable package/quote/purchase history, bounded holds/blocks, actual credits, allocation and refunds. Receipt upload is not verified funds; credit source XOR; cardinalities not SQL/runtime proof."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/Analysis output Component1.png",
+          "sha256": "dc56360810fc8b23f79465e61908a702a3acfffa92075d7f8737bbaaaafbff84",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Corrected proposed modular-monolith/hexagonal overview: owner-owned persistence, public ports, private evidence, manual bank reconciliation, no active Redis assumption; physical egress independent of PIN/payment/cloud."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/CineNest Cinema Admin Dashboard Mockup-1.png",
+          "sha256": "52747e612b9b707ac573051d0004475d77ec4aae2dfae61abc7ce0256e38b70f",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical visual mockup with dashboard/revenue/occupancy/users/booking states and hardware controls. Not current operational evidence, approved tariffs, real people records, production permission or physical control qualification."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest Cinema Booking Activity Diagrams.png",
+          "sha256": "7e2f8a66688f04791723d4ed6fc586b3a6c6d3327a730bc9318d6e5b8655f386",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical eight-flow overview. Payment and bank-review confirmation/order are simplified; authoritative current consent, allocation, inventory, eligibility and access gates must override shortcuts. No execution evidence."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest Cinema Booking ERD Poster.png",
+          "sha256": "5de9cb08255fbf11816f5c5110f9f6cb7aec099c0ae136230b46961d12bded08",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical generated ER poster includes plaintext pin_code/document_url and generic user/password fields; corrected editable models/canonical rules prevail. Never implement raw PIN, public ID URLs, optional-scope assumptions or generic tenant policy from this poster."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest Cinema Booking System Context Diagram-1.png",
+          "sha256": "d9ad0d359f72e23a2f9800a122954063224ca17a01e2a7e28ff16e6cd6d937fd",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical actors/external flows, optional OCR/analytics and bank manual statement exchange. OCR authenticity wording and PIN/access arrows are not proof of provider capability or approval."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest Cinema Dashboard Showcase-2.png",
+          "sha256": "27b8ec2a308f905b39fcbf2f5d6c24db241628475f6c29e9fc6060da5b528ca7",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical polished UI mockup includes fictitious metrics and Redis/system-online/device state claims. Styling reference only, not live data, telemetry, approved integration or operational readiness."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest Component Architecture Diagram-2.png",
+          "sha256": "8c955cec4888b9c3082c329263977664301b08c2f93e7f172785c246e7b6a2c2",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical diagram includes Refine/AntDesign, JWT, JPA, MapStruct, Redis, Kafka and optional analytics DB. These labels do not authorize replacement of current Next/Spring Modulith/JDBC/PG architecture."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest End-to-End Architecture Mind Map.png",
+          "sha256": "007dd3ce47cd495fb51cbe23bbf27291b0b1b1a220f300ef8588f3b19b80dd6f",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Business journey overview includes discovery, quote/reserve, payment, verification, confirmation, operations and recovery. Ordering and labels retain canonical status; no funds/access or guest eligibility inference."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest Modular Monolith Architecture Diagram-1.png",
+          "sha256": "ef0b7f4573fe6ee9ece71aeb442cf48393d3576e2d9cdbac7fe6cfd50e31e7b4",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical proposal with Spring Modulith and external integrations; Redis/TimescaleDB/JPA/JWT/shared repository interpretations are not current approved technology or cross-owner persistence authority."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest Private Cinema Booking UI.png",
+          "sha256": "a8669e2d3d21df7eda45aba2c95608079f02f280ad0d106de779378a681d8852",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical Customer visual mockup; Rs2500/100/1000, Google-only login, verified ID, payment/booking/PIN/rewards are illustrative, not approved tariffs, identity evidence, payment settlement, access or loyalty implementation."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest Sequence Diagrams Overview.png",
+          "sha256": "867cea5376ef3cf7e394074baa5474b3ab8e433ae1b6714c7afa4078e1e0da21",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical ten-flow sequence overview. Success callbacks, bank claim approval, OCR and device acknowledgements cannot replace current independent credit, transaction, scope, eligibility, reconciliation and physical-readiness controls."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest System Context Diagram-2.png",
+          "sha256": "a43214fd222f5c69fc7f836477824f0ea1caf9747a2e338febe8072088ffbdf0",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical actor and boundary map; bank API, external analytics, OCR and notifications remain separately governed. Arrows are interactions, not active provider integrations or grants."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest Use Case Diagram Infographic.png",
+          "sha256": "5dbee4d681192108cc0620ba61b02639a0441777375ce3b1ec8fbdcfd28bfe61",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Historical functional participation map with Customer, Staff and providers. Actor labels do not grant authority; payment/receipt, verification, refund, device and analytics operations remain scoped and separately qualified."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Historical illustration/proposal; not implementation or current acceptance evidence."
+          ]
+        },
+        {
+          "path": "knowledge/CineNest_E2E_Mind_Map.md",
+          "sha256": "e1ad06318c4baa718a3ec0aae8194114dd409b7d47c853f764bf333a37b326b5",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/DESIGN.md",
+          "sha256": "fc0a38e5e8df49c8ce7ccafa7b3a07502c6cc56ab288fbf0539c6c6965ef9101",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Complete sequential content reading; ranges and findings recorded in canonical-review ledger",
+          "findings": [
+            "Active tokens/theme/chart contracts remain authoritative and unchanged; no proposed palette or framework authorization",
+            "Configured/pending/unknown/error/denied facts remain separate; backend authorization and private no-store responses govern every action",
+            "Synthetic examples and intercepted screenshots are not real backend E2E,provider,commercial,physical,legal or accessibility acceptance",
+            "Staging nonpayable instructions and real-money/notification/IoT restrictions preserved; credential/evidence not in URLs or persistent browser storage",
+            "Scoped UI integration retains exact opaque resource binding,stale-response clearing,explicit unchecked consent,idempotency and no automatic retries",
+            "MVP staffed manual banking direction does not imply physical readiness; Day03/05/06 and independent acceptance remain gated"
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/Mini movie theater Ruels and Conditions.pdf",
+          "sha256": "2d4961de671a356db2a6d81a0c2f9b185d969952fb9e656d19bcb6e97da6dea2",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Full extracted text actually read in untruncated chunks; rendered each remaining page at1600px and visually inspected via view_image; prior page1 review preserved",
+          "findings": [
+            "Historical proposal/terms; not current source/provider/legal/physical acceptance",
+            "Redis,exclusiveGoogleSSO,JWT,loadbalancer,alternativeframework/storage proposals do not supersede current approved architecture",
+            "Tariffs/capacity/cleaning values not new commercial/site approval",
+            "Payment-to-PIN,OCR,adminpowers,automaticfines/refunds/disclosures do not override separate security/business/safety/legal controls"
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Literal Markdown/LaTeX in terms; architecturep2/p12 table right-edge clipping, but complete extracted cell text available and read"
+          ]
+        },
+        {
+          "path": "knowledge/PROGRESS.md",
+          "sha256": "0c837ea2fcf5d8d221aa7ff4701230a6cbc53568d9f0e45ad79956dd4feb050a",
+          "status": "FULL_TEXT_CONTENT_REVIEW",
+          "method": "Actual untruncated sequential content reading: root0:950000 plus read-only reviewer950000:1217846",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/PROJECT.md",
+          "sha256": "eeb33e225e79c5648ea74c0bd2c508d98abb0a18923de511207f6dc4653cd074",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Complete sequential content reading; all221662 characters, ranges recorded in canonical-review ledger",
+          "findings": [
+            "Single organization with venue-scoped grants; no tenant model or admin bypass",
+            "Separate receipt review,verifiedfunds,allocation,confirmation,access and readiness facts",
+            "Synthetic test authentication reserved example.test,not production registration; secure password hashes and JDBC session policy retained",
+            "Staging bank instructions must remain non-payable; no realreceipts/transfers/admission",
+            "PART1 staffed24/7 manualbanking direction supersedes older automated hardware defaults; Day03/05/06 external gates and4/7remain",
+            "Approved source exceptions are bounded; permissions,provideractivation,physical/legal/financial acceptance not inherited"
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/README.md",
+          "sha256": "4248b82a476d7f1291b26169b90e541fecc1a7d51d4239c9e0107ddd66244f4d",
+          "status": "FULL_TEXT_AND_MERMAID_SOURCE_REVIEW",
+          "method": "Read complete file contents in tool output and reconciled source authority/constraints",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/Smart_Cinema_Platform.pdf",
+          "sha256": "f414d822f6c5ce4f3c2e8fd9eb3558220ce9c82fa96ca3dfdab74b29da7e115f",
+          "status": "FULL_VISUAL_CONTENT_REVIEW",
+          "method": "Rendered all 14 pages at 1500px and visually inspected pages1-14; extraction contained only page breaks, not readable content",
+          "findings": [
+            "Historical proposed Redis/GoogleSSO/gateway/IoT architecture; no current deployment or financial approval",
+            "Diagram automatic access/payment and OCR approval must not supersede canonical eligibility/payment/safety rules",
+            "Proposed values and fees do not establish approved staging or commercial tariffs"
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/backlog/FUTURE_FEATURES.md",
+          "sha256": "b8ddd54dce703a99013ab3359ac4a4b766d5f675d62c7ec23df06d0e1d5a2946",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/decisions/cinenest-open-decisions.json",
+          "sha256": "376d7f26f921b14b93605cfe5f0784949301b989091858022427f30d423fd4a4",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/decisions/cinenest-palette-comparison.json",
+          "sha256": "7c3927eb45669e1971d6edb341800228d8b5eebef8235c4f60ebb200cb330318",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/change-sets.json",
+          "sha256": "7301e104b613d2652dee678912237cdd9d9a855a0822a4bf45dc48424f6a005c",
+          "status": "FULL_CONTENT_AND_RELATIONSHIPS_REVIEW",
+          "method": "Actual full-content review with lossless exact duplicate mapping where recorded; detailed per-range/method findings in retained evidence",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/execution/evidence/CN-DEC-001-checks.json",
+          "sha256": "284a6f2e7ece5f930ce157ec2dc6e7246336f681abfcf51b43bf4a240990cf79",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/evidence/CN-DEC-001-inputs-and-sources.json",
+          "sha256": "76c6fd25617eb0662fc778643bdad694702dcf02dc474ccf594b69efba2faadb",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/evidence/CN-DEC-001-publication.json",
+          "sha256": "b734a288a8452d1bc6a046a6bea08d119b4a6d8b772e57d867ce14bbc91aa911",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/evidence/CN-DEC-001-review.json",
+          "sha256": "8992bf0cbc6c313ba2201ecc60f7515bab4012c0e23c8a267c6940b46b217ec6",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/evidence/checks.json",
+          "sha256": "881c3efd81efa857bcb86e77ef89a840d9b6640e07d6adeb06a12a161338729f",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/evidence/instruction-review.json",
+          "sha256": "c7c51a4dd1793f053af3d8b53f9444eca015a49ecb19eb80ea405fcc3f47a650",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/evidence/publication.json",
+          "sha256": "464768ddb38eed03c963e133bf70cd24c1e12be0c1970b3e1fefe6d45a290869",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/evidence/source-review.json",
+          "sha256": "8d608708fcdcbe78b318b1d98f2b913836d2ecbdf500f850682cbf5f72c96f35",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/omissions.json",
+          "sha256": "d2e0191515365f91ead58af9a35a8f061688f171d2791cf68ba6ff7142fc4c70",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/refresh_manifest.py",
+          "sha256": "5d3e650a258f669d4d44b354147ff4c25c7dbd61008fdec5269d681b2f59fb59",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/requirements.json",
+          "sha256": "db89f0006f57fe28ef16345857e268abdd558c681ddadaff6d542a017daab1ee",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/source-ledger.json",
+          "sha256": "be3f7dff80bc0c5d321187c6b3df430a3f24e9c7c7cf80c7dab96bcabc68ad6a",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/status.json",
+          "sha256": "7ce43631baaf34a1ea78e8f3774e36b0fcd82ed1fcdc41048cf1db2c4d9555a0",
+          "status": "FULL_CONTENT_AND_RELATIONSHIPS_REVIEW",
+          "method": "Actual full-content review with lossless exact duplicate mapping where recorded; detailed per-range/method findings in retained evidence",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/execution/test-plan.json",
+          "sha256": "8b34c98d1323c472ebe35dfa8b0502c1c65b68cabb623c8820614457c1794bc4",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/execution/validate_execution.py",
+          "sha256": "5b104b76d69b81ea96737558b61c81bd9f19ad95fd76bab83b3acb8a7fda5952",
+          "status": "FULL_CODE_LITERAL_RELATIONSHIP_REVIEW",
+          "method": "Complete code, literal and relationship review; ordered lossless reconstruction and all novel strings read; component ledgers retained",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/guides/USER_GUIDE.md",
+          "sha256": "1a868e5f844ce6a703b54719a7e5015c2e6d30c3a923063a2c0110bf04cb425f",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/manifest.json",
+          "sha256": "edca970ffa0bbd3751900f2c0dacdb381b6f266c7ad42940cdfbc5ce7ddf48a4",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/product/FEATURE_CATALOG.md",
+          "sha256": "a26f538fe1217871f64513eb46c5220895e18e8c3b814c59984ca63f7febe973",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/product/cinenest-bank-payment-lifecycles.json",
+          "sha256": "c12a0454905509c14cfad5eae94e83b861a36d3fe02bc3ad283d1afeb142599f",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/product/cinenest-draft-rules.json",
+          "sha256": "1827c0410b9c366ea390e7c4b6c23e160901379cd8b739bd561a84dae1e486bc",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/product/cinenest-feature-catalog.json",
+          "sha256": "bee233202471451aa10716254c9001b3ea24992c962413883b87791322f33dce",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/product/screenshots/analytics.png",
+          "sha256": "683c39bf5895f8f2870cd6517de7c4f5c94c398fd49a500b226e678275f89391",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Synthetic workspace/reporting screenshot explicitly disclaims real money, occupancy/revenue/physical readiness; confirmation cohort and current room distribution shown with timestamps and venue scope. No live production evidence."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-after-customer-1280.png",
+          "sha256": "a3d5d3f3393ee4b4975cefb8dc2515f9079ef54381efbaca87ebbd479fd5d1a9",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Customer cancellation eligibility/consent form with SYNTHETIC CANCELLATION ONLY, server clock recheck, LKR300.07 eligible principal and separate financial review. After filename is not proof of committed cancellation or refund; visible state remains SIMULATED_CONFIRMED."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-after-customer-375.png",
+          "sha256": "7154478236c44104f5d435c109d5be5562b5b6b9e90a15116231d6b075440f77",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Customer cancellation eligibility/consent form with SYNTHETIC CANCELLATION ONLY, server clock recheck, LKR300.07 eligible principal and separate financial review. After filename is not proof of committed cancellation or refund; visible state remains SIMULATED_CONFIRMED."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-after-customer-768.png",
+          "sha256": "b949db5629c70743d04e0de929c025f3e84285493b32d8a7835a32a012b7c0c1",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Customer cancellation eligibility/consent form with SYNTHETIC CANCELLATION ONLY, server clock recheck, LKR300.07 eligible principal and separate financial review. After filename is not proof of committed cancellation or refund; visible state remains SIMULATED_CONFIRMED."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-after-staff-1280.png",
+          "sha256": "3688eefcd87b254fc3d6e340174bd2d40eac5d168e7d1075ecc91aa2f4ed3940",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Staff cancellation eligibility/consent form requires independent current booking.synthetic.cancel at exact venue; read/admin labels confer no cancellation authority. Zero deductions/separate review is synthetic only; no refund/payment or completed cancellation evidence."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-after-staff-375.png",
+          "sha256": "1281417320acc643c750b2082a5d20d42ef31c2852b2971720768d9ecc0af083",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Staff cancellation eligibility/consent form requires independent current booking.synthetic.cancel at exact venue; read/admin labels confer no cancellation authority. Zero deductions/separate review is synthetic only; no refund/payment or completed cancellation evidence."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-after-staff-768.png",
+          "sha256": "ccc6718b1621d5be4275f15647b7cae6133e39838ed7666a089cac9575a28f85",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Staff cancellation eligibility/consent form requires independent current booking.synthetic.cancel at exact venue; read/admin labels confer no cancellation authority. Zero deductions/separate review is synthetic only; no refund/payment or completed cancellation evidence."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-before-customer-1280.png",
+          "sha256": "f46eac13c9f812ae96f8189802234511884da99ad25a218f998a5d6a3a97f8ab",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Customer purchased synthetic booking snapshot, retained immutable history and SIMULATED_CONFIRMED state; AI illustration is labelled, no real money/access. Responsive viewport captures do not expose the whole page; 375 capture has blank illustration area."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-before-customer-375.png",
+          "sha256": "32ca69413c811ec0ae0b469ef7fa3ecd709bdcfef97ca3ae0629f298591b8300",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Customer purchased synthetic booking snapshot, retained immutable history and SIMULATED_CONFIRMED state; AI illustration is labelled, no real money/access. Responsive viewport captures do not expose the whole page; 375 capture has blank illustration area."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-before-customer-768.png",
+          "sha256": "8ee3696036b124ad092cf9146eea770017b58e8c9bc071f7fa7bba2b81b82a5b",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Customer purchased synthetic booking snapshot, retained immutable history and SIMULATED_CONFIRMED state; AI illustration is labelled, no real money/access. Responsive viewport captures do not expose the whole page; 375 capture has blank illustration area."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-before-staff-1280.png",
+          "sha256": "5a774ebd61f42e38c7e830c6d5f68031b6fada97dc0d5e8f9a8478831c5869ce",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Responsive synthetic read-only Staff booking detail with exact venue selection, backend permissions, protected references, purchased guest count/time and server observation; no commercial confirmation or write authority."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-before-staff-375.png",
+          "sha256": "8ada010a739288d1ab85938ae3111a42e3976a7f8ef81dcf905cb55d2da4344b",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Responsive synthetic read-only Staff booking detail with exact venue selection, backend permissions, protected references, purchased guest count/time and server observation; no commercial confirmation or write authority."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/cancellation-before-staff-768.png",
+          "sha256": "d56982e97a02ac6886a0fbaf6b33b5d0a876e0761f5bd4cdc9233e00ae6f6b9c",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Responsive synthetic read-only Staff booking detail with exact venue selection, backend permissions, protected references, purchased guest count/time and server observation; no commercial confirmation or write authority."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/catalog.png",
+          "sha256": "4b1e661bfcd1698380978c5816ab9458ee25d9b8fa6d5d5dc7c5821dcdc0e51f",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Synthetic room catalog with filters, pagination and labelled AI-generated illustration. Catalog configuration does not certify availability, cleanliness, occupancy, hardware or admission."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/product/screenshots/grants.png",
+          "sha256": "5b6ad59619588dd97c6574e207f6d3f25b81bcfdaed8360d92303f250c62e596",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Managed grant read-only inspection; independent venue-scoped identity.grant.read, no assignment/approve/revoke controls. Managed subset is not complete authority inventory; screenshot is a viewport crop."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "The stored screenshot is itself a fixed viewport crop; coverage means all pixels/visible text in this file, not unpictured page content or an interactive test."
+          ]
+        },
+        {
+          "path": "knowledge/product/screenshots/operations.png",
+          "sha256": "4da2255fa9a602778bb05fda9041f89ad1a5ca10297ac34ae7c0344f176dae88",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Mobile synthetic turnover/maintenance preview UI. Occupancy UNKNOWN/readiness UNVERIFIED; independent inventory.read, local venue time, scope selection, empty queue and disabled case controls. Not physical findings or assignment."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/product/screenshots/popular-1280.png",
+          "sha256": "e3e7af64a17508f733a12cfe5f1148ececda37d03c7feadb15bb1b62d5cd5d89",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Responsive full synthetic report: current purchased revisions/current venue timezone, 3 reservations, hourly bins18:00-19:00=2 and20:00-21:00=1, other bins0, zero-based bars and equivalent table. No actual attendance/occupancy/revenue or immutable historical-demand inference; configured business bands unavailable."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/product/screenshots/popular-375.png",
+          "sha256": "59d054602aa587dca1caec385824b49f853cc8e95902c33d59da9bf150a0c556",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage. Initial tall rendering was downsampled; all four native-width2500px crops were subsequently inspected to resolve small-text readability.",
+          "findings": [
+            "Responsive full synthetic report: current purchased revisions/current venue timezone, 3 reservations, hourly bins18:00-19:00=2 and20:00-21:00=1, other bins0, zero-based bars and equivalent table. No actual attendance/occupancy/revenue or immutable historical-demand inference; configured business bands unavailable."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/product/screenshots/popular-768.png",
+          "sha256": "d4f30f861dd8c5526274e906339d623be4532826dcc6928908dc814c87bc60ad",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Opened original PNG via view_image and visually read the whole stored image; no filename/hash-only coverage.",
+          "findings": [
+            "Responsive full synthetic report: current purchased revisions/current venue timezone, 3 reservations, hourly bins18:00-19:00=2 and20:00-21:00=1, other bins0, zero-based bars and equivalent table. No actual attendance/occupancy/revenue or immutable historical-demand inference; configured business bands unavailable."
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": []
+        },
+        {
+          "path": "knowledge/sources/CN-AGENT-SETUP-001-request.txt",
+          "sha256": "5069b092f2eb4b71e180e11d13e701b2a99a3c8f143a3e1f992bbcaf862e72f2",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/sources/CN-DEC-001-request.txt",
+          "sha256": "c13879ccf2719e8d1e36b813ad3c971f109514822fdae6da1e98ee1261943d0f",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/sources/CN-KB-BANK-PAYMENT-001-request.txt",
+          "sha256": "4c63f237b0bb3e67011efd2103ffc614b702f313fb2970ae1ceaf72d9e19c0b1",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/sources/CN-KB-FEATURES-TECH-001-request.txt",
+          "sha256": "9cf09c1dcbd849ddbd15449a0b76b9e21f478a33dc66439086ee93dad429f06d",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/sources/CN-KB-PACKAGE-CONFIGURATION-001-request.txt",
+          "sha256": "1cd916c41a310b49aae6daff7405ad5f2c1fd01bd52f5ff486feccf6b536ee84",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/sources/cinenest-source-register.json",
+          "sha256": "4fbbc5682f1f0070a3ee1b727cf92e49e6d8b6750eea24c51055a232273461f4",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/styles/cinenest-theme.css",
+          "sha256": "d3968b08519db0dea663f0336b40913207dd5a8613f1361c37f7a97b6c43533a",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/tokens/cinenest-chart-specs.json",
+          "sha256": "e4300304ba0aa0fcc6fa363cefe91b21da5150761fbe12ca9308315ba1f9c275",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/tokens/cinenest-design-tokens.json",
+          "sha256": "8c817e4f055eadb28ab556c868ff21cd899430001cb3d374d2265b2b8df74cea",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/validate_design_kb.py",
+          "sha256": "df70b5a250536b0d41375bce777c849a2cada2361184e96aace3ff13974826a8",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Actual complete unique-line reading in compact batches000–040; exact duplicate lines mapped via ordered map.json, no line omission. Full JSON relationship inspection follows.",
+          "findings": "Proposed/historical/bounded evidence distinguished from current authority and formal/provider/physical acceptance; no authority inferred.",
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": "Read-only semantic review; no application, runtime, provider or tests executed."
+        },
+        {
+          "path": "knowledge/නවීන ස්වයංක්_රීය පෞද්ගලික සිනමා ශාලා සහ IoT පද්ධති යෝජනා වාර්තාව (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf",
+          "sha256": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
+          "status": "FULL_CONTENT_VISUAL_AS_APPLICABLE_REVIEW",
+          "method": "Full extracted text actually read in untruncated chunks; rendered each remaining page at1600px and visually inspected via view_image; prior page1 review preserved",
+          "findings": [
+            "Historical proposal/terms; not current source/provider/legal/physical acceptance",
+            "Redis,exclusiveGoogleSSO,JWT,loadbalancer,alternativeframework/storage proposals do not supersede current approved architecture",
+            "Tariffs/capacity/cleaning values not new commercial/site approval",
+            "Payment-to-PIN,OCR,adminpowers,automaticfines/refunds/disclosures do not override separate security/business/safety/legal controls"
+          ],
+          "coverage": "Complete baseline content/visual as applicable; exact repeated content/structures reconstructed and separately read novel portions",
+          "limitations": [
+            "Literal Markdown/LaTeX in terms; architecturep2/p12 table right-edge clipping, but complete extracted cell text available and read"
+          ]
+        }
+      ],
+      "visualPNG": 33,
+      "visualPDFPages": 52,
+      "newSourceReview": "Root implementation review plus two independent read-only AI reviews; identified defects corrected and targeted fixes verified",
+      "historicalReplay": "Mandatory existing Foundation CI chain retained; no new local full replay claimed"
+    },
+    "qualification": {
+      "focusedTests": "PASS",
+      "testMethods": 7,
+      "javaAssertions": 31,
+      "compiledMainAndOverlaySources": 365,
+      "yamlParse": "PASS",
+      "database": "NOT_RUN",
+      "imageBuild": "NOT_RUN",
+      "applicationStartup": "NOT_RUN",
+      "browserE2E": "NOT_RUN",
+      "provider": "NOT_RUN",
+      "codeReview": "PASS"
+    },
+    "runtimeSessions": 0,
+    "providerMutations": false,
+    "additionalSpending": 0,
+    "productionAuthorization": "NONE",
+    "part1": {
+      "completed": 4,
+      "total": 7
+    },
+    "productionChecklist": {
+      "completed": 6,
+      "total": 20
+    },
+    "publication": "PENDING_EXACT_HEAD_CI_NO_MERGE_AUTHORITY"
   }
 }
