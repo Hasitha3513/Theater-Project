@@ -4,6 +4,12 @@ from pathlib import Path
 from unittest.mock import patch
 sys.dont_write_bytecode=True
 R=Path(__file__).resolve().parents[1];spec=importlib.util.spec_from_file_location('staff_runner',R/'scripts/verify-staff-oidc-e2e.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+def ph_legacy_workflow_projection(value):
+ value=value.split('\n  part1-staff-hosted:',1)[0]
+ block='      part1_staff_hosted:\n        description: Exact-admitted single-use Part1 synthetic Staff successor\n        type: boolean\n        default: false\n'
+ if value.count(block)!=1:raise AssertionError('Exact new workflow input missing or duplicated')
+ value=value.replace(block,'',1).replace(' || inputs.part1_staff_hosted','').replace(' && !inputs.part1_staff_hosted','')
+ return value
 class StaffGuards(unittest.TestCase):
  def test_default_has_no_runtime_side_effect(self):
   with patch.object(m.utility,'new_evidence',side_effect=AssertionError('No side effect')):self.assertEqual(m.main([]),0)
@@ -112,9 +118,14 @@ class StaffGuards(unittest.TestCase):
   self.assertNotIn('--no-sandbox',m.HOSTED_SMOKE_JS)
  def test_normal_ci_and_v42_steps_are_preserved(self):
   import subprocess
-  s=(R/'.github/workflows/foundation.yml').read_text();normal=s.split('\n  staff-oidc:\n')[0];block="      staff_oidc:\n        description: Opt-in bounded staff browser smoke and exact-source qualification\n        type: boolean\n        default: false\n"
-  normal=normal.replace('      native_staff_smoke:\n        description: Opt-in separately authorized native Ubuntu22 browser-only smoke\n        type: boolean\n        default: false\n','').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.staff_oidc || inputs.native_staff_smoke)) }}\n","    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n");normal=normal.replace(block,'').replace("    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.staff_oidc) }}\n",'',1);old=subprocess.check_output(['git','show',m.source_admission()['baseline']+':.github/workflows/foundation.yml'],cwd=R,text=True);self.assertEqual(normal.rstrip(),old.rstrip())
-  job=s.split('\n  staff-oidc:\n')[1];self.assertLess(job.index('--hosted-native-tools'),job.index('--hosted-execute'));self.assertIn('if: always()',job);self.assertNotIn('continue-on-error:',job);self.assertNotIn(': write',job);self.assertIn('timeout-minutes: 47',job)
+  # This source successor must preserve the entire current approved CI, including
+  # later independently approved hosted/container amendments, not an obsolete prefix.
+  current=(R/'.github/workflows/foundation.yml').read_text()
+  approved=subprocess.check_output(['git','show','8f345990e64cc678405ba5f93dd97babc4b0a186:.github/workflows/foundation.yml'],cwd=R,text=True)
+  self.assertEqual(ph_legacy_workflow_projection(current),approved)
+  job=current.split('\n  staff-oidc:\n')[1]
+  self.assertLess(job.index('--hosted-native-tools'),job.index('--hosted-execute'))
+  self.assertIn('if: always()',job);self.assertNotIn('continue-on-error:',job);self.assertNotIn(': write',job);self.assertIn('timeout-minutes: 47',job)
 
  def test_hosted_resource_pressure_fails_before_runtime(self):
   from types import SimpleNamespace
@@ -189,7 +200,7 @@ class StaffGuards(unittest.TestCase):
   self.assertFalse(m.hosted_staff_allowed(u))
   with self.assertRaises(RuntimeError):m.hosted_session_authority(u)
   w=(R/'.github/workflows/foundation.yml').read_text().split('\n  staff-oidc:\n')[1]
-  self.assertEqual(w.count("if: steps.browser_smoke.outputs.staff_allowed == 'true'"),4)
+  self.assertEqual(w.split('\n  staff-native-smoke:',1)[0].count("if: steps.browser_smoke.outputs.staff_allowed == 'true'"),4)
   self.assertIn('id: browser_smoke',w)
  def diagnostic(self,message,**metadata):
   import subprocess
@@ -356,7 +367,7 @@ class StaffGuards(unittest.TestCase):
    path=Path(folder);tls=path/'tls';tls.mkdir();state={'createdAtEpoch':1000.,'startedEpoch':1000.,'consumed':False,'runId':'123'}
    def command(args,**kwargs):
     self.assertIn('--property=RuntimeMaxSec=450',args);(path/'browser-smoke.json').write_text(json.dumps({'status':'FAIL','stage':'sandbox-launch'}));return SimpleNamespace(returncode=1,stderr='',stdout='')
-   with patch.dict(os.environ,{'GITHUB_RUN_ID':'123'}),patch.object(m,'native_state',return_value=state),patch.object(m,'native_context',return_value={'browserArchive':m.NATIVE_ARCHIVE}),patch.object(m,'native_supervisor_admission',return_value={}),patch.object(m,'native_owned_path',return_value=path),patch.object(m,'native_save'),patch.object(m,'native_resource_gate',return_value={}),patch.object(m.utility,'run',side_effect=lambda args,**kw:'v24.22.0'if args==['node','--version']else''),patch.object(m,'hosted_packages',return_value=path/'tools/node_modules/playwright'),patch.object(m,'native_archive',return_value=path/'browsers/chromium-1234/chrome-linux64/chrome'),patch.object(m,'certificates',return_value=tls),patch.object(m,'hosted_nss',return_value=path/'browser-home'),patch.object(m.shutil,'which',return_value='/pinned/node'),patch.object(m.time,'time',return_value=1000.),patch.object(m.time,'monotonic',return_value=100.),patch.object(m.subprocess,'run',side_effect=command)as call:
+   with patch.dict(os.environ,{'GITHUB_RUN_ID':'123'}),patch.object(m,'native_state',return_value=state),patch.object(m,'native_context',return_value={'browserArchive':m.NATIVE_ARCHIVE}),patch.object(m,'native_supervisor_admission',return_value={}),patch.object(m,'native_owned_path',return_value=path),patch.object(m,'native_save'),patch.object(m,'native_resource_gate',return_value={}),patch.object(m.shutil,'disk_usage',return_value=SimpleNamespace(free=6*1024**3)),patch.object(m.utility,'run',side_effect=lambda args,**kw:'v24.22.0'if args==['node','--version']else''),patch.object(m,'hosted_packages',return_value=path/'tools/node_modules/playwright'),patch.object(m,'native_archive',return_value=path/'browsers/chromium-1234/chrome-linux64/chrome'),patch.object(m,'certificates',return_value=tls),patch.object(m,'hosted_nss',return_value=path/'browser-home'),patch.object(m.shutil,'which',return_value='/pinned/node'),patch.object(m.time,'time',return_value=1000.),patch.object(m.time,'monotonic',return_value=100.),patch.object(m.subprocess,'run',side_effect=command)as call:
     with self.assertRaisesRegex(RuntimeError,'Native sandbox/CA smoke failed'):m.native_smoke()
     self.assertEqual(call.call_count,1);self.assertTrue(state['consumed']);self.assertEqual(state['startedEpoch'],1000.)
  def test_nss_resolution_supports_trusted_ubuntu22_subdir_without_weakening_absence(self):
@@ -369,6 +380,9 @@ class StaffGuards(unittest.TestCase):
  def native_staff_good(self):
   import copy
   u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical']);u['hostedQualification']['conditionalStaffSessionsConsumed']=0;u['hostedQualification'].pop('nativeStaffCompletion',None);u['hostedQualification'].pop('nativeStaffCompletionHistory',None)
+  # Synthetic positive-unit fixture uses current source; historical live authority stays frozen.
+  pins=u['hostedQualification']['nativeStaffPlacement']['sourceFilesSha256']
+  u['hostedQualification']['nativeStaffPlacement']['sourceFilesSha256']={n:m.digest(R/n) for n in pins}
   return u
  def test_native_staff_approved_placement_preserves_original_reservation(self):
   u=self.native_staff_good();a=m.native_staff_admission(u);self.assertEqual(a['sessionRequestSha256'],m.HOSTED_REQUEST);self.assertEqual(a['additionalStaffSessions'],0)
@@ -424,7 +438,7 @@ class StaffGuards(unittest.TestCase):
  def test_native_staff_scope_keeps_smoke_job_and_default_ci_unchanged(self):
   import subprocess
   current=(R/'.github/workflows/foundation.yml').read_text();old=subprocess.check_output(['git','show','88f397935a35e7c9ca017a02cfe0eea3d044fa21:.github/workflows/foundation.yml'],cwd=R,text=True)
-  self.assertEqual(current.split('\n  staff-oidc:\n')[0],old.split('\n  staff-oidc:\n')[0]);self.assertEqual(current.split('\n  staff-native-smoke:\n')[1],old.split('\n  staff-native-smoke:\n')[1]);self.assertIn('CINENEST_STAFF_NATIVE:',current)
+  approved=subprocess.check_output(['git','show','8f345990e64cc678405ba5f93dd97babc4b0a186:.github/workflows/foundation.yml'],cwd=R,text=True);self.assertEqual(ph_legacy_workflow_projection(current),approved);self.assertEqual(ph_legacy_workflow_projection(current).split('\n  staff-native-smoke:\n')[1],approved.split('\n  staff-native-smoke:\n')[1]);self.assertIn('CINENEST_STAFF_NATIVE:',current)
  def test_stage_failure_diagnostics_excludes_raw_secrets_and_preserves_codes(self):
   with tempfile.TemporaryDirectory() as tmp:
    p=Path(tmp)/'log';p.write_text('PRIVATE token=hidden https://user:secret@private.invalid/\n[ERROR] Could not transfer artifact PRIVATE\n[ERROR] DependencyResolutionException\n')
@@ -485,7 +499,9 @@ class StaffGuards(unittest.TestCase):
  def test_result_is_published_even_if_cleanup_raises_without_hiding_cleanup_failure(self):self.hosted_failure_report_fixture(True)
  def fresh_staff_good(self):
   import copy
-  u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical']);u['hostedQualification']['nativeStaffCompletion']['sessionsConsumed']=0;return u
+  u=copy.deepcopy(json.loads((R/'knowledge/execution/status.json').read_text())['staffOidcVertical']);u['hostedQualification']['nativeStaffCompletion']['sessionsConsumed']=0
+  pins=u['hostedQualification']['nativeStaffPlacement']['sourceFilesSha256'];u['hostedQualification']['nativeStaffPlacement']['sourceFilesSha256']={n:m.digest(R/n) for n in pins}
+  return u
  def test_fresh_authority_is_distinct_and_preserves_consumed_parent(self):
   u=self.fresh_staff_good();f=m.native_staff_completion(u);self.assertEqual(f['requestSha256'],m.FRESH_STAFF_REQUEST);self.assertNotEqual(m.consumption_path(f['requestSha256']),m.consumption_path(m.HOSTED_REQUEST));self.assertEqual(u['hostedQualification']['conditionalStaffSessionsConsumed'],1)
  def test_fresh_authority_rejects_missing_consumed_changed_parent_and_limits(self):
@@ -541,4 +557,265 @@ class StaffGuards(unittest.TestCase):
   for key,value in [('previousCompletionRequestSha256','0'*64),('previousCompletionRecordSha256','0'*64),('previousRunId',46601162525)]:
    bad=copy.deepcopy(u);bad['hostedQualification']['nativeStaffCompletion'][key]=value
    with self.subTest(key=key),self.assertRaises(RuntimeError):m.native_staff_completion(bad)
+class OwnerLocalPart1Guards(unittest.TestCase):
+ def good(self):return {'uid':1000,'availableScratchBytes':6*1024**3,'memAvailableBytes':10*1024**3,'chromiumSha256':m.NATIVE_BINARY_SHA,'playwrightVersion':'1.62.1','usernsRestricted':0,'sessionConsumed':False,'sandboxQualified':True}
+ def test_old_live_admission_cannot_authorize_modified_sources(self):
+  with self.assertRaises(RuntimeError):m.source_admission()
+ def test_current_fixture_uses_exact_combined_profiles_and_restricted_configuration(self):
+  text=(R/'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java').read_text()
+  self.assertIn('.profiles("local-synthetic","synthetic-quotation","staff-oidc-qualification")',text)
+  for value in ['p.put("spring.flyway.enabled",false)','p.put("spring.sql.init.mode","never")','p.put("spring.datasource.hikari.maximum-pool-size",2)','NOBYPASSRLS','sslmode=verify-full','config.put("ownerLocalCgroup"']:
+   self.assertIn(value,text)
+ def test_fixture_disables_all_ten_actual_polling_property_names(self):
+  text=(R/'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java').read_text()
+  expected=['cinenest.pricing.publication-worker.enabled','cinenest.booking.worker.enabled','cinenest.booking.extension-reservations.worker-enabled','cinenest.verification.worker-enabled','cinenest.identity.customer.delivery-worker.enabled','cinenest.notifications.worker-enabled','cinenest.bank.worker-enabled','cinenest.bank.ledger.worker-enabled','cinenest.access.worker-enabled','cinenest.iot.worker-enabled']
+  for value in expected:self.assertIn('"'+value+'"',text)
+  self.assertIn('p.put(flag,false)',text);self.assertIn('p.put("cinenest.deferred.enabled",false)',text)
+ def test_current_fixture_has_distinct_pending_request_and_qualification_history(self):
+  source=(R/'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java').read_text()
+  for value in ['PENDING_REQUEST','PURCHASE','qualification_only','case "assert-rollback"','case "assert-workflows"','seedStaffWorkflows(owner)']:
+   self.assertIn(value,source)
+  self.assertNotIn('GRANT ALL',source);self.assertNotIn('ON ALL TABLES',source)
+ def test_current_browser_group_order_matches_exact_thirteen_group_matrix(self):
+  source=(R/'frontend/tests/staff-oidc-e2e.mjs').read_text();self.assertEqual(len(m.PART1_GROUPS),13)
+  start=source.index('const expected = [');end=source.index('];',start)
+  import re
+  actual=re.findall(r'"([^"\n]+)"',source[start:end]);self.assertEqual(actual,m.PART1_GROUPS)
+  self.assertIn('page.evaluate(async',source);self.assertNotIn('.route(',source)
+ def test_fixture_sql_manifest_rejects_drift_and_freezes_exact_column_grants(self):
+  source=(R/'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java').read_bytes();expected=__import__('hashlib').sha256(source).hexdigest()
+  manifest=m.part1_fixture_sql_manifest(source,expected);self.assertGreaterEqual(len(manifest['columnGrants']),10)
+  self.assertFalse(manifest['runtimeSchemaDDL'])
+  with self.assertRaises(RuntimeError):m.part1_fixture_sql_manifest(source+b'UNAPPROVED',expected)
+ def test_owner_local_marker_cannot_move_with_source_projection(self):
+  old=m.part1_marker()
+  with patch.object(m,'ROOT',Path('/tmp/alternate-source')):self.assertEqual(m.part1_marker(),old)
+ def test_owner_local_preflight_rejects_unfrozen_sql_before_resource_inspection(self):
+  for frozen in [{},{'status':'FROZEN_SOURCE_BOUND_RUNTIME_PREFLIGHT_REQUIRED','parentOwnerRequestSha256':m.PART1_REQUEST,'manifest':{}}]:
+   with patch.object(m,'part1_admission',return_value={'fixtureSqlAdmission':frozen}),self.assertRaisesRegex(RuntimeError,'fixture SQL admission'):
+    m.part1_local_preflight()
+ def test_workflows_never_reactivate_revoked_staff_credentials(self):
+  browser=(R/'frontend/tests/staff-oidc-e2e.mjs').read_text();fixture=(R/'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java').read_text()
+  self.assertNotIn('prepare-workflow-login',browser+fixture);self.assertNotIn('revoked_at=NULL',fixture)
+  self.assertLess(m.PART1_GROUPS.index('staff-booking-list-detail-and-scope-denial'),m.PART1_GROUPS.index('session-expiry-and-credential-revocation'))
+ def test_owner_local_positive_policy(self):self.assertEqual(m.part1_local_policy_errors(self.good()),[])
+ def test_owner_local_each_security_failure_closes_gate(self):
+  for key,value in [('uid',0),('availableScratchBytes',0),('memAvailableBytes',0),('chromiumSha256','wrong'),('playwrightVersion','wrong'),('usernsRestricted',1),('sessionConsumed',True),('sessionConsumed',None),('sandboxQualified',False)]:
+   bad=self.good();bad[key]=value
+   with self.subTest(key=key,value=value):self.assertTrue(m.part1_local_policy_errors(bad))
+ def test_owner_local_unknown_policy_fails_closed(self):self.assertGreaterEqual(len(m.part1_local_policy_errors({})),7)
+ def test_owner_local_marker_separate_from_all_prior_requests(self):self.assertIn(m.PART1_REQUEST,str(m.part1_marker()));self.assertNotEqual(m.PART1_REQUEST,m.REQUEST)
+ def test_owner_local_execution_is_not_an_old_session_fallback(self):
+  with patch.object(m,'main',side_effect=AssertionError('Old authority must not run')),self.assertRaises(RuntimeError):m.part1_main(['--part1-execute'])
+ def test_owner_local_browser_preserves_real_sandbox_and_tls(self):
+  source=(R/'frontend/tests/staff-oidc-e2e.mjs').read_text();self.assertIn('ownerLocalStaffParent',source);self.assertIn('"OWNER_LOCAL"',source);self.assertIn('nativeStaffRenderer(browser)',source);self.assertNotIn('--no-sandbox',source);self.assertNotRegex(source,r'ignoreHTTPSErrors\s*:\s*true')
+
+class OwnerLocalLauncherGuards(unittest.TestCase):
+ def test_blocked_preflight_cannot_create_or_consume_session(self):
+  with patch.object(m,'part1_admission',return_value={}),patch.object(m,'part1_local_preflight',return_value={'status':'BLOCKED'}),patch.object(m.utility,'new_evidence') as create,patch.object(m,'part1_consume') as consume:
+   with self.assertRaises(RuntimeError):m.part1_run()
+   create.assert_not_called();consume.assert_not_called()
+ def test_existing_marker_rejects_before_preparation(self):
+  from unittest.mock import Mock
+  marker=Mock();marker.exists.return_value=True
+  with patch.object(m,'part1_admission',return_value={}),patch.object(m,'part1_local_preflight',return_value={'status':'PASS'}),patch.object(m,'part1_marker',return_value=marker),patch.object(m,'part1_tools') as tools,patch.object(m.utility,'new_evidence') as create:
+   with self.assertRaises(RuntimeError):m.part1_run()
+   create.assert_not_called();tools.assert_not_called()
+ def test_cleanup_reserve_cannot_be_spent_by_supervisor(self):
+  with patch.object(m,'part1_operation',return_value={'startedEpoch':0,'deadlineEpoch':200}),patch.object(m.time,'time',return_value=100),patch.object(m.subprocess,'run') as run:
+   with self.assertRaises(RuntimeError):m.part1_supervise('execute',Path('/tmp/unused'))
+   run.assert_not_called()
+ def test_runtime_supervisor_preserves_exact_caps_and_cleanup(self):
+  from types import SimpleNamespace
+  with patch.object(m,'part1_operation',return_value={'startedEpoch':0,'deadlineEpoch':2700}),patch.object(m.time,'time',return_value=100),patch.object(m.subprocess,'run',return_value=SimpleNamespace(returncode=0)) as run:
+   m.part1_supervise('execute',Path('/tmp/cinenest-customer-credential-unit'))
+   command=run.call_args.args[0]
+   for value in ['CPUQuota=50%','MemoryMax=1G','MemorySwapMax=0','RuntimeMaxSec=1560','TimeoutStopSec=60','KillMode=control-group','NoNewPrivileges=yes']:self.assertIn('--property='+value,command)
+   self.assertTrue(any(x.startswith('--property=ExecStopPost=') for x in command));self.assertLessEqual(run.call_args.kwargs['timeout'],1680)
+ def test_worker_receiver_refuses_unowned_cgroup_before_stdin(self):
+  with patch.object(m.Path,'read_text',return_value='0::/unrelated.scope'),patch.object(m.os,'getuid',return_value=1000),self.assertRaises(RuntimeError):m.part1_env_exec(['/not-authorized'])
+ def test_source_projection_rejects_changed_bytes(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);project=root/'source/frontend';project.mkdir(parents=True);original=root/'original/frontend';original.mkdir(parents=True)
+   (project/'input').write_bytes(b'approved');(original/'input').write_bytes(b'approved');h=__import__('hashlib').sha256(b'approved').hexdigest()
+   (root/'projection.json').write_text(json.dumps({'sourcePin':'PIN','files':{'frontend/input':h}}))
+   with patch.object(m,'ROOT',root/'original'),patch.object(m,'part1_pin',return_value='PIN'):
+    self.assertEqual(m.part1_projection(root),root/'source')
+    (project/'input').write_bytes(b'changed')
+    with self.assertRaises(RuntimeError):m.part1_projection(root)
+ def test_reports_require_actual_tests_without_skips(self):
+  import time
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);reports=root/'backend/target/surefire-reports';reports.mkdir(parents=True);p=reports/'TEST-com.cinenest.StaffOidcJourneyIT.xml'
+   with patch.object(m,'part1_projection',return_value=root):
+    p.write_text('<testsuite name="com.cinenest.StaffOidcJourneyIT" tests="1" failures="0" errors="0" skipped="1"><testcase><skipped/></testcase></testsuite>')
+    with self.assertRaises(RuntimeError):m.part1_reports(root,time.time()-1)
+    p.write_text('<testsuite name="com.cinenest.StaffOidcJourneyIT" tests="1" failures="0" errors="0" skipped="0"><testcase/></testsuite>')
+    self.assertEqual(m.part1_reports(root,time.time()-1)['StaffOidcJourneyIT']['tests'],1)
+    with self.assertRaises(RuntimeError):m.part1_reports(root,time.time()+10)
+ def test_prepare_time_and_full_cleanup_reserve_are_immutable(self):
+  with patch.object(m,'part1_operation',return_value={'startedEpoch':0,'deadlineEpoch':2700}),patch.object(m.time,'time',return_value=901),patch.object(m.utility,'private_json') as write:
+   with self.assertRaises(RuntimeError):m.part1_consume(Path('/tmp/unused'))
+   write.assert_not_called()
+ def test_unknown_local_mode_never_falls_back_to_historical_authority(self):
+  with patch.object(m,'main',side_effect=AssertionError('Historical authority forbidden')),self.assertRaises(RuntimeError):m.part1_main(['--part1-unknown'])
+ def test_runtime_environment_never_inherits_provider_secrets_and_uses_private_home(self):
+  with tempfile.TemporaryDirectory(prefix='cinenest-customer-credential-') as tmp:
+   with patch.dict(os.environ,{'AWS_SECRET_ACCESS_KEY':'NEVER_COPY','GOOGLE_APPLICATION_CREDENTIALS':'/private/credential','PLAYWRIGHT_MODULE_PATH':'/approved/playwright'}):
+    env=m.part1_environment(Path(tmp))
+   self.assertNotIn('AWS_SECRET_ACCESS_KEY',env);self.assertNotIn('GOOGLE_APPLICATION_CREDENTIALS',env)
+   self.assertEqual(env['HOME'],str(Path(tmp)/'stage-home'));self.assertEqual(env['MAVEN_SKIP_RC'],'true');self.assertEqual(env['TMPDIR'],str(Path(tmp)/'tmp'))
+ def test_stage_command_applies_worker_security_and_verifies_stop(self):
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory(prefix='cinenest-customer-credential-') as tmp:
+   p=Path(tmp);calls=[]
+   def command(args,**kw):
+    calls.append(args)
+    return SimpleNamespace(returncode=0,stdout='LoadState=not-found\nActiveState=inactive\n',stderr='')
+   with patch.object(m,'part1_operation',return_value={}),patch.object(m,'part1_projection',return_value=p),patch.object(m.subprocess,'run',side_effect=command):
+    m.part1_stage('backend-compile',['./mvnw','-o','test-compile'],p,{},p,m.time.monotonic()+30)
+   for value in ['CPUQuota=150%','MemoryMax=5G','MemorySwapMax=0','NoNewPrivileges=yes','CapabilityBoundingSet=','ProtectSystem=strict','PrivateDevices=yes','IPAddressDeny=any','IPAddressAllow=localhost','SystemCallArchitectures=native','SystemCallFilter=~@keyring @reboot @swap']:
+    self.assertIn('--property='+value,calls[0])
+   self.assertFalse((p/'active-worker.json').exists());self.assertTrue(any('show' in x for x in calls))
+ def test_worker_reference_survives_unverified_stop(self):
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory(prefix='cinenest-customer-credential-') as tmp:
+   p=Path(tmp)
+   def command(args,**kw):return SimpleNamespace(returncode=0,stdout='LoadState=loaded\nActiveState=active\n',stderr='')
+   with patch.object(m,'part1_operation',return_value={}),patch.object(m,'part1_projection',return_value=p),patch.object(m.subprocess,'run',side_effect=command),self.assertRaisesRegex(RuntimeError,'stop unverified'):
+    m.part1_stage('backend-compile',['./mvnw','-o','test-compile'],p,{},p,m.time.monotonic()+30)
+   self.assertTrue((p/'active-worker.json').exists())
+ def test_worker_environment_rejects_tool_injection_and_provider_credentials(self):
+  good={'MAVEN_OPTS':'-Xmx384m -XX:ActiveProcessorCount=2','MAVEN_SKIP_RC':'true','CINENEST_STAFF_BROWSER_PLACEMENT':'OWNER_LOCAL'}
+  self.assertEqual(m.part1_worker_environment_errors(good),[])
+  for key,value in [('JAVA_TOOL_OPTIONS','-javaagent:untrusted'),('JDK_JAVA_OPTIONS','bad'),('AWS_SECRET_ACCESS_KEY','secret'),('GITHUB_TOKEN','secret'),('MAVEN_OPTS','-javaagent:untrusted'),('CINENEST_STAFF_BROWSER_PLACEMENT','OTHER')]:
+   bad=dict(good);bad[key]=value
+   with self.subTest(key=key):self.assertTrue(m.part1_worker_environment_errors(bad))
+ def test_fresh_consume_time_preflight_is_mandatory(self):
+  with patch.object(m,'part1_operation',return_value={'startedEpoch':1000,'deadlineEpoch':3700}),patch.object(m.time,'time',return_value=1001),patch.object(m,'part1_local_preflight',return_value={'status':'BLOCKED'}),patch.object(m.utility,'private_json') as write:
+   with self.assertRaisesRegex(RuntimeError,'consume-time'):m.part1_consume(Path('/tmp/unused'))
+   write.assert_not_called()
+ def test_cleanup_cannot_target_another_preparation(self):
+  with tempfile.TemporaryDirectory(prefix='cinenest-customer-credential-') as tmp:
+   p=Path(tmp);op=p/'operation.json';op.write_text(json.dumps({'requestSha256':m.PART1_REQUEST,'path':'/tmp/another-session'}));op.chmod(0o600)
+   with patch.object(m,'PART1_OPERATION',op),patch.object(m,'cleanup') as clean,patch.object(m.subprocess,'run') as run:
+    with self.assertRaisesRegex(RuntimeError,'another session'):m.part1_cleanup(p)
+    clean.assert_not_called();run.assert_not_called()
+ def test_tools_use_original_dependency_check_without_recursion(self):
+  with patch.object(m,'PART1_ORIGINAL_TOOLCHAIN',return_value={'java':'25'}),patch.object(m.utility,'toolchain',side_effect=AssertionError('Recursive toolchain')),patch.object(m.utility,'run',return_value='Apache Maven 3.9.16'):
+   self.assertEqual(m.part1_tools()['java'],'25')
+
+class Part1HostedSuccessorGuards(unittest.TestCase):
+ def good(self):
+  return dict(GITHUB_ACTIONS='true',RUNNER_ENVIRONMENT='github-hosted',GITHUB_REPOSITORY='Hasitha3513/Theater-Project',GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_RUN_ATTEMPT='1',GITHUB_ACTOR='Hasitha3513',GITHUB_TRIGGERING_ACTOR='Hasitha3513',GITHUB_REF='refs/heads/'+m.PH_BRANCH,GITHUB_SHA='a'*40,GITHUB_RUN_ID='12345',CINENEST_PART1_EXPECTED_SHA='a'*40,CINENEST_PART1_HOSTED_REQUEST=m.PH_REQUEST)
+ def test_exact_hosted_context(self):
+  with patch.object(m,'ph_admission',return_value={'status':'READY'}):self.assertEqual(m.ph_context(self.good(),'a'*40),{'status':'READY'})
+ def test_no_local_or_old_authority_transfer(self):
+  self.assertNotEqual(m.PH_REQUEST,m.PART1_REQUEST);self.assertNotEqual(m.PH_REQUEST,m.HOSTED_REQUEST)
+  self.assertNotIn(m.PH_REQUEST,str(m.part1_marker()))
+ def test_wrong_actor_ref_scope_sha_and_replay_refused(self):
+  for k,v in [('GITHUB_ACTIONS','false'),('RUNNER_ENVIRONMENT','self-hosted'),('GITHUB_REPOSITORY','other/repo'),('GITHUB_EVENT_NAME','pull_request'),('GITHUB_RUN_ATTEMPT','2'),('GITHUB_ACTOR','other'),('GITHUB_TRIGGERING_ACTOR','other'),('GITHUB_REF','refs/heads/main'),('GITHUB_SHA','b'*40),('CINENEST_PART1_HOSTED_REQUEST',m.PART1_REQUEST)]:
+   e=self.good();e[k]=v
+   with self.subTest(k=k),patch.object(m,'ph_admission',return_value={}),self.assertRaises(RuntimeError):m.ph_context(e,'a'*40)
+ def test_checkout_drift_refused(self):
+  with patch.object(m,'ph_admission',return_value={}),self.assertRaises(RuntimeError):m.ph_context(self.good(),'b'*40)
+ def test_total_clock_and_reserve(self):
+  with patch.object(m.time,'time',return_value=1000):
+   self.assertEqual(m.ph_budget({'createdAtEpoch':900},120),2480)
+   for start in [1001,-1700]:
+    with self.assertRaises(RuntimeError):m.ph_budget({'createdAtEpoch':start})
+ def test_runtime_reserve_before_mutation(self):
+  with patch.object(m,'ph_state',return_value={'createdAtEpoch':0}),patch.object(m.time,'time',return_value=1000),patch.object(m,'ph_save') as save,self.assertRaises(RuntimeError):m.ph_consume('/invalid')
+  save.assert_not_called()
+ def test_actual_resource_image_and_apparmor_required(self):
+  facts={'memAvailableKiB':8*1024**2,'apparmor':'Y'}
+  with patch.object(m,'native_resource_gate',return_value=facts),patch.dict(m.os.environ,{'ImageOS':'ubuntu22','ImageVersion':'actual'}):self.assertEqual(m.ph_resources()['imageVersion'],'actual')
+  for values in [{'memAvailableKiB':8*1024**2-1,'apparmor':'Y'},{'memAvailableKiB':8*1024**2,'apparmor':'UNKNOWN'}]:
+   with patch.object(m,'native_resource_gate',return_value=values),patch.dict(m.os.environ,{'ImageOS':'ubuntu22'}),self.assertRaises(RuntimeError):m.ph_resources()
+ def test_state_missing_or_public_refused(self):
+  with tempfile.TemporaryDirectory() as t,patch.object(m,'ph_context',return_value={}):
+   p=Path(t)/'state'
+   with patch.object(m,'PH_STATE',p),self.assertRaises(RuntimeError):m.ph_state()
+   p.write_text('{}');p.chmod(0o644)
+   with patch.object(m,'PH_STATE',p),self.assertRaises(RuntimeError):m.ph_state()
+ def test_state_other_run_refused(self):
+  with tempfile.TemporaryDirectory() as t,patch.object(m,'ph_context',return_value={}),patch.dict(m.os.environ,self.good()):
+   p=Path(t)/'state';p.write_text(json.dumps({'requestSha256':m.PH_REQUEST,'runId':'other','sha':'a'*40}));p.chmod(0o600)
+   with patch.object(m,'PH_STATE',p),self.assertRaises(RuntimeError):m.ph_state()
+ def test_state_identity_cannot_be_rewritten(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'state';p.write_text(json.dumps({'runId':'1'}));p.chmod(0o600)
+   with patch.object(m,'PH_STATE',p),self.assertRaises(RuntimeError):m.ph_save({'runId':'2'})
+ def test_unknown_hosted_entry_refused(self):
+  with self.assertRaises(RuntimeError):m.ph_entry('restart')
+ def test_exact_scope_registry_guard(self):
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));self.assertEqual(v['PH_errors'](),[])
+  import copy
+  for key,value in [('status','REQUESTED'),('sourceSha256',{}),('localSession','TRANSFER'),('runtime',{}),('financial',{})]:
+   s=copy.deepcopy(v['PH_RECORD']);s[key]=value;self.assertTrue(v['PH_errors'](s))
+ def test_skipped_or_missing_report_never_passes(self):
+  with tempfile.TemporaryDirectory() as t:
+   root=Path(t);report=root/'backend/target/surefire-reports/TEST-com.cinenest.StaffOidcJourneyIT.xml';report.parent.mkdir(parents=True)
+   with patch.object(m,'ROOT',root):
+    with self.assertRaises(RuntimeError):m.ph_reports(0)
+    report.write_text('<testsuite tests="1" failures="0" errors="0" skipped="1"><testcase/></testsuite>')
+    with self.assertRaises(RuntimeError):m.ph_reports(0)
+ def test_current_complete_report_required(self):
+  with tempfile.TemporaryDirectory() as t:
+   root=Path(t);report=root/'backend/target/surefire-reports/TEST-com.cinenest.StaffOidcJourneyIT.xml';report.parent.mkdir(parents=True);report.write_text('<testsuite name="com.cinenest.StaffOidcJourneyIT" tests="1" failures="0" errors="0" skipped="0"><testcase/></testsuite>')
+   with patch.object(m,'ROOT',root):self.assertEqual(m.ph_reports(0)['StaffOidcJourneyIT']['tests'],1)
+ def test_docker_creation_is_exact_and_aggregate_bounded(self):
+  with tempfile.TemporaryDirectory(prefix='cinenest-customer-credential-') as t:
+   p=Path(t);p.chmod(0o700);(p/'ownership.json').write_text(json.dumps({'name':p.name,'owner':'synthetic'}))
+   with patch.dict(m.os.environ,self.good()),patch.object(m,'ph_state',return_value={'path':str(p)}),patch.object(m,'PH_ORIGINAL_RUN',return_value='ok') as run:
+    self.assertEqual(m.ph_run(['docker','run','--detach','--pull=never',m.utility.IMAGE]),'ok');self.assertIn('--cgroup-parent=cinenest-part1-12345.slice',run.call_args.args[0]);self.assertIn('--network='+p.name+'-isolated',run.call_args.args[0])
+    self.assertIn('--internal',run.call_args_list[0].args[0]);self.assertTrue((p/'isolated-network.json').exists())
+    with self.assertRaises(RuntimeError):m.ph_run(['docker','run','arbitrary:latest'])
+ def test_database_cannot_escape_aggregate_slice(self):
+  with patch.object(m,'PH_CONTAINER_LIMITS'),patch.dict(m.os.environ,self.good()):
+   with self.assertRaises(RuntimeError):m.ph_container_limits({'HostConfig':{'CgroupParent':'other'}})
+   # Matching cgroup alone is insufficient: network isolation must independently verify.
+   with patch.object(m,'ph_state',side_effect=RuntimeError('Network proof missing')),self.assertRaises(RuntimeError):m.ph_container_limits({'HostConfig':{'CgroupParent':m.ph_slice()}})
+ def test_new_job_is_manual_exact_and_cleans(self):
+  workflow=(R/'.github/workflows/foundation.yml').read_text();job=workflow.split('\n  part1-staff-hosted:',1)[1]
+  self.assertIn("github.event_name == 'workflow_dispatch'",job);self.assertIn('runs-on: ubuntu-22.04',job);self.assertIn('timeout-minutes: 45',job);self.assertIn('persist-credentials: false',job);self.assertIn('if: always()',job)
+  for phase in ['source','tools','prepare','execute','cleanup']:self.assertIn('--part1-hosted-entry '+phase,job)
+  for banned in ['actions/upload-artifact','actions/cache','secrets.','--no-sandbox','continue-on-error']:self.assertNotIn(banned,job)
+ def test_source_writes_no_local_marker(self):
+  import inspect
+  text=inspect.getsource(m.ph_source);self.assertNotIn('part1_marker',text);self.assertIn("history.get('total_count')!=1",text);self.assertIn("repo.get('private') is not False",text)
+ def test_worker_does_not_receive_token_or_injection_authority(self):
+  import inspect
+  text=inspect.getsource(m.ph_app_env);self.assertNotIn("'GH_TOKEN'",text);self.assertIn('NoNewPrivs',text);self.assertIn('Seccomp',text);self.assertIn('CapEff',text);self.assertIn('MAVEN_OPTS',text)
+ def test_security_boundaries_preserved_in_native_script_and_frontend(self):
+  js=m.native_smoke_script();self.assertIn('chromiumSandbox:true',js);self.assertIn('renderer-pid-and-seccomp-sandbox',js);self.assertNotIn('--no-sandbox',js)
+  frontend=(R/'frontend/tests/staff-oidc-e2e.mjs').read_text();self.assertIn('HOSTED_PART1',frontend);self.assertIn('assert.equal(group, "0::" + expectedGroup)',frontend);self.assertIn('assert.equal(status.Seccomp, "2")',frontend)
+ def test_source_authority_requires_verified_checksums_not_flags(self):
+  import inspect
+  self.assertIn("v['PH_errors']()",inspect.getsource(m.ph_admission));self.assertIn("GITHUB_RUN_ATTEMPT':'1'",inspect.getsource(m.ph_context))
+ def test_no_apt_or_global_security_change_in_new_tools(self):
+  import inspect
+  text=inspect.getsource(m.ph_tools);self.assertNotIn('apt-get',text);self.assertNotIn('sysctl',text);self.assertIn('certutil',text)
+
+ def test_runtime_environment_is_exact_and_secret_free(self):
+  with patch.object(m,'ph_state',return_value={'playwrightModule':'/private/playwright'}),patch.object(m,'ph_native_artifacts',return_value=(Path('/private'),Path('/private/chrome'))),patch.dict(m.os.environ,dict(self.good(),GH_TOKEN='MUST_NOT_PROPAGATE')):
+   env=m.ph_runtime_env();self.assertEqual(env['CINENEST_PART1_HOSTED_REQUEST'],m.PH_REQUEST);self.assertEqual(env['CINENEST_STAFF_BROWSER_PLACEMENT'],'HOSTED_PART1');self.assertNotIn('GH_TOKEN',env)
+ def test_native_browser_uses_actual_task_slice_and_bound_inputs(self):
+  with patch.dict(m.os.environ,self.good()),patch.object(m,'PH_NATIVE_UNIT_ARGS',return_value=['sudo','--wait','node']):
+   args=m.ph_native_unit_args(Path('/tmp/task'),100);self.assertIn('--slice=cinenest-part1-12345.slice',args);self.assertIn('--property=BindPaths=/tmp/task',args)
+
+ def test_new_workflow_has_no_hidden_historical_jobs_or_classification(self):
+  import yaml
+  class Unique(yaml.SafeLoader):pass
+  def mapping(loader,node,deep=False):
+   result={}
+   for key,value in node.value:
+    k=loader.construct_object(key,deep=deep)
+    if k in result:raise AssertionError('Duplicate YAML key '+str(k))
+    result[k]=loader.construct_object(value,deep=deep)
+   return result
+  Unique.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,mapping)
+  text=(R/'.github/workflows/foundation.yml').read_text();workflow=yaml.load(text,Loader=Unique);job=workflow['jobs']['part1-staff-hosted'];self.assertEqual(len(job['steps']),9)
+  self.assertNotIn('classify',text.split('\n  part1-staff-hosted:',1)[1]);self.assertEqual(job['permissions'],{'contents':'read','actions':'read'})
+
 if __name__=='__main__':unittest.main()

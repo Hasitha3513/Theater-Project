@@ -62,8 +62,10 @@ async function nativeStaffParent() {
 	assert.equal(process.env.HOME, home);
 	const unit = process.env.CINENEST_STAFF_NATIVE_UNIT;
 	assert.match(unit ?? "", /^cinenest-native-[0-9]+$/);
+	const hostedPart1 = process.env.CINENEST_STAFF_BROWSER_PLACEMENT === "HOSTED_PART1";
 	const binary = process.env.CINENEST_STAFF_NATIVE_BINARY;
-	assert.match(
+	if (hostedPart1) assert.equal(binary, join(run, "tools-stage/browsers/chromium-1234/chrome-linux64/chrome"));
+	else assert.match(
 		binary ?? "",
 		/^\/tmp\/cinenest-staff-tools-[^/]+\/browsers\/chromium-1234\/chrome-linux64\/chrome$/,
 	);
@@ -79,8 +81,10 @@ async function nativeStaffParent() {
 	assert.match(status.CapEff, /^0+$/);
 	assert.equal(status.Seccomp, "2");
 	const group = (await readFile("/proc/self/cgroup", "utf8")).trim();
-	assert.equal(group, "0::/system.slice/" + unit + ".service");
-	const root = "/sys/fs/cgroup/system.slice/" + unit + ".service";
+	const id = unit.slice("cinenest-native-".length);
+	const expectedGroup = hostedPart1 ? "/cinenest.slice/cinenest-part1.slice/cinenest-part1-" + id + ".slice/" + unit + ".service" : "/system.slice/" + unit + ".service";
+	assert.equal(group, "0::" + expectedGroup);
+	const root = "/sys/fs/cgroup" + expectedGroup;
 	const cpu = (await readFile(root + "/cpu.max", "utf8"))
 		.trim()
 		.split(/\s+/)
@@ -92,6 +96,30 @@ async function nativeStaffParent() {
 		["pids.max", "256"],
 	])
 		assert.equal((await readFile(root + "/" + file, "utf8")).trim(), value);
+}
+// Owner-local placement retains the actual Chromium renderer sandbox proof below.
+async function ownerLocalStaffParent() {
+ assert.equal(process.getuid(), cfg.ownerUid);
+ assert.ok(process.getuid() > 0);
+ const binary = process.env.CINENEST_STAFF_LOCAL_BINARY;
+ assert.equal(chromium.executablePath(), binary);
+ assert.equal(createHash("sha256").update(await readFile(binary)).digest("hex"),
+  "0b20b130e7edd9dd51873be867761295fe0cfad490c2b9a64f95bd3cfc08fa71");
+ const status = nativeStatus(await readFile("/proc/self/status", "utf8"));
+ assert.equal(status.NoNewPrivs, "1");
+ assert.match(status.CapEff, /^0+$/);
+ assert.equal(status.Seccomp, "2");
+ const group = (await readFile("/proc/self/cgroup", "utf8")).trim();
+ assert.equal(group, "0::" + cfg.ownerLocalCgroup);
+ assert.match(cfg.ownerLocalCgroup,
+  /^\/user.slice\/user-[0-9]+\.slice\/user@[0-9]+\.service\/app.slice\/cinenest-customer-credential-[A-Za-z0-9_-]+-worker-postgres-http-chromium\.service$/);
+ const root = "/sys/fs/cgroup" + cfg.ownerLocalCgroup;
+ const cpu = (await readFile(root + "/cpu.max", "utf8")).trim().split(/\s+/).map(Number);
+ assert.ok(Number.isFinite(cpu[0]) && cpu[0] > 0 && cpu[0] / cpu[1] <= 3);
+ const memory = Number((await readFile(root + "/memory.max", "utf8")).trim());
+ assert.ok(Number.isFinite(memory) && memory > 0 && memory <= 7 * 1024 ** 3);
+ assert.equal((await readFile(root + "/memory.swap.max", "utf8")).trim(), "0");
+ assert.ok(Number((await readFile(root + "/pids.max", "utf8")).trim()) <= 1024);
 }
 async function nativeStaffRenderer(browser) {
 	const context = await browser.newContext({ ignoreHTTPSErrors: false });
@@ -139,9 +167,15 @@ const expected = [
 	"session-csrf-and-ui-logout",
 	"oidc-negative-protocol-and-customer-denial",
 	"callback-replay-denial",
+ "staff-booking-list-detail-and-scope-denial",
+ "room-block-create-csrf-and-idempotent-audit",
+ "room-block-conflicts-preserve-reservation",
+ "availability-after-block-boundary-history-retained",
+ "pending-request-unfunded-database-truth",
 	"venue-scope-and-revoked-grant",
 	"session-expiry-and-credential-revocation",
 	"customer-host-isolation-and-no-secret-storage",
+
 ];
 async function port() {
 	const s = net.createServer().listen(0, "127.0.0.1");
@@ -172,6 +206,7 @@ async function startFrontend(realm, origin, listenPort) {
 	const env = {
 		PATH: process.env.PATH,
 		HOME: process.env.HOME,
+		TMPDIR: process.env.TMPDIR,
 		NODE_EXTRA_CA_CERTS: process.env.CINENEST_CUSTOMER_CA,
 		NEXT_TELEMETRY_DISABLED: "1",
 		NODE_OPTIONS: "--max-old-space-size=512",
@@ -265,6 +300,83 @@ async function startFrontend(realm, origin, listenPort) {
 	await once(server, "listening");
 	ingresses.push(server);
 }
+// Real browser fetches through HTTPS/Next/Spring; no route interception or injected cookies.
+async function staffWorkflowCall(page, path, method = "GET", data = null, csrf = true) {
+ return page.evaluate(async ({ path, method, data, csrf }) => {
+  const headers = { Accept: "application/json" };
+  if (data !== null) headers["Content-Type"] = "application/json";
+  if (method !== "GET" && csrf) {
+   const r = await fetch("/api/session/csrf", { cache: "no-store" });
+   if (!r.ok) throw Error("Staff CSRF acquisition failed");
+   headers["X-CSRF-TOKEN"] = (await r.json()).token;
+  }
+  const r = await fetch(path, { method, headers, cache: "no-store", redirect: "error",
+   ...(data === null ? {} : { body: JSON.stringify(data) }) });
+  return { status: r.status, body: await r.json().catch(() => null) };
+ }, { path, method, data, csrf });
+}
+async function staffWorkflows(page) {
+ const bookings = `/api/admin/venues/${cfg.venueA}/bookings`;
+ let r = await staffWorkflowCall(page, bookings);
+ assert.equal(r.status, 200);
+ assert.equal(r.body.items.length, 1);
+ assert.equal(r.body.items[0].bookingId, cfg.purchase);
+ assert.equal(r.body.items[0].synthetic, true);
+ assert.equal(r.body.items[0].realBooking, false);
+ r = await staffWorkflowCall(page, bookings + "/" + cfg.purchase);
+ assert.equal(r.status, 200);
+ assert.equal(r.body.booking.bookingId, cfg.purchase);
+ assert.equal(r.body.realBooking, false);
+ const session = (await page.context().cookies()).find((x) => x.name === "CINENEST_SESSION");
+ assert.ok(session);
+ const duplicate = await page.context().request.get(base.origin + "/oauth2/authorization/cinenest", {
+  headers: { Cookie: `CINENEST_SESSION=${session.value}; CINENEST_SESSION=${session.value}` }, maxRedirects: 0 });
+ assert.equal(duplicate.status(), 400);
+ const wrongHost = await page.context().request.get(base.origin + "/admin/login", { headers: { Host: "unapproved.invalid" }, maxRedirects: 0 });
+ assert.equal(wrongHost.status(), 400);
+ assert.equal((await staffWorkflowCall(page, `/api/admin/venues/${cfg.venueB}/bookings`)).status, 403);
+ record("staff-booking-list-detail-and-scope-denial");
+ const blocks = `/api/admin/venues/${cfg.venueA}/rooms/${cfg.roomA}/blocks`;
+ r = await staffWorkflowCall(page, blocks);
+ assert.equal(r.status, 200);
+ const configuration = r.body.configuration;
+ const command = { idempotencyKey: crypto.randomUUID(), startAt: cfg.testDate + "T09:00:00Z",
+  endAt: cfg.testDate + "T12:00:00Z", expectedConfiguration: configuration };
+ assert.equal((await staffWorkflowCall(page, blocks, "POST", command, false)).status, 403);
+ const created = await staffWorkflowCall(page, blocks, "POST", command);
+ assert.equal(created.status, 200);
+ const replay = await staffWorkflowCall(page, blocks, "POST", command);
+ assert.equal(replay.status, 200);
+ assert.deepEqual(replay.body, created.body);
+ assert.equal((await staffWorkflowCall(page, blocks + "/" + created.body.blockId)).status, 200);
+ record("room-block-create-csrf-and-idempotent-audit");
+ const conflict = { ...command, idempotencyKey: crypto.randomUUID() };
+ assert.equal((await staffWorkflowCall(page, blocks, "POST", conflict)).status, 409);
+ const held = { ...command, idempotencyKey: crypto.randomUUID(), startAt: cfg.testDate + "T15:00:00Z", endAt: cfg.testDate + "T16:00:00Z" };
+ assert.equal((await staffWorkflowCall(page, blocks, "POST", held)).status, 409);
+ assert.equal((await staffWorkflowCall(page, `/api/admin/venues/${cfg.venueB}/rooms/${cfg.roomB}/blocks`, "POST", command)).status, 403);
+ // A new reservation in the blocked interval must fail without displacing an existing hold.
+ const hold = { roomId: cfg.roomA, sessionStartLocal: cfg.testDate + "T09:00", durationMinutes: 60,
+  guests: 1, expectedConfiguration: configuration, idempotencyKey: crypto.randomUUID() };
+ assert.equal((await staffWorkflowCall(page, "/api/holds", "POST", hold)).status, 409);
+ record("room-block-conflicts-preserve-reservation");
+ const calendar = await staffWorkflowCall(page, `/api/rooms/${cfg.roomA}/availability/calendar?date=${cfg.testDate}&durationMinutes=60&guests=1`);
+ assert.equal(calendar.status, 200);
+ const item = (time) => calendar.body.items.find((x) => x.startLocal === cfg.testDate + "T" + time);
+ assert.equal(item("09:00").available, false);
+ assert.ok(item("09:00").reasons.includes("MAINTENANCE_BLOCK"));
+ assert.equal(item("12:00").available, true);
+ assert.equal(item("15:00").available, false);
+ // This verifies availability after the block's stored end boundary. It does not
+ // claim a delete/release API, an elapsed-time expiry run, or physical readiness.
+ assert.equal((await staffWorkflowCall(page, blocks + "/" + created.body.blockId)).status, 200);
+ record("availability-after-block-boundary-history-retained");
+ await control("assert-rollback");
+ await control("assert-workflows");
+ // The pending request has zero allocations/credits/bookings in the actual DB.
+ // Staff pending-payment rendering is not asserted by this private fixture check.
+ record("pending-request-unfunded-database-truth");
+}
 const protocolStatuses = {};
 async function context() {
 	const value = await browser.newContext({ ignoreHTTPSErrors: false });
@@ -322,7 +434,9 @@ try {
 	// No host library overlay, global CA edit, Bubblewrap fallback, or TLS bypass.
 	assert.ok(process.getuid() > 0);
 	const placement = process.env.CINENEST_STAFF_BROWSER_PLACEMENT;
-	if (placement === "NATIVE_NONROOT") {
+	if (placement === "OWNER_LOCAL") {
+		await ownerLocalStaffParent();
+	} else if (["NATIVE_NONROOT", "HOSTED_PART1"].includes(placement)) {
 		await nativeStaffParent();
 	} else {
 		assert.equal(placement, "SANDBOXED_CONTAINER");
@@ -339,7 +453,7 @@ try {
 		chromiumSandbox: true,
 		args: ["--disable-dev-shm-usage", "--renderer-process-limit=2"],
 	});
-	if (placement === "NATIVE_NONROOT") await nativeStaffRenderer(browser);
+	if (["NATIVE_NONROOT", "OWNER_LOCAL", "HOSTED_PART1"].includes(placement)) await nativeStaffRenderer(browser);
 	operation = "FIRST_BROWSER_CONTEXT";
 	let c = await context();
 	let page = await c.newPage();
@@ -429,6 +543,13 @@ try {
 	await anonymousReplay.close();
 	await c.close();
 	record(expected[4]);
+ // Exercise workflows before the mandatory revocation tests; never reactivate a revoked credential.
+ c = await context();
+ signed = await login(c);
+ assert.equal((await me(c)).status(), 200);
+ await staffWorkflows(signed.page);
+ await c.close();
+
 	c = await context();
 	signed = await login(c);
 	const operations = (v) =>
@@ -438,7 +559,7 @@ try {
 	await control("revoke-grant");
 	assert.equal((await c.request.get(operations(cfg.venueA))).status(), 403);
 	assert.equal((await me(c)).status(), 200);
-	record(expected[5]);
+	record(expected[10]);
 	await control("expire-sessions");
 	assert.equal((await me(c)).status(), 401);
 	await c.close();
@@ -448,7 +569,7 @@ try {
 	await control("revoke-credential");
 	assert.equal((await me(c)).status(), 401);
 	await c.close();
-	record(expected[6]);
+	record(expected[11]);
 	c = await context();
 	page = await c.newPage();
 	await page.goto(customerOrigin + "/login");
@@ -475,7 +596,7 @@ try {
 	);
 	await c.close();
 	await control("assert-protocol");
-	record(expected[7]);
+	record(expected[12]);
 	await writeFile(
 		join(run, "browser-results.json"),
 		JSON.stringify(

@@ -23,7 +23,12 @@ class RoomBlocks {
     private final TransactionTemplate tx;
     RoomBlocks(RoomBlockRepository repository,InventoryRepository inventory,InventoryConstraints rooms,ScopedAuthorization identity,PlatformTransactionManager manager,Environment environment,@Value("${cinenest.booking.room-blocks.mode:DISABLED}") String mode){
         var profiles=Set.of(environment.getActiveProfiles());
-        if(!mode.equals("LOCAL_SYNTHETIC_ONLY")||!profiles.contains("synthetic-quotation")||!Set.of("synthetic-quotation","local-synthetic").containsAll(profiles))throw new IllegalStateException("Room Blocking requires isolated synthetic configuration");
+        boolean originalSyntheticProfiles=profiles.contains("synthetic-quotation")&&Set.of("synthetic-quotation","local-synthetic").containsAll(profiles);
+        boolean staffContractProfiles=profiles.equals(Set.of("synthetic-quotation","local-synthetic","staff-oidc-qualification"))
+            &&environment.getProperty("cinenest.identity.staff-oidc.enabled",Boolean.class,false)
+            &&environment.getProperty("cinenest.identity.operational-enabled",Boolean.class,false)
+            &&"CONTRACT_TEST".equals(environment.getProperty("cinenest.identity.staff-oidc.mode"));
+        if(!mode.equals("LOCAL_SYNTHETIC_ONLY")||!(originalSyntheticProfiles||staffContractProfiles))throw new IllegalStateException("Room Blocking requires isolated synthetic configuration");
         this.repository=repository;this.inventory=inventory;this.rooms=rooms;this.identity=identity;tx=new TransactionTemplate(manager);tx.setTimeout(10);
     }
     private InventoryConstraints.Facts authorize(UUID actor,UUID venue,UUID room,String permission){

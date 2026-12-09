@@ -995,4 +995,637 @@ def main(argv=None):
         if len(arguments)!=1:raise RuntimeError('Exact hosted mode required')
         return hosted_main(arguments[0])
     return utility.main(arguments)
-if __name__=='__main__':raise SystemExit(main())
+
+# Exact separately approved Owner-local successor; historical hosted/local authority stays frozen.
+PART1_REQUEST='4f9184e0b3f2fb29c603cad38ce9c3f07dce005c120b122684e99c398007c26e'
+PART1_AMENDMENT='234ea4e98a0007e3dde95fa4931b3c1d30659afd05f2e9031d252e8c75c03fda'
+def part1_admission():
+    v=runpy.run_path(str(ROOT/'knowledge/execution/validate_execution.py'))
+    errors=v['PL1_errors'](publication=False)
+    if errors:raise RuntimeError('Exact Owner-local Staff admission unavailable')
+    state=v['PL1_RECORD']
+    if state['authority']['requestSha256']!=PART1_REQUEST or state['authority']['amendmentSha256']!=PART1_AMENDMENT:raise RuntimeError('Owner-local approval differs')
+    return state
+
+PART1_GROUPS=GROUPS[:5]+['staff-booking-list-detail-and-scope-denial','room-block-create-csrf-and-idempotent-audit','room-block-conflicts-preserve-reservation','availability-after-block-boundary-history-retained','pending-request-unfunded-database-truth']+GROUPS[5:]
+
+def part1_fixture_sql_manifest(source,expected):
+    import re
+    if not isinstance(source,bytes) or hashlib.sha256(source).hexdigest()!=expected:raise RuntimeError('Exact Staff fixture SQL source drift')
+    text=source.decode('utf-8');literals=[]
+    for raw in re.findall(r'"(?:[^"\\]|\\.)*"',text):
+        value=json.loads(raw)
+        if re.match(r'^(SELECT(?: |\()|INSERT(?: |\()|UPDATE(?: |\()|DELETE |CREATE |GRANT |REVOKE )',value):literals.append(value)
+    if not literals or 'GRANT ALL' in text or 'ON ALL TABLES' in text or 'ALTER DEFAULT PRIVILEGES' in text:raise RuntimeError('Broad or missing fixture SQL manifest')
+    grants=[x for x in literals if re.match(r'^(SELECT|INSERT|UPDATE)\(',x)]
+    if not grants:raise RuntimeError('Exact object/column grant manifest missing')
+    return {'fixtureSha256':expected,'sqlLiterals':literals,'columnGrants':grants,'runtimeRole':'staff_oidc_runtime','runtimeSchemaDDL':False,'classification':'DISPOSABLE_SYNTHETIC_ONLY'}
+
+def part1_marker():
+    return Path('/home/hasitha-wijerathna/Documents/Theater Project/.cache/sql-staging-token-safety-20261122/source/.cache/staff-oidc-sessions')/PART1_REQUEST/'consumed.json'
+
+def part1_local_policy_errors(facts):
+    errors=[]
+    if facts.get('uid',0)<=0:errors.append('NONROOT_OWNER_REQUIRED')
+    if facts.get('availableScratchBytes',0)<5*1024**3:errors.append('SCRATCH_FLOOR')
+    if facts.get('memAvailableBytes',0)<8*1024**3:errors.append('MEMORY_FLOOR')
+    if facts.get('chromiumSha256')!=NATIVE_BINARY_SHA:errors.append('CHROMIUM_INTEGRITY')
+    if facts.get('playwrightVersion')!='1.62.1':errors.append('PLAYWRIGHT_VERSION')
+    if facts.get('usernsRestricted')!=0:errors.append('LOCAL_USER_NAMESPACE_POLICY_UNQUALIFIED')
+    if facts.get('sessionConsumed') is not False:errors.append('SESSION_ALREADY_CONSUMED_OR_UNKNOWN')
+    if facts.get('sandboxQualified') is not True:errors.append('SANDBOX_PROCESS_PROOF_REQUIRED')
+    return errors
+
+def part1_local_preflight():
+    state=part1_admission();marker=part1_marker()
+    frozen=state.get('fixtureSqlAdmission',{})
+    source=(ROOT/SQL_INPUT).read_bytes()
+    manifest=part1_fixture_sql_manifest(source,hashlib.sha256(source).hexdigest())
+    manifest['migrations']={p.relative_to(ROOT).as_posix():digest(p) for p in sorted((ROOT/'backend/src/main/resources/db/migration').glob('V*.sql'))}
+    if frozen.get('status')!='FROZEN_SOURCE_BOUND_RUNTIME_PREFLIGHT_REQUIRED' or frozen.get('parentOwnerRequestSha256')!=PART1_REQUEST or frozen.get('manifest')!=manifest or len(manifest['migrations'])!=48:raise RuntimeError('Exact source-bound fixture SQL admission missing or changed')
+    if marker.is_symlink() or marker.parent.is_symlink():raise RuntimeError('Unsafe Owner-local session marker')
+    binary=Path.home()/'.cache/ms-playwright/chromium-1234/chrome-linux64/chrome'
+    module=Path(os.environ.get('PLAYWRIGHT_MODULE_PATH','/nonexistent'))
+    version=json.loads((module/'package.json').read_text()).get('version') if (module/'package.json').is_file() else None
+    policy=Path('/proc/sys/kernel/apparmor_restrict_unprivileged_userns')
+    memory={k:int(v.split()[0])*1024 for k,v in (line.split(':',1) for line in Path('/proc/meminfo').read_text().splitlines()) if k=='MemAvailable'}
+    facts={'uid':os.getuid(),'availableScratchBytes':shutil.disk_usage('/tmp').free,'memAvailableBytes':memory.get('MemAvailable',0),
+      'chromiumSha256':digest(binary) if binary.is_file() and not binary.is_symlink() else None,
+      'playwrightVersion':version,'usernsRestricted':int(policy.read_text().strip()) if policy.is_file() else None,'sessionConsumed':marker.exists(),
+      'sandboxQualified':state.get('qualification',{}).get('ownerLocalSandboxProcessProof',{}).get('status')=='PASS'}
+    proof=state.get('qualification',{}).get('ownerLocalSandboxProcessProof',{})
+    boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    facts['sandboxQualified']=bool(proof.get('status')=='PASS' and proof.get('sourcePin')==part1_pin()
+        and proof.get('chromiumSha256')==facts['chromiumSha256'] and proof.get('ownerUid')==os.getuid()
+        and proof.get('bootId')==boot and proof.get('noNewPrivs')==1 and proof.get('capEff')=='0'
+        and proof.get('seccomp')==2 and proof.get('rendererNamespaceVerified') is True
+        and proof.get('networkIsolationVerified') is True and proof.get('filesystemIsolationVerified') is True
+        and isinstance(proof.get('verifiedAtEpoch'),(int,float)) and 0<=time.time()-proof['verifiedAtEpoch']<2700)
+    errors=part1_local_policy_errors(facts)
+    return {'status':'BLOCKED' if errors else 'PASS','errors':errors,'facts':facts,'sessionConsumed':False if not marker.exists() else True,
+      'scope':'Read-only dependency/resource/sandbox preflight only; no browser,DB,app or provider request started'}
+
+PART1_ORIGINAL_TOOLCHAIN=utility.toolchain
+
+PART1_MAVEN=Path('/tmp/cinenest-maven-offline-s97dpt6d/tool/apache-maven-3.9.16/bin/mvn')
+PART1_REPOSITORY=Path('/tmp/cinenest-maven-offline-s97dpt6d/repository')
+PART1_CANONICAL_ROOT=Path('/home/hasitha-wijerathna/Documents/Theater Project/.cache/sql-staging-token-safety-20261122/source')
+PART1_OPERATION=part1_marker().parent/'preparation.json'
+
+def part1_pin():
+    return hashlib.sha256(json.dumps(part1_admission()['sourceSha256'],sort_keys=True).encode()).hexdigest()
+
+def part1_operation(path):
+    path=utility.owned_path(path)
+    if PART1_OPERATION.is_symlink() or not PART1_OPERATION.is_file() or PART1_OPERATION.stat().st_uid!=os.getuid() or PART1_OPERATION.stat().st_mode&0o077:raise RuntimeError('Private fixed preparation evidence required')
+    state=json.loads(PART1_OPERATION.read_text())
+    if state.get('requestSha256')!=PART1_REQUEST or state.get('path')!=str(path) or state.get('sourcePin')!=part1_pin() or not isinstance(state.get('startedEpoch'),(float,int)) or state.get('deadlineEpoch')!=state['startedEpoch']+2700 or not 0<=time.time()-state['startedEpoch']<2700:raise RuntimeError('Preparation source, path or time binding differs')
+    return state
+
+def part1_project(path):
+    target=path/'source';target.mkdir(mode=0o700)
+    names=utility.run(['git','ls-files','backend','frontend']).splitlines();pins={}
+    for n in names:
+        original=ROOT/n
+        if original.is_symlink() or not original.is_file():raise RuntimeError('Unsafe task source projection')
+        out=target/n;out.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(original,out);pins[n]=digest(original)
+        if digest(out)!=pins[n]:raise RuntimeError('Projected source mismatch')
+    (target/'backend/mvnw').chmod(0o700)
+    deps=ROOT/'frontend/node_modules'
+    if not deps.is_dir():raise RuntimeError('Locked cached frontend dependencies unavailable')
+    (target/'frontend/node_modules').symlink_to(deps.resolve(),target_is_directory=True)
+    utility.private_json(path/'projection.json',{'sourcePin':part1_pin(),'files':pins})
+    return target
+
+def part1_projection(path):
+    state=json.loads((path/'projection.json').read_text())
+    if state.get('sourcePin')!=part1_pin():raise RuntimeError('Projection authority drift')
+    target=path/'source'
+    for n,h in state['files'].items():
+        p=target/n
+        if p.is_symlink() or digest(p)!=h or digest(ROOT/n)!=h:raise RuntimeError('Projected input changed')
+    return target
+
+def part1_tools():
+    tools=PART1_ORIGINAL_TOOLCHAIN()
+    if not PART1_MAVEN.is_file() or not PART1_REPOSITORY.is_dir():raise RuntimeError('Verified offline Maven cache absent')
+    text=utility.run([str(PART1_MAVEN),'--version'],env=dict(original_runtime_environment(),MAVEN_SKIP_RC='true'))
+    if 'Apache Maven 3.9.16' not in text:raise RuntimeError('Pinned Maven differs')
+    tools['mavenExecutableSha256']=digest(PART1_MAVEN)
+    return tools
+
+def part1_consume(path):
+    op=part1_operation(path);marker=part1_marker()
+    if time.time()>op['startedEpoch']+900 or op['deadlineEpoch']-time.time()<1800:raise RuntimeError('Preparation deadline exhausted; runtime and cleanup reserve protected')
+    if any(x.is_symlink() for x in [marker.parent,marker.parent.parent,marker.parent.parent.parent]):raise RuntimeError('Unsafe canonical session custody')
+    if part1_local_preflight()['status']!='PASS':raise RuntimeError('Fresh consume-time security/resource preflight failed')
+    utility.private_json(marker,{'requestSha256':PART1_REQUEST,'amendmentSha256':PART1_AMENDMENT,'sourcePin':part1_pin(),'evidence':str(path),'epoch':time.time(),'maximumSecondsIncludingCleanup':1800})
+
+def part1_sql(reference):
+    p=Path(reference)
+    if p.is_symlink() or not p.is_file() or p.stat().st_uid!=os.getuid() or p.stat().st_mode&0o077:raise RuntimeError('Private frozen SQL reference required')
+    expected=part1_admission()['fixtureSqlAdmission']
+    if json.loads(p.read_text())!=expected:raise RuntimeError('SQL reference differs from exact source-bound admission')
+    return expected
+
+def part1_environment(path=None):
+    if path is None:path=Path(json.loads(PART1_OPERATION.read_text())['path'])
+    path=utility.owned_path(path);home=path/'stage-home'
+    if home.is_symlink():raise RuntimeError('Unsafe private runtime HOME')
+    home.mkdir(mode=0o700,exist_ok=True)
+    scratch=path/'tmp'
+    if scratch.is_symlink():raise RuntimeError('Unsafe private temporary path')
+    scratch.mkdir(mode=0o700,exist_ok=True)
+    env=original_runtime_environment();env.update(HOME=str(home),TMPDIR=str(scratch),MAVEN_SKIP_RC='true')
+    env.update(DOCKER_HOST='unix:///var/run/docker.sock',PLAYWRIGHT_MODULE_PATH=os.environ['PLAYWRIGHT_MODULE_PATH'],
+      PLAYWRIGHT_BROWSERS_PATH=str(Path.home()/'.cache/ms-playwright'),CINENEST_STAFF_BROWSER_PLACEMENT='OWNER_LOCAL',
+      CINENEST_STAFF_LOCAL_BINARY=str(Path.home()/'.cache/ms-playwright/chromium-1234/chrome-linux64/chrome'),
+      CINENEST_STAFF_OWNER_UID=str(os.getuid()),CINENEST_STAFF_RUNTIME_PASSWORD=__import__('secrets').token_hex(24))
+    return env
+
+def part1_certificates(path,env):
+    tls=certificates(path,env)
+    env['HOME']=str(hosted_nss(path,tls/'ca.crt'))
+    env['NODE_EXTRA_CA_CERTS']=str(tls/'ca.crt')
+    return tls
+
+def part1_worker_environment_errors(values):
+    import re
+    allowed=set('PATH HOME TMPDIR JAVA_HOME LANG LC_ALL DOCKER_HOST NEXT_TELEMETRY_DISABLED CINENEST_BUILD_CPUS UV_THREADPOOL_SIZE RAYON_NUM_THREADS PLAYWRIGHT_MODULE_PATH PLAYWRIGHT_BROWSERS_PATH CINENEST_STAFF_BROWSER_PLACEMENT CINENEST_STAFF_LOCAL_BINARY CINENEST_STAFF_OWNER_UID CINENEST_STAFF_RUNTIME_PASSWORD MAVEN_SKIP_RC MAVEN_OPTS XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS CINENEST_STAFF_LOCAL_EVIDENCE CINENEST_STAFF_OIDC_RUN POSTGRES_PASSWORD CINENEST_CUSTOMER_TLS_PASSWORD CINENEST_CUSTOMER_RUN CINENEST_DB_USER CINENEST_NODE CINENEST_CUSTOMER_CONTROL_KEY CINENEST_DB_PASSWORD CINENEST_CUSTOMER_SQL_SHA256 CINENEST_CUSTOMER_TLS_P12 CINENEST_CUSTOMER_CA CINENEST_CUSTOMER_TLS_CERT CINENEST_CUSTOMER_TLS_KEY NODE_EXTRA_CA_CERTS CINENEST_DB_URL'.split())
+    if not isinstance(values,dict):return ['ENVIRONMENT_SHAPE']
+    if any(k not in allowed or not isinstance(v,str) or '\x00' in v for k,v in values.items()):return ['ENVIRONMENT_ALLOWLIST']
+    if values.get('MAVEN_OPTS')!='-Xmx384m -XX:ActiveProcessorCount=2' or values.get('MAVEN_SKIP_RC')!='true':return ['TOOL_OPTION_INJECTION']
+    if values.get('CINENEST_STAFF_BROWSER_PLACEMENT')!='OWNER_LOCAL':return ['PLACEMENT_SUBSTITUTION']
+    return []
+
+def part1_env_exec(arguments):
+    import re
+    group=Path('/proc/self/cgroup').read_text().strip()
+    if os.getuid()==0 or not re.fullmatch(r'0::/user.slice/user-[0-9]+\.slice/user@[0-9]+\.service/app\.slice/cinenest-customer-credential-[A-Za-z0-9_-]+-worker-[a-z-]+\.service',group):raise RuntimeError('Exact nonroot Owner-local worker required')
+    utility.bounded_group()
+    status=dict(line.split(':',1) for line in Path('/proc/self/status').read_text().splitlines() if ':' in line)
+    if status.get('NoNewPrivs','').strip()!='1' or status.get('Seccomp','').strip()!='2' or not __import__('re').fullmatch('0+',status.get('CapEff','').strip()):raise RuntimeError('Actual worker privilege/seccomp policy unavailable')
+    raw=sys.stdin.buffer.read(65537)
+    if len(raw)>65536:raise RuntimeError('Worker environment exceeds bound')
+    env=json.loads(raw)
+    if part1_worker_environment_errors(env):raise RuntimeError('Unsafe worker environment')
+    path=utility.owned_path(env.get('CINENEST_STAFF_LOCAL_EVIDENCE','/invalid'));part1_operation(path)
+    if env.get('CINENEST_STAFF_OIDC_RUN')!=str(path) or ('CINENEST_CUSTOMER_RUN' in env and env['CINENEST_CUSTOMER_RUN']!=str(path)):raise RuntimeError('Worker fixture path substitution')
+    if 'CINENEST_DB_URL' in env and json.loads((path/'database-ownership.json').read_text()).get('jdbcUrl')!=env['CINENEST_DB_URL']:raise RuntimeError('Worker database target substitution')
+    if not arguments or arguments[0] not in [str(PART1_MAVEN),shutil.which('npm')]:raise RuntimeError('Worker executable outside exact tooling')
+    os.environ.update(env);os.execvpe(arguments[0],arguments,dict(os.environ))
+
+def part1_stage(name,args,cwd,env,path,deadline):
+    part1_operation(path);target=part1_projection(path)
+    remaining=int(deadline-time.monotonic())
+    if remaining<=0:raise RuntimeError('Local stage deadline exhausted')
+    if name=='postgres-http-chromium':tls_readiness(path,deadline)
+    env=dict(env);env.update(XDG_RUNTIME_DIR='/run/user/'+str(os.getuid()),DBUS_SESSION_BUS_ADDRESS='unix:path=/run/user/'+str(os.getuid())+'/bus',CINENEST_STAFF_LOCAL_EVIDENCE=str(path),CINENEST_STAFF_OIDC_RUN=str(path),MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2')
+    if args[0]=='./mvnw':args=[str(PART1_MAVEN),'-Dmaven.repo.local='+str(PART1_REPOSITORY),'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2 -Djava.io.tmpdir='+str(path/'tmp'),*args[1:]];work=target/'backend'
+    elif args[0]=='npm':args=[shutil.which('npm'),*args[1:]];work=target/'frontend'
+    else:raise RuntimeError('Unsupported local qualification stage')
+    unit=path.name+'-worker-'+name;utility.private_json(path/'active-worker.json',{'unit':unit})
+    command=['systemd-run','--user','--wait','--pipe','--collect','--unit='+unit,'--working-directory='+str(work),
+      '--property=CPUQuota=150%','--property=MemoryMax=5G','--property=MemorySwapMax=0','--property=TasksMax=768',
+      '--property=RuntimeMaxSec='+str(remaining),'--property=TimeoutStopSec=10','--property=KillMode=control-group',
+      '--property=NoNewPrivileges=yes','--property=CapabilityBoundingSet=','--property=ProtectSystem=strict',
+      '--property=PrivateDevices=yes','--property=SystemCallArchitectures=native','--property=SystemCallFilter=~@keyring @reboot @swap',
+      '--property=InaccessiblePaths=-/home/hasitha-wijerathna/.local/share/cinenest/owner-keys -/home/hasitha-wijerathna/.config/gcloud -/home/hasitha-wijerathna/.aws -/home/hasitha-wijerathna/.ssh',
+      '--property=ReadWritePaths='+str(path),'--property=IPAddressDeny=any','--property=IPAddressAllow=localhost']
+    command+=unit_environment({k:env[k] for k in ['PATH','JAVA_HOME','HOME'] if k in env})
+    command += [sys.executable,str(Path(__file__).resolve()),'--part1-env-exec',*args]
+    try:
+        with os.fdopen(os.open(path/(name+'.log'),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as out:
+            result=subprocess.run(command,cwd=work,env=env,input=json.dumps(env).encode(),stdout=out,stderr=subprocess.STDOUT,timeout=remaining+15)
+        if result.returncode:raise RuntimeError('Owner-local '+name+' failed; sanitized closeout required')
+    finally:
+        subprocess.run(['systemctl','--user','stop',unit],capture_output=True,timeout=15)
+        check=subprocess.run(['systemctl','--user','show',unit,'--property=LoadState','--property=ActiveState'],capture_output=True,text=True,timeout=10)
+        info=dict(line.split('=',1) for line in check.stdout.splitlines() if '=' in line)
+        absent=(check.returncode==0 and (info.get('LoadState')=='not-found' or info.get('ActiveState') in ('inactive','failed')))
+        absent=absent or (check.returncode!=0 and any(x in check.stderr.lower() for x in ['could not be found','not found']))
+        if not absent:raise RuntimeError('Owner-local worker stop unverified; owned reference retained')
+        (path/'active-worker.json').unlink(missing_ok=True)
+
+def part1_cleanup(path):
+    path=utility.owned_path(path)
+    if PART1_OPERATION.is_symlink() or not PART1_OPERATION.is_file() or PART1_OPERATION.stat().st_uid!=os.getuid() or PART1_OPERATION.stat().st_mode&0o077:raise RuntimeError('Cleanup canonical custody unavailable')
+    op=json.loads(PART1_OPERATION.read_text())
+    if op.get('requestSha256')!=PART1_REQUEST or op.get('path')!=str(path):raise RuntimeError('Cleanup cannot target another session')
+    ref=path/'active-worker.json'
+    if ref.exists():
+        if ref.is_symlink():raise RuntimeError('Unsafe worker cleanup reference')
+        unit=json.loads(ref.read_text())['unit']
+        if not __import__('re').fullmatch(__import__('re').escape(path.name)+r'-worker-[a-z-]+',unit):raise RuntimeError('Foreign worker cleanup denied')
+        subprocess.run(['systemctl','--user','stop',unit],capture_output=True,timeout=15)
+        check=subprocess.run(['systemctl','--user','show',unit,'--property=LoadState','--property=ActiveState'],capture_output=True,text=True,timeout=10)
+        info=dict(line.split('=',1) for line in check.stdout.splitlines() if '=' in line)
+        absent=(check.returncode==0 and (info.get('LoadState')=='not-found' or info.get('ActiveState') in ('inactive','failed')))
+        absent=absent or (check.returncode!=0 and any(x in check.stderr.lower() for x in ['could not be found','not found']))
+        if not absent:raise RuntimeError('Application worker cleanup unverified; database preserved')
+        ref.unlink()
+    cleanup(path)
+    for name in ['source','stage-home','browser-home','tmp','tls']:
+        owned=path/name
+        if owned.is_symlink():raise RuntimeError('Unsafe local disposable cleanup path')
+        if owned.is_dir():shutil.rmtree(owned)
+
+def part1_prepare(path):
+    utility.bounded_group();utility.supervision_group(path,'prepare');op=part1_operation(path)
+    if time.time()>=op['startedEpoch']+900:raise RuntimeError('Preparation time exhausted')
+    tools=part1_tools();env=part1_environment();end=time.monotonic()+min(850,op['startedEpoch']+900-time.time())
+    part1_stage('backend-compile',['./mvnw','-o','-B','test-compile'],ROOT/'backend',env,path,end)
+    part1_stage('frontend-build',['npm','run','build'],ROOT/'frontend',env,path,end)
+    utility.private_json(path/'prepared.json',{'sourceSha256':part1_pin(),'toolchain':tools,'runtimeStarted':False})
+
+def part1_reports(path,started):
+    import xml.etree.ElementTree as ET
+    p=part1_projection(path)/'backend/target/surefire-reports/TEST-com.cinenest.StaffOidcJourneyIT.xml'
+    if not p.is_file() or p.is_symlink() or p.stat().st_mtime<started-2:raise RuntimeError('Fresh current Staff test report required')
+    root=ET.parse(p).getroot();counts={n:int(root.attrib[n]) for n in ['tests','failures','errors','skipped']}
+    if root.attrib.get('name')!='com.cinenest.StaffOidcJourneyIT' or counts['tests']<1 or counts['failures'] or counts['errors'] or counts['skipped'] or len(root.findall('testcase'))!=counts['tests'] or any(root.findall('.//'+n) for n in ['failure','error','skipped']):raise RuntimeError('Incomplete or unsuccessful Staff report')
+    return {'StaffOidcJourneyIT':counts}
+
+def part1_configure(path):
+    utility.source_admission=part1_admission;utility.source_pin=part1_pin;utility.sql_admission=part1_sql
+    utility.consume_session=part1_consume;utility.runtime_environment=lambda:part1_environment(path)
+    utility.toolchain=part1_tools;utility.stage=part1_stage;utility.certificates=part1_certificates
+    utility.verify_reports=lambda started:part1_reports(path,started)
+    utility.BROWSER_GROUPS=PART1_GROUPS;utility.PG_TESTS='StaffOidcJourneyIT';utility.MAX_SECONDS=1800;utility.ACTIVE_SECONDS=1560
+
+def part1_supervise(phase,path):
+    op=part1_operation(path);seconds=min(900,op['startedEpoch']+900-time.time()) if phase=='prepare' else min(1800,op['deadlineEpoch']-time.time())
+    if seconds<=240:raise RuntimeError('Cleanup reserve unavailable')
+    active=min(780,seconds-120) if phase=='prepare' else min(1560,seconds-240)
+    command=['systemd-run','--user','--wait','--pipe','--collect','--unit='+path.name+'-'+phase,
+      '--working-directory='+str(ROOT),'--property=CPUQuota=50%','--property=MemoryMax=1G','--property=MemorySwapMax=0',
+      '--property=TasksMax=256','--property=RuntimeMaxSec='+str(int(active)),'--property=TimeoutStopSec=60',
+      '--property=KillMode=control-group','--property=NoNewPrivileges=yes']
+    if phase=='execute':command+=['--property=ExecStopPost='+sys.executable+' "'+str(Path(__file__).resolve())+'" --part1-cleanup "'+str(path)+'"']
+    command+=unit_environment({k:os.environ[k] for k in ['JAVA_HOME','PATH','HOME','PLAYWRIGHT_MODULE_PATH','DOCKER_HOST','XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS'] if k in os.environ})
+    command += [sys.executable,str(Path(__file__).resolve()),'--part1-inside',phase,str(path)]
+    result=subprocess.run(command,timeout=seconds if phase=='prepare' else seconds-120)
+    if result.returncode:raise RuntimeError('Owner-local '+phase+' failed; no automatic restart')
+
+def part1_run():
+    state=part1_admission();preflight=part1_local_preflight()
+    if preflight['status']!='PASS':raise RuntimeError('Mandatory Owner-local preflight blocked; session unused')
+    if ROOT.resolve()!=PART1_CANONICAL_ROOT or PART1_OPERATION.exists() or part1_marker().exists():raise RuntimeError('Canonical one-time source/session unavailable')
+    part1_tools();path=utility.new_evidence();started=time.time()
+    PART1_OPERATION.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    if PART1_OPERATION.parent.is_symlink():raise RuntimeError('Unsafe canonical preparation directory')
+    utility.private_json(PART1_OPERATION,{'requestSha256':PART1_REQUEST,'sourcePin':part1_pin(),'path':str(path),'startedEpoch':started,'deadlineEpoch':started+2700})
+    try:
+        part1_project(path);part1_supervise('prepare',path)
+        if part1_local_preflight()['status']!='PASS':raise RuntimeError('Fresh pre-runtime policy changed; session unused')
+        utility.private_json(path/'sql-approved.json',state['fixtureSqlAdmission'])
+        part1_supervise('execute',path)
+    finally:
+        # No global cleanup or retry; only the owned path and recorded resource IDs.
+        part1_cleanup(path)
+
+def part1_main(arguments):
+    if arguments==['--part1-local-preflight']:
+        result=part1_local_preflight();print(json.dumps(result,sort_keys=True));return 0 if result['status']=='PASS' else 2
+    if arguments==['--part1-run']:part1_run();return 0
+    if arguments and arguments[0]=='--part1-env-exec':return part1_env_exec(arguments[1:])
+    if len(arguments)==2 and arguments[0]=='--part1-cleanup':part1_admission();part1_cleanup(utility.owned_path(arguments[1]));return 0
+    if len(arguments)==3 and arguments[0]=='--part1-inside' and arguments[1] in ['prepare','execute']:
+        path=utility.owned_path(arguments[2]);part1_operation(path);part1_configure(path)
+        if arguments[1]=='prepare':part1_prepare(path)
+        else:utility.execute(path,str(path/'sql-approved.json'))
+        return 0
+    if arguments and arguments[0].startswith('--part1-'):raise RuntimeError('Unknown Owner-local mode refused')
+    return main(arguments)
+# Independently Owner-approved hosted successor. Never rearms historical/local sessions.
+PH_REQUEST='4c7b5017e5f8537dba38e400f7d79f3c6cf8444c6173496ef0e7ba1b56fd3104'
+PH_BRANCH='codex/part1-staff-hosted-20261209'
+PH_STATE=ROOT/'.cache/part1-staff-hosted-state.json'
+def ph_admission():
+    v=runpy.run_path(str(ROOT/'knowledge/execution/validate_execution.py'))
+    if v['PH_errors']():raise RuntimeError('Exact hosted successor source admission unavailable')
+    state=v['PH_RECORD']
+    if state.get('qualification',{}).get('sourceTests')!='PASS' or state.get('qualification',{}).get('securityReview')!='PASS':raise RuntimeError('Hosted reviewed source qualification incomplete')
+    return state
+def ph_context(env=None,head=None):
+    import re
+    e=os.environ if env is None else env
+    expected=e.get('CINENEST_PART1_EXPECTED_SHA','')
+    fixed={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_ACTOR':'Hasitha3513','GITHUB_TRIGGERING_ACTOR':'Hasitha3513','GITHUB_REF':'refs/heads/'+PH_BRANCH,'CINENEST_PART1_HOSTED_REQUEST':PH_REQUEST}
+    if any(e.get(k)!=v for k,v in fixed.items()) or not re.fullmatch('[a-f0-9]{40}',expected) or expected!=e.get('GITHUB_SHA') or not re.fullmatch('[0-9]+',e.get('GITHUB_RUN_ID','')):raise RuntimeError('Exact hosted identity/ref/first-attempt context required')
+    if (utility.run(['git','rev-parse','HEAD']) if head is None else head)!=expected:raise RuntimeError('Hosted exact checkout differs')
+    return ph_admission()
+def ph_save(s):
+    if PH_STATE.is_symlink() or not PH_STATE.is_file() or PH_STATE.stat().st_uid!=os.getuid() or PH_STATE.stat().st_mode&0o077:raise RuntimeError('Private hosted state required')
+    old=json.loads(PH_STATE.read_text())
+    if any(old.get(k)!=s.get(k) for k in ['requestSha256','runId','sha','createdAtEpoch','path']):raise RuntimeError('Hosted state identity drift')
+    temp=PH_STATE.with_suffix('.new');utility.private_json(temp,s);os.replace(temp,PH_STATE)
+def ph_state():
+    ph_context()
+    if PH_STATE.is_symlink() or not PH_STATE.is_file() or PH_STATE.stat().st_uid!=os.getuid() or PH_STATE.stat().st_mode&0o077:raise RuntimeError('Private hosted reservation missing')
+    s=json.loads(PH_STATE.read_text())
+    if s.get('requestSha256')!=PH_REQUEST or s.get('runId')!=os.environ['GITHUB_RUN_ID'] or s.get('sha')!=os.environ['GITHUB_SHA']:raise RuntimeError('Hosted reservation mismatch')
+    return s
+def ph_budget(s,reserve=120):
+    elapsed=time.time()-s['createdAtEpoch']
+    if elapsed<0:raise RuntimeError('Hosted clock/state moved into future')
+    remaining=2700-elapsed
+    if remaining<=reserve:raise RuntimeError('Hosted total duration/cleanup reserve exhausted')
+    return remaining-reserve
+def ph_source():
+    import urllib.request
+    ph_context()
+    if PH_STATE.exists():raise RuntimeError('Hosted session already reserved')
+    # Durable remote first-run accounting: dedicated branch permits exactly this dispatch.
+    token=os.environ.get('GH_TOKEN')
+    if not token:raise RuntimeError('Read-only Actions history token required')
+    headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}
+    url='https://api.github.com/repos/Hasitha3513/Theater-Project/actions/workflows/foundation.yml/runs?event=workflow_dispatch&branch='+PH_BRANCH+'&per_page=100'
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,*a,**k):return None
+    opener=urllib.request.build_opener(NoRedirect())
+    with opener.open(urllib.request.Request(url,headers=headers),timeout=15) as response:history=json.load(response)
+    if history.get('total_count')!=1 or len(history.get('workflow_runs',[]))!=1 or str(history['workflow_runs'][0]['id'])!=os.environ['GITHUB_RUN_ID']:raise RuntimeError('Dedicated hosted request already dispatched or history ambiguous')
+    with opener.open(urllib.request.Request('https://api.github.com/repos/Hasitha3513/Theater-Project',headers=headers),timeout=15) as response:repo=json.load(response)
+    if repo.get('private') is not False or repo.get('visibility')!='public':raise RuntimeError('Zero-spending public standard-runner condition failed')
+    path=utility.new_evidence();PH_STATE.parent.mkdir(mode=0o700,exist_ok=True)
+    utility.private_json(PH_STATE,{'requestSha256':PH_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':time.time(),'path':str(path),'consumed':False,'smoke':'NOT_RUN','staff':'NOT_RUN','cleanup':'NOT_RUN','initialImages':{utility.IMAGE:hosted_image_present(utility.IMAGE)}})
+    print('PASS distinct hosted reservation; original local session untouched')
+def ph_resources():
+    facts=native_resource_gate()
+    if facts['memAvailableKiB']*1024<8589934592:raise RuntimeError('Actual available RAM below8GiB')
+    facts.update(imageOS=os.environ.get('ImageOS','UNKNOWN'),imageVersion=os.environ.get('ImageVersion','UNKNOWN'))
+    if facts['imageOS']!='ubuntu22' or facts['apparmor']!='Y':raise RuntimeError('Actual Ubuntu22/AppArmor environment unavailable')
+    return facts
+def ph_tools():
+    s=ph_state();ph_budget(s);s['resources']=ph_resources();ph_save(s)
+    path=utility.owned_path(s['path']);tools=path/'tools-stage';tools.mkdir(mode=0o700)
+    # No package-manager/system changes: required NSS tools must already exist.
+    if not shutil.which('certutil'):raise RuntimeError('Existing NSS trust tool unavailable; no unapproved apt installation')
+    if utility.run(['node','--version'])!='v24.22.0' or utility.run(['npm','--version'])!='11.19.1':raise RuntimeError('Pinned Node/npm mismatch')
+    module=hosted_packages(tools/'tools/node_modules');binary=native_archive(tools,NATIVE_ARCHIVE['url'],NATIVE_ARCHIVE['sha256'],time.monotonic()+min(120,ph_budget(s)))
+    if digest(binary)!=NATIVE_BINARY_SHA:raise RuntimeError('Pinned Chromium differs')
+    s.update(nativeTools=str(tools),playwrightModule=str(module));ph_save(s)
+    env=dict(original_runtime_environment(),HOME=str(tools),CINENEST_CUSTOMER_TLS_PASSWORD=__import__('secrets').token_hex(24))
+    tls=certificates(tools,env)
+    (tls/'smoke-ext').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n')
+    utility.run(['openssl','x509','-req','-days','1','-sha256','-in',str(tls/'server.csr'),'-CA',str(tls/'ca.crt'),'-CAkey',str(tls/'ca.key'),'-CAcreateserial','-extfile',str(tls/'smoke-ext'),'-out',str(tls/'smoke.crt')])
+    utility.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost','-keyout',str(tls/'untrusted.key'),'-out',str(tls/'untrusted.crt')])
+    home=hosted_nss(tools,tls/'ca.crt');smoke_script=native_smoke_script().replace("'/system.slice/cinenest-native-'","'/cinenest.slice/cinenest-part1.slice/cinenest-part1-'+cfg.runId+'.slice/cinenest-native-'");(tools/'smoke.mjs').write_text(smoke_script)
+    utility.private_json(tools/'smoke-config.json',{'uid':os.getuid(),'runId':s['runId'],'binary':str(binary),'home':str(home),'playwrightModule':str(module),'validCert':str(tls/'smoke.crt'),'validKey':str(tls/'server.key'),'untrustedCert':str(tls/'untrusted.crt'),'untrustedKey':str(tls/'untrusted.key'),'result':str(tools/'browser-smoke.json')})
+    result=subprocess.run(native_unit_args(tools,min(300,int(ph_budget(s)))),capture_output=True,timeout=min(330,ph_budget(s)))
+    smoke=json.loads((tools/'browser-smoke.json').read_text()) if (tools/'browser-smoke.json').is_file() else {'status':'FAIL','stage':'NO_SANITIZED_BROWSER_RESULT'}
+    s['smokeResult']=smoke;s['smoke']='PASS' if result.returncode==0 and smoke.get('status')=='PASS' else'FAIL';ph_save(s)
+    subprocess.run(['sudo','-n','systemctl','stop','cinenest-native-'+s['runId']],capture_output=True,timeout=20)
+    if s['smoke']!='PASS':raise RuntimeError('Actual sandbox/strictTLS smoke failed; no app or DB runtime')
+    print('PASS actual nonroot Chromium sandbox and strict private-CA negative controls')
+def ph_native_artifacts(s):
+    p=Path(s['nativeTools']);root=utility.owned_path(s['path'])
+    if p!=root/'tools-stage' or p.is_symlink() or p.stat().st_uid!=os.getuid():raise RuntimeError('Hosted tooling custody differs')
+    b=p/'browsers/chromium-1234/chrome-linux64/chrome'
+    if digest(b)!=NATIVE_BINARY_SHA or json.loads((p/'tools/node_modules/playwright/package.json').read_text())['version']!='1.62.1':raise RuntimeError('Hosted exact browser artifacts drift')
+    return p,b
+def ph_sql(reference):
+    p=Path(reference);expected=ph_admission()['fixtureSqlAdmission']
+    if p.is_symlink() or p.stat().st_mode&0o077 or json.loads(p.read_text())!=expected:raise RuntimeError('Hosted exact fixture SQL drift')
+    return expected
+def ph_pin():return hashlib.sha256(json.dumps(ph_admission()['sourceSha256'],sort_keys=True).encode()).hexdigest()
+def ph_consume(path):
+    s=ph_state();ph_budget(s,1800);ph_resources()
+    if s['smoke']!='PASS' or s['consumed'] or str(path)!=s['path']:raise RuntimeError('Hosted integration gates failed')
+    s['consumed']=True;s['runtimeStartedEpoch']=time.time();ph_save(s)
+def ph_runtime_env():
+    s=ph_state();p,b=ph_native_artifacts(s)
+    env=original_runtime_environment();env.update({k:os.environ[k] for k in PH_PUBLIC if k in os.environ})
+    env.update(PLAYWRIGHT_MODULE_PATH=s['playwrightModule'],DOCKER_HOST='unix:///var/run/docker.sock',CINENEST_STAFF_RUNTIME_PASSWORD=__import__('secrets').token_hex(24),CINENEST_STAFF_BROWSER_PLACEMENT='HOSTED_PART1',CINENEST_PART1_HOSTED_REQUEST=PH_REQUEST)
+    return env
+PH_PUBLIC=['GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','GITHUB_EVENT_NAME','GITHUB_RUN_ATTEMPT','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR','GITHUB_REF','GITHUB_SHA','GITHUB_RUN_ID','CINENEST_PART1_EXPECTED_SHA','CINENEST_PART1_HOSTED_REQUEST']
+def ph_configure():
+    global hosted_state,native_staff_artifacts,native_staff_tools_path,native_staff_mode,hosted_mode,original_cleanup
+    hosted_state=ph_state;native_staff_artifacts=ph_native_artifacts;native_staff_tools_path=lambda s:ph_native_artifacts(s)[0];native_staff_mode=lambda:True;hosted_mode=lambda:True
+    globals()['native_unit_args']=ph_native_unit_args
+    utility.run=ph_run;utility.verify_container_limits=ph_container_limits;original_cleanup=ph_cleanup_resources
+    utility.source_admission=ph_admission;utility.source_pin=ph_pin;utility.sql_admission=ph_sql;utility.consume_session=ph_consume
+    utility.runtime_environment=ph_runtime_env;utility.toolchain=ph_toolchain;utility.stage=ph_stage;utility.certificates=certificates
+    utility.verify_reports=ph_reports;utility.BROWSER_GROUPS=PART1_GROUPS;utility.PG_TESTS='StaffOidcJourneyIT';utility.MAX_SECONDS=1800;utility.ACTIVE_SECONDS=1560
+    utility.supervise=ph_supervise;utility.cleanup=cleanup
+    # Existing wrapper's public environment must carry the new authority, never tokens.
+    for key in PH_PUBLIC:
+        if key not in HOSTED_PUBLIC_ENV:HOSTED_PUBLIC_ENV.append(key)
+def ph_toolchain():
+    s=ph_state();ph_native_artifacts(s)
+    text=utility.run([str(Path(os.environ['JAVA_HOME'])/'bin/java'),'--version'])
+    if '25.0.4.1' not in text:raise RuntimeError('Exact hosted JDK differs')
+    if utility.run(['node','--version'])!='v24.22.0':raise RuntimeError('Node differs')
+    return {'java':'25.0.4.1','javaSha256':digest(Path(os.environ['JAVA_HOME'])/'bin/java'),'node':'24.22.0','playwright':'1.62.1','chromium':NATIVE_BINARY_SHA,'fixture':digest(ROOT/SQL_INPUT)}
+def ph_reports(started):
+    import xml.etree.ElementTree as ET
+    p=ROOT/'backend/target/surefire-reports/TEST-com.cinenest.StaffOidcJourneyIT.xml'
+    if not p.is_file() or p.is_symlink() or p.stat().st_mtime<started-2:raise RuntimeError('Fresh hosted Staff report missing')
+    report=ET.parse(p).getroot();counts={n:int(report.attrib[n]) for n in ['tests','failures','errors','skipped']}
+    if report.attrib.get('name')!='com.cinenest.StaffOidcJourneyIT' or counts['tests']<1 or any(counts[n] for n in ['failures','errors','skipped']) or len(report.findall('testcase'))!=counts['tests']:raise RuntimeError('Hosted Staff report incomplete')
+    return {'StaffOidcJourneyIT':counts}
+def ph_stage(name,args,cwd,env,evidence,deadline):
+    # Original stage already enforces separate capped native browser and worker units.
+    # Add strict worker egress/filesystem/privilege restrictions without changing tests.
+    if name=='postgres-http-chromium':
+        tls_readiness(evidence,deadline);broker=ph_runtime_browser(evidence,env)
+    broker=locals().get('broker')
+    remaining=int(deadline-time.monotonic())
+    if remaining<=0:raise RuntimeError('Hosted stage time exhausted')
+    runtime=name=='postgres-http-chromium';unit=evidence.name+'-worker-'+name
+    if not __import__('re').fullmatch('cinenest-customer-credential-[A-Za-z0-9_-]+-worker-[a-z-]+',unit):raise RuntimeError('Unsafe worker unit')
+    env=dict(env,MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2',CINENEST_STAFF_OIDC_RUN=str(evidence))
+    if name=='backend-provider-dependencies':env.pop('CINENEST_STAFF_OIDC_RUN',None)
+    if args[0]=='./mvnw':args=[str(ROOT/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2',*args[1:]]
+    else:args=[shutil.which(args[0]),*args[1:]]
+    utility.private_json(evidence/'active-worker.json',{'unit':unit})
+    command=['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--property=SupplementaryGroups=docker','--wait','--pipe','--collect','--slice='+ph_slice(),'--unit='+unit,'--working-directory='+str(cwd),'--property=CPUQuota='+('50%' if runtime else'150%'),'--property=MemoryMax='+('3G' if runtime else'5G'),'--property=MemorySwapMax=0','--property=TasksMax=768','--property=RuntimeMaxSec='+str(remaining),'--property=TimeoutStopSec=10','--property=KillMode=control-group','--property=NoNewPrivileges=yes','--property=CapabilityBoundingSet=','--property=SystemCallFilter=~@keyring @reboot @swap','--property=ProtectSystem=strict','--property=ReadWritePaths='+(' '.join([str(ROOT/'backend/target'),str(ROOT/'frontend/.next')]) if runtime else str(ROOT))+' '+str(evidence)+' '+str(Path.home()/'.m2')]
+    if runtime:command+=['--property=IPAddressDeny=any','--property=IPAddressAllow=localhost']
+    command+=unit_environment({k:env[k] for k in ['PATH','HOME','JAVA_HOME'] if k in env})
+    command += [sys.executable,str(Path(__file__).resolve()),'--part1-hosted-app-env',*args]
+    try:
+        with os.fdopen(os.open(evidence/(name+'.log'),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as log:
+            proc=subprocess.run(command,input=json.dumps(env).encode(),stdout=log,stderr=subprocess.STDOUT,env=env,timeout=remaining+15)
+        if proc.returncode:raise RuntimeError('Hosted stage failed; raw private logs not published')
+    finally:
+        subprocess.run(['sudo','-n','systemctl','stop',unit],capture_output=True,timeout=20)
+        result=subprocess.run(['systemctl','show',unit,'--property=ActiveState','--value'],capture_output=True,text=True,timeout=10)
+        if not ((result.returncode==0 and result.stdout.strip() in ('inactive','failed')) or (result.returncode!=0 and any(x in result.stderr.lower() for x in ['not found','could not be found']))):raise RuntimeError('Hosted worker stop unverified')
+        (evidence/'active-worker.json').unlink(missing_ok=True)
+        if broker is not None:
+            native_staff_browser_cleanup(evidence)
+            try:broker.wait(timeout=20)
+            except subprocess.TimeoutExpired:broker.terminate();broker.wait(timeout=10)
+def ph_runtime_browser(path,env):
+    home=hosted_nss(path,path/'tls/ca.crt');wrapper=path/'hosted-browser.py'
+    # The unprivileged app only signals the already-owned bounded broker; it never sudoes.
+    wrapper.write_text('#!'+sys.executable+'\nimport pathlib,os,json,time,sys\nif sys.argv[1:]!=["tests/staff-oidc-e2e.mjs"]:raise SystemExit(2)\np=pathlib.Path('+repr(str(path))+')\nfd=os.open(p/"browser-requested",os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600);os.close(fd)\nend=time.monotonic()+230\nwhile time.monotonic()<end:\n f=p/"broker-result.json"\n if f.is_file():raise SystemExit(0 if json.loads(f.read_text()).get("exitCode")==0 else 1)\n time.sleep(.1)\nraise SystemExit(2)\n');wrapper.chmod(0o700)
+    env.update(CINENEST_NODE=str(wrapper),CINENEST_STAFF_BROWSER_PLACEMENT='HOSTED_PART1',CINENEST_STAFF_BROWSER_CONFIG=str(path/'staff-browser-config.json'))
+    log=os.open(path/'broker-private.log',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    try:return subprocess.Popen([sys.executable,str(Path(__file__).resolve()),'--part1-hosted-browser-broker'],env=env,stdout=log,stderr=subprocess.STDOUT)
+    finally:os.close(log)
+def ph_browser_broker(path):
+    s=ph_state()
+    if not s['consumed'] or s['smoke']!='PASS':raise RuntimeError('Runtime and actual sandbox proof required')
+    end=time.monotonic()+min(180,ph_budget(s))
+    while not (path/'browser-requested').exists():
+        if time.monotonic()>end:raise RuntimeError('App browser request deadline exhausted')
+        time.sleep(.1)
+    config=path/'staff-browser-config.json'
+    if config.is_symlink() or config.stat().st_uid!=os.getuid() or config.stat().st_mode&0o077:raise RuntimeError('Private application browser configuration required')
+    result=1
+    try:result=native_staff_browser_child(path,dict(os.environ),path/'browser-home');return result
+    finally:utility.private_json(path/'broker-result.json',{'exitCode':result})
+def ph_supervise(mode,path,reference):
+    s=ph_state();remaining=min(1800 if mode=='execute' else 780,int(ph_budget(s)))
+    if remaining<240:raise RuntimeError('Hosted stage cleanup reserve unavailable')
+    active=min(1560 if mode=='execute' else 660,remaining-120)
+    command=['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--property=SupplementaryGroups=docker','--wait','--pipe','--collect','--slice='+ph_slice(),'--unit='+path.name+'-'+mode,'--working-directory='+str(ROOT),'--property=CPUQuota=50%','--property=MemoryMax=1G','--property=MemorySwapMax=0','--property=TasksMax=256','--property=RuntimeMaxSec='+str(active),'--property=TimeoutStopSec=60','--property=KillMode=control-group']
+    command+=unit_environment({k:os.environ[k] for k in PH_PUBLIC+['PATH','HOME','JAVA_HOME','PLAYWRIGHT_MODULE_PATH','DOCKER_HOST','ImageOS','ImageVersion'] if k in os.environ})
+    command += [sys.executable,str(Path(__file__).resolve()),'--part1-hosted-inside',mode,str(path)]
+    proc=subprocess.run(command,timeout=remaining-120 if mode=='execute' else remaining)
+    if proc.returncode:raise RuntimeError('Hosted bounded '+mode+' failed; no restart')
+def ph_prepare_inside(path):
+    ph_toolchain();env=ph_runtime_env();deadline=time.monotonic()+min(600,ph_budget(ph_state()))
+    ph_stage('backend-compile',['./mvnw','-o','-B','test-compile'],ROOT/'backend',env,path,deadline)
+    ph_stage('frontend-build',['npm','run','build'],ROOT/'frontend',env,path,deadline)
+    utility.private_json(path/'prepared.json',{'sourceSha256':ph_pin(),'toolchain':ph_toolchain()})
+def ph_cleanup():
+    if not PH_STATE.exists():return
+    s=ph_state();path=utility.owned_path(s['path']);errors=[]
+    try:
+        for suffix in ['execute','prepare']:
+            subprocess.run(['sudo','-n','systemctl','stop',path.name+'-'+suffix],capture_output=True,timeout=20)
+        native_staff_browser_cleanup(path);cleanup(path)
+        tools=path/'tools-stage'
+        if tools.exists():shutil.rmtree(tools)
+        if (path/'tls').exists():shutil.rmtree(path/'tls')
+        if not s.get('initialImages',{}).get(utility.IMAGE,True) and hosted_image_present(utility.IMAGE):PH_ORIGINAL_RUN(['docker','image','rm',utility.IMAGE],timeout=30)
+    except Exception as failure:errors.append(type(failure).__name__)
+    s['cleanup']='FAIL' if errors else'PASS';ph_save(s)
+    summary={'requestSha256':PH_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'resources':s.get('resources',{}),'sandbox':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':s.get('staff','NOT_RUN'),'diagnostics':staff_result_diagnostics(path),'cleanup':s['cleanup'],'rawLogsUploaded':False,'production':'NO_GO'}
+    print(json.dumps(summary))
+    if os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('## Part1 synthetic hosted qualification\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')
+    if errors:raise RuntimeError('Hosted cleanup incomplete')
+PH_ORIGINAL_RUN=utility.run
+PH_NATIVE_UNIT_ARGS=native_unit_args
+PH_CONTAINER_LIMITS=utility.verify_container_limits
+PH_BASE_CLEANUP=original_cleanup
+def ph_slice():return 'cinenest-part1-'+os.environ['GITHUB_RUN_ID']+'.slice'
+def ph_native_unit_args(path,active):
+    args=PH_NATIVE_UNIT_ARGS(path,active)
+    return args[:args.index('--wait')]+['--slice='+ph_slice(),'--property=BindPaths='+str(path)]+args[args.index('--wait'):]
+def ph_run(args,**kwargs):
+    args=list(args)
+    if args[:2]==['docker','run']:
+        if utility.IMAGE not in args or '--detach' not in args or '--pull=never' not in args:raise RuntimeError('Unexpected hosted container creation')
+        path=utility.owned_path(ph_state()['path']);owner=json.loads((path/'ownership.json').read_text());network=owner['name']+'-isolated'
+        if (path/'isolated-network.json').exists():raise RuntimeError('Owned isolated network already created; no retry')
+        utility.private_json(path/'isolated-network.json',{'id':network,'name':network,'owner':owner['owner'],'creation':'RESERVED_BEFORE_MUTATION'})
+        identifier=PH_ORIGINAL_RUN(['docker','network','create','--internal','--label','cinenest.part1-network-owner='+owner['owner'],network])
+        temp=path/'isolated-network.new.json';utility.private_json(temp,{'id':identifier,'name':network,'owner':owner['owner'],'creation':'CREATED'});os.replace(temp,path/'isolated-network.json')
+        args[2:2]=['--cgroup-parent='+ph_slice(),'--network='+network]
+    return PH_ORIGINAL_RUN(args,**kwargs)
+def ph_container_limits(container):
+    PH_CONTAINER_LIMITS(container)
+    if container['HostConfig'].get('CgroupParent')!=ph_slice():raise RuntimeError('Postgres outside aggregate task slice')
+    path=utility.owned_path(ph_state()['path']);ref=json.loads((path/'isolated-network.json').read_text())
+    info=json.loads(PH_ORIGINAL_RUN(['docker','network','inspect',ref['id']]))[0]
+    if info.get('Internal') is not True or info.get('Name')!=ref['name'] or info.get('Labels',{}).get('cinenest.part1-network-owner')!=ref['owner'] or set(container['NetworkSettings']['Networks'])!={ref['name']}:raise RuntimeError('Postgres egress isolation unverified')
+def ph_cleanup_resources(path):
+    path=utility.owned_path(path);ref=path/'isolated-network.json'
+    if ref.exists():
+        if ref.is_symlink():raise RuntimeError('Unsafe network cleanup reference')
+        net=json.loads(ref.read_text());owner=json.loads((path/'ownership.json').read_text())
+        if net.get('name')!=owner['name']+'-isolated' or net.get('owner')!=owner['owner']:raise RuntimeError('Foreign network cleanup denied')
+        container=utility.owned_container(path)
+        if container:
+            PH_ORIGINAL_RUN(['docker','stop','--time','5',container['Id']],timeout=15);utility.wait_owned_container_removal(path,container['Id'])
+        found=subprocess.run(['docker','network','inspect',net['id']],capture_output=True,text=True,timeout=10,env=utility.local_docker_environment())
+        if found.returncode==0:
+            actual=json.loads(found.stdout)[0]
+            if actual.get('Name')!=net['name'] or actual.get('Labels',{}).get('cinenest.part1-network-owner')!=net['owner'] or actual.get('Containers'):raise RuntimeError('Network ownership or emptiness unverified')
+            PH_ORIGINAL_RUN(['docker','network','rm',net['id']],timeout=15)
+        elif 'not found' not in found.stderr.lower() and 'no such' not in found.stderr.lower():raise RuntimeError('Network absence unverified')
+        ref.unlink()
+    PH_BASE_CLEANUP(path)
+def ph_entry(phase):
+    if phase not in ['source','tools','prepare','execute','cleanup']:raise RuntimeError('Unknown hosted entry phase')
+    ph_context();run=os.environ['GITHUB_RUN_ID'];unit='cinenest-part1-parent-'+run+'-'+phase
+    allowed=PH_PUBLIC+['PATH','HOME','JAVA_HOME','ImageOS','ImageVersion','GITHUB_STEP_SUMMARY']
+    values={k:os.environ[k] for k in allowed if k in os.environ}
+    if phase=='source':values['GH_TOKEN']=os.environ.get('GH_TOKEN','')
+    seconds=2700 if not PH_STATE.exists() else max(1,int(ph_budget(ph_state(),0)))
+    args=['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--wait','--pipe','--collect','--slice='+ph_slice(),'--unit='+unit,'--working-directory='+str(ROOT),'--property=CPUQuota=50%','--property=MemoryMax=1G','--property=MemorySwapMax=0','--property=TasksMax=256','--property=RuntimeMaxSec='+str(seconds),'--property=TimeoutStopSec=30','--property=KillMode=control-group']
+    args+=unit_environment({k:values[k] for k in ['PATH','HOME','JAVA_HOME'] if k in values})
+    args += [sys.executable,str(Path(__file__).resolve()),'--part1-hosted-receive',phase]
+    result=subprocess.run(args,input=json.dumps(values).encode(),timeout=seconds+30)
+    if result.returncode:raise RuntimeError('Hosted phase failed; no automatic retry')
+    return 0
+def ph_receive(phase):
+    import re
+    raw=sys.stdin.buffer.read(65537)
+    if len(raw)>65536:raise RuntimeError('Hosted input limit exceeded')
+    env=json.loads(raw);allowed=set(PH_PUBLIC+['PATH','HOME','JAVA_HOME','ImageOS','ImageVersion','GITHUB_STEP_SUMMARY']+(['GH_TOKEN'] if phase=='source' else []))
+    if not isinstance(env,dict) or any(k not in allowed or not isinstance(v,str) or '\x00' in v for k,v in env.items()):raise RuntimeError('Hosted environment allowlist failed')
+    os.environ.update(env)
+    expected='0::/system.slice/'+ph_slice()+'/cinenest-part1-parent-'+os.environ['GITHUB_RUN_ID']+'-'+phase+'.service'
+    group=Path('/proc/self/cgroup').read_text().strip()
+    # systemd may represent the custom slice as its own hierarchical subtree.
+    if os.getuid()==0 or not group.endswith('/'+ph_slice()+'/cinenest-part1-parent-'+os.environ['GITHUB_RUN_ID']+'-'+phase+'.service'):raise RuntimeError('Exact bounded hosted parent membership required')
+    os.environ.update(env);ph_context()
+    utility.run(['sudo','-n','systemctl','set-property','--runtime',ph_slice(),'CPUQuota=400%','MemoryMax=8G','MemorySwapMax=0','TasksMax=2048'])
+    root=Path('/sys/fs/cgroup'+group.split('0::',1)[1]);slice_root=root.parent
+    cpu=(slice_root/'cpu.max').read_text().split()
+    if int(cpu[0])/int(cpu[1])!=4 or (slice_root/'memory.max').read_text().strip()!=str(8*1024**3) or (slice_root/'memory.swap.max').read_text().strip()!='0':raise RuntimeError('Actual aggregate task ceilings unverified')
+    return ph_main(['--part1-hosted-'+phase])
+def ph_app_env(arguments):
+    raw=sys.stdin.buffer.read(65537)
+    if len(raw)>65536:raise RuntimeError('Application environment bound exceeded')
+    values=json.loads(raw)
+    base=set('PATH HOME JAVA_HOME LANG LC_ALL DOCKER_HOST NEXT_TELEMETRY_DISABLED CINENEST_BUILD_CPUS UV_THREADPOOL_SIZE RAYON_NUM_THREADS PLAYWRIGHT_MODULE_PATH CINENEST_STAFF_RUNTIME_PASSWORD CINENEST_STAFF_BROWSER_PLACEMENT MAVEN_OPTS CINENEST_STAFF_OIDC_RUN POSTGRES_PASSWORD CINENEST_CUSTOMER_TLS_PASSWORD CINENEST_CUSTOMER_RUN CINENEST_DB_USER CINENEST_NODE CINENEST_CUSTOMER_CONTROL_KEY CINENEST_DB_PASSWORD CINENEST_CUSTOMER_SQL_SHA256 CINENEST_CUSTOMER_TLS_P12 CINENEST_CUSTOMER_CA CINENEST_CUSTOMER_TLS_CERT CINENEST_CUSTOMER_TLS_KEY NODE_EXTRA_CA_CERTS CINENEST_DB_URL CINENEST_STAFF_BROWSER_CONFIG'.split())|set(PH_PUBLIC)
+    if not isinstance(values,dict) or any(k not in base or not isinstance(v,str) or '\x00' in v for k,v in values.items()) or values.get('MAVEN_OPTS')!='-Xmx384m -XX:ActiveProcessorCount=2':raise RuntimeError('Unsafe hosted application environment')
+    os.environ.update(values);ph_context()
+    group=Path('/proc/self/cgroup').read_text().strip();suffix='/'+ph_slice()+'/'
+    if os.getuid()==0 or suffix not in group or not __import__('re').fullmatch(r'cinenest-customer-credential-[A-Za-z0-9_-]+-worker-[a-z-]+\.service',group.rsplit('/',1)[-1]):raise RuntimeError('Hosted application outside owned bounded worker')
+    utility.bounded_group();status=dict(line.split(':',1) for line in Path('/proc/self/status').read_text().splitlines() if ':' in line)
+    if status.get('NoNewPrivs','').strip()!='1' or status.get('Seccomp','').strip()!='2' or not __import__('re').fullmatch('0+',status.get('CapEff','').strip()):raise RuntimeError('Hosted worker isolation unverified')
+    if not arguments or arguments[0] not in [str(ROOT/'backend/mvnw'),shutil.which('npm')]:raise RuntimeError('Hosted worker executable refused')
+    os.execvpe(arguments[0],arguments,dict(os.environ))
+def ph_main(args):
+    if args and args[0]=='--part1-hosted-app-env':return ph_app_env(args[1:])
+    if len(args)==2 and args[0]=='--part1-hosted-entry':return ph_entry(args[1])
+    if len(args)==2 and args[0]=='--part1-hosted-receive':return ph_receive(args[1])
+    ph_context();ph_configure()
+    if args==['--part1-hosted-source']:ph_source();return 0
+    if args==['--part1-hosted-tools']:ph_tools();return 0
+    if args==['--part1-hosted-cleanup']:ph_cleanup();return 0
+    s=ph_state();path=utility.owned_path(s['path']);ph_budget(s)
+    if s['smoke']!='PASS':raise RuntimeError('Actual hosted sandbox qualification required')
+    os.environ['PLAYWRIGHT_MODULE_PATH']=s['playwrightModule'];os.environ['DOCKER_HOST']='unix:///var/run/docker.sock'
+    if args==['--part1-hosted-browser-broker']:return ph_browser_broker(path)
+    if args==['--part1-hosted-prepare']:
+        ph_resources();ph_toolchain();hosted_pull(utility.IMAGE,time.monotonic()+min(120,ph_budget(s)))
+        # Existing pinned wrapper/lock dependency acquisition occurs before isolated runtime.
+        (Path.home()/'.m2').mkdir(mode=0o700,exist_ok=True)
+        env=ph_runtime_env();deadline=time.monotonic()+min(400,ph_budget(s,1800))
+        ph_stage('frontend-dependencies',['npm','ci','--ignore-scripts'],ROOT/'frontend',env,path,deadline)
+        ph_stage('backend-dependencies',['./mvnw','-B','-DskipTests','dependency:go-offline'],ROOT/'backend',env,path,deadline)
+        ph_stage('backend-provider-dependencies',['./mvnw','-B','-Dtest=StaffOidcJourneyIT','test'],ROOT/'backend',env,path,deadline)
+        ph_supervise('prepare',path,None);return 0
+    if args==['--part1-hosted-execute']:
+        ph_resources();ph_budget(s,1800);receipt=path/'sql-approved.json';utility.private_json(receipt,ph_admission()['fixtureSqlAdmission'])
+        try:ph_supervise('execute',path,str(receipt));s=ph_state();s['staff']='PASS';ph_save(s)
+        finally:ph_cleanup()
+        return 0
+    if len(args)==3 and args[0]=='--part1-hosted-inside' and args[1] in ['prepare','execute'] and args[2]==str(path):
+        if args[1]=='prepare':ph_prepare_inside(path)
+        else:utility.execute(path,str(path/'sql-approved.json'))
+        return 0
+    raise RuntimeError('Unknown hosted successor mode refused')
+
+if __name__=='__main__':
+    arguments=sys.argv[1:]
+    raise SystemExit(ph_main(arguments) if arguments and arguments[0].startswith('--part1-hosted-') else part1_main(arguments))
