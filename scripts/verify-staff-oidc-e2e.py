@@ -1306,6 +1306,7 @@ def ph_admission():
     if v['PH_errors']():raise RuntimeError('Exact hosted successor source admission unavailable')
     state=v['PH_RECORD']
     if state.get('qualification',{}).get('sourceTests')!='PASS' or state.get('qualification',{}).get('securityReview')!='PASS':raise RuntimeError('Hosted reviewed source qualification incomplete')
+    if state.get('qualification',{}).get('hostedRun',{}).get('hostedAttemptsConsumed',0)!=0:raise RuntimeError('Hosted request consumed; fresh exact authority required')
     return state
 def ph_context(env=None,head=None):
     import re
@@ -1345,7 +1346,7 @@ def ph_source():
         def redirect_request(self,*a,**k):return None
     opener=urllib.request.build_opener(NoRedirect())
     with opener.open(urllib.request.Request(url,headers=headers),timeout=15) as response:history=json.load(response)
-    if history.get('total_count')!=1 or len(history.get('workflow_runs',[]))!=1 or str(history['workflow_runs'][0]['id'])!=os.environ['GITHUB_RUN_ID']:raise RuntimeError('Dedicated hosted request already dispatched or history ambiguous')
+    if history.get('total_count')!=1 or len(history.get('workflow_runs',[]))!=1 or str(history['workflow_runs'][0]['id'])!=os.environ['GITHUB_RUN_ID'] or history['workflow_runs'][0].get('head_sha')!=os.environ['GITHUB_SHA'] or history['workflow_runs'][0].get('head_branch')!=PH_BRANCH:raise RuntimeError('Dedicated hosted request already dispatched or history ambiguous')
     with opener.open(urllib.request.Request('https://api.github.com/repos/Hasitha3513/Theater-Project',headers=headers),timeout=15) as response:repo=json.load(response)
     if repo.get('private') is not False or repo.get('visibility')!='public':raise RuntimeError('Zero-spending public standard-runner condition failed')
     path=utility.new_evidence();PH_STATE.parent.mkdir(mode=0o700,exist_ok=True)
@@ -1447,7 +1448,11 @@ def ph_stage(name,args,cwd,env,evidence,deadline):
     try:
         with os.fdopen(os.open(evidence/(name+'.log'),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as log:
             proc=subprocess.run(command,input=json.dumps(env).encode(),stdout=log,stderr=subprocess.STDOUT,env=env,timeout=remaining+15)
-        if proc.returncode:raise RuntimeError('Hosted stage failed; raw private logs not published')
+        if proc.returncode:
+            failure=ph_failure_diagnostics(name,evidence/(name+'.log'),proc.returncode)
+            utility.private_json(evidence/(name+'-failure.json'),failure)
+            print(json.dumps({'hostedStageFailure':failure}),flush=True)
+            raise RuntimeError('Hosted stage failed; sanitized fixed-category diagnostics recorded')
     finally:
         subprocess.run(['sudo','-n','systemctl','stop',unit],capture_output=True,timeout=20)
         result=subprocess.run(['systemctl','show',unit,'--property=ActiveState','--value'],capture_output=True,text=True,timeout=10)
@@ -1457,6 +1462,17 @@ def ph_stage(name,args,cwd,env,evidence,deadline):
             native_staff_browser_cleanup(evidence)
             try:broker.wait(timeout=20)
             except subprocess.TimeoutExpired:broker.terminate();broker.wait(timeout=10)
+PH_STAGES=['frontend-dependencies','backend-dependencies','backend-provider-dependencies','backend-compile','frontend-build','postgres-http-chromium']
+def ph_failure_diagnostics(stage,log,code):
+    import re
+    if stage not in PH_STAGES or type(code) is not int or not -255<=code<=255:raise RuntimeError('Unknown hosted failure classification refused')
+    result=stage_failure_diagnostics(log,code);result['stage']=stage
+    text=log.read_text(errors='replace')[-262144:]
+    result['httpStatuses']=sorted({int(x) for x in re.findall(r'(?i)(?:HTTP/[0-9.]+\s+|status(?: code)?[ :=]+)([45][0-9]{2})\b',text)})
+    outcomes=re.findall(r'Finished with result: (exit-code|oom-kill|timeout|signal|success)\b',text)
+    result['unitResult']=outcomes[-1] if outcomes else 'UNKNOWN'
+    result['automaticRetry']=False;result['rawTextIncluded']=False
+    return result
 def ph_runtime_browser(path,env):
     home=hosted_nss(path,path/'tls/ca.crt');wrapper=path/'hosted-browser.py'
     # The unprivileged app only signals the already-owned bounded broker; it never sudoes.
@@ -1504,7 +1520,7 @@ def ph_cleanup():
         if not s.get('initialImages',{}).get(utility.IMAGE,True) and hosted_image_present(utility.IMAGE):PH_ORIGINAL_RUN(['docker','image','rm',utility.IMAGE],timeout=30)
     except Exception as failure:errors.append(type(failure).__name__)
     s['cleanup']='FAIL' if errors else'PASS';ph_save(s)
-    summary={'requestSha256':PH_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'resources':s.get('resources',{}),'sandbox':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':s.get('staff','NOT_RUN'),'diagnostics':staff_result_diagnostics(path),'cleanup':s['cleanup'],'rawLogsUploaded':False,'production':'NO_GO'}
+    summary={'requestSha256':PH_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'resources':s.get('resources',{}),'sandbox':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':s.get('staff','NOT_RUN'),'diagnostics':staff_result_diagnostics(path),'stageFailures':[json.loads((path/(name+'-failure.json')).read_text()) for name in PH_STAGES if (path/(name+'-failure.json')).is_file()],'cleanup':s['cleanup'],'rawLogsUploaded':False,'production':'NO_GO'}
     print(json.dumps(summary))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('## Part1 synthetic hosted qualification\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')

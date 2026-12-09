@@ -818,4 +818,21 @@ class Part1HostedSuccessorGuards(unittest.TestCase):
   text=(R/'.github/workflows/foundation.yml').read_text();workflow=yaml.load(text,Loader=Unique);job=workflow['jobs']['part1-staff-hosted'];self.assertEqual(len(job['steps']),9)
   self.assertNotIn('classify',text.split('\n  part1-staff-hosted:',1)[1]);self.assertEqual(job['permissions'],{'contents':'read','actions':'read'})
 
+ def test_stage_failure_diagnostics_redact_credentials_and_urls(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'private.log';p.write_text('TOKEN=secret Authorization: Bearer secret https://user:password@private.invalid/\nCould not transfer artifact PRIVATE status code: 403\nFinished with result: exit-code\n')
+   result=m.ph_failure_diagnostics('backend-dependencies',p,1);text=json.dumps(result)
+   self.assertEqual(result['httpStatuses'],[403]);self.assertEqual(result['stage'],'backend-dependencies');self.assertEqual(result['unitResult'],'exit-code');self.assertFalse(result['automaticRetry'])
+   for secret in ['TOKEN','secret','Authorization','password','private.invalid','PRIVATE']:self.assertNotIn(secret,text)
+ def test_unknown_failure_category_fails_closed(self):
+  with self.assertRaises(RuntimeError):m.ph_failure_diagnostics('UNAUTHORIZED',Path('/nonexistent'),1)
+ def test_opaque_failure_remains_unknown_not_invented(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'private.log';p.write_text('private unknown message')
+   result=m.ph_failure_diagnostics('backend-dependencies',p,1);self.assertEqual(result['classification'],'UNKNOWN');self.assertEqual(result['httpStatuses'],[]);self.assertEqual(result['unitResult'],'UNKNOWN');self.assertFalse(result['rawTextIncluded'])
+
+ def test_completed_hosted_authority_cannot_rearm_current_source(self):
+  evidence={'PH_errors':lambda:[],'PH_RECORD':{'qualification':{'sourceTests':'PASS','securityReview':'PASS','hostedRun':{'hostedAttemptsConsumed':1}}}}
+  with patch.object(m.runpy,'run_path',return_value=evidence),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
+
 if __name__=='__main__':unittest.main()

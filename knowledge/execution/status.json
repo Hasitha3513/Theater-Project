@@ -50158,7 +50158,7 @@
   "part1StaffHostedSuccessor": {
     "id": "CN-PART1-STAFF-HOSTED-RUNTIME-SUCCESSOR",
     "status": "READY",
-    "phase": "IMPLEMENTED_OFFLINE_VERIFIED_RUNTIME_NOT_STARTED",
+    "phase": "IMPLEMENTED_OFFLINE_VERIFIED_HOSTED_ATTEMPT_STOPPED",
     "authority": {
       "owner": "Hasitha3513",
       "status": "APPROVED",
@@ -50195,8 +50195,8 @@
     "sourceSha256": {
       "frontend/tests/staff-oidc-e2e.mjs": "9ba5707f06c900828c77579e194c1dd910fdd04ebca98e782663e880b98fdcae",
       "backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java": "45a86367972e55cc54fb736294e8d8a3b09f4856db202ab8635e178fb6d77ac4",
-      "scripts/verify-staff-oidc-e2e.py": "00dc87da6fea61e850402526565bc9cbe93bf15a857acca1ac690ebfcf18fcba",
-      "scripts/test-staff-oidc-e2e.py": "2b9e1d0bc6e9ad89f52de3fce4b3202979cd68e0a5ac65eb0194ba446247823c",
+      "scripts/verify-staff-oidc-e2e.py": "931d705daf30cfa6c9e9e11a3f543e8ee5e441d6d5095a6a8b06a7d8d81e2612",
+      "scripts/test-staff-oidc-e2e.py": "078bbaea5fbbcec474b285fe163d93c9f31aa9786bdd7bd48fb4f86180ba89ee",
       "backend/src/main/java/com/cinenest/booking/internal/RoomBlocks.java": "1e0974225fc775b14f869ab2299c77c5e63b59af0caf5b81af450aea1306abd4",
       ".github/workflows/foundation.yml": "18882e4ae2c001f71c4e7f20cc61013841d6cfccd13693de83755630d988fb85"
     },
@@ -50379,7 +50379,7 @@
       "sourceTests": "PASS",
       "staff": "NOT_RUN",
       "cleanup": "NOT_RUN",
-      "focusedTests": 28,
+      "focusedTests": 32,
       "affectedHistoricalNativeControls": 14,
       "securityReview": "PASS",
       "reviewFindingsResolved": [
@@ -50392,7 +50392,21 @@
       "javascriptSyntax": "PASS",
       "governance": "PASS",
       "knowledgeIntegrity": "PASS",
-      "runtime": "NOT_STARTED"
+      "runtime": "NOT_STARTED",
+      "newHostedControls": 29,
+      "hostedRun": {
+        "id": 48343723272,
+        "sha": "81219eaee4f51e338a474bb71e3864d87cdf44e8",
+        "status": "FAIL_STOPPED",
+        "stage": "backend-dependencies",
+        "cause": "UNKNOWN",
+        "staff": "NOT_RUN",
+        "cleanup": "PASS",
+        "hostedAttemptsConsumed": 1
+      },
+      "actualAvailableMemoryKiB": 14933604,
+      "sandboxGroupsPassed": 6,
+      "diagnosticCorrection": "PASS_OFFLINE_ONLY_NOT_EXECUTED_ON_CONSUMED_RUN"
     },
     "review": "Existing114-file reading/visual coverage reconciled:98byte-identical ledger matches;7direct-text gaps freshlyread;SmartCinema14slides visuallyreviewed;8changedrecords reconciled against reviewed predecessor and boundedapproveddelta. Testinfrastructureonly; no productionbehavior change.",
     "production": "NO_GO",
