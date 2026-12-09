@@ -74,9 +74,9 @@ class ProductionRuntimeConfigurationTest {
         if(version!=null){when(current.getVersion()).thenReturn(org.flywaydb.core.api.MigrationVersion.fromVersion(version));when(info.current()).thenReturn(current);}
         when(info.applied()).thenReturn(new MigrationInfo[applied]);when(info.pending()).thenReturn(new MigrationInfo[pending]);return f;
     }
-    @Test void validatesOnlyExactV48WithoutMigrationOrCleaning(){
+    @Test void validatesExactInactiveV48OrV49WithoutMigrationOrCleaning(){
         var f=schema("48",47,0);ProductionRuntimeConfiguration.schema(f);verify(f).validate();verify(f,never()).migrate();verify(f,never()).clean();verify(f,never()).repair();
-        for(var f2:List.of(schema(null,0,0),schema("45",44,3),schema("48",46,0),schema("49",48,0),schema("48",47,1)))assertThatThrownBy(()->ProductionRuntimeConfiguration.schema(f2)).hasMessage(ProductionRuntimeConfiguration.DENIED);
+        for(var f2:List.of(schema(null,0,0),schema("45",44,3),schema("48",46,0),schema("49",47,0),schema("49",48,1),schema("50",49,0),schema("48",47,1)))assertThatThrownBy(()->ProductionRuntimeConfiguration.schema(f2)).hasMessage(ProductionRuntimeConfiguration.DENIED);
     }
     @Test void schemaChecksumFailurePropagatesWithoutMutation(){var f=schema("48",47,0);doThrow(new IllegalStateException("checksum mismatch")).when(f).validate();assertThatThrownBy(()->ProductionRuntimeConfiguration.schema(f)).hasMessage("checksum mismatch");verify(f,never()).migrate();}
     @Test void runtimeAuthorityAndTlsFailureAreRedacted()throws Exception{
@@ -124,7 +124,7 @@ class ProductionRuntimeConfigurationTest {
         var f=schema("49",48,0);ProductionRuntimeConfiguration.schema(f,true);
         verify(f).validate();verify(f,never()).migrate();verify(f,never()).clean();verify(f,never()).repair();
         for(var bad:List.of(schema("48",47,0),schema("49",47,0),schema("49",48,1),schema("50",49,0)))assertThatThrownBy(()->ProductionRuntimeConfiguration.schema(bad,true)).hasMessage(ProductionRuntimeConfiguration.DENIED);
-        assertThatThrownBy(()->ProductionRuntimeConfiguration.schema(f)).hasMessage(ProductionRuntimeConfiguration.DENIED);
+        ProductionRuntimeConfiguration.schema(f,false); // V49 readiness does not authorize or enable deferred workers.
     }
 
 }

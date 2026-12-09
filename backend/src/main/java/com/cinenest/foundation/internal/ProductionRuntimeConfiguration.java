@@ -101,8 +101,10 @@ public class ProductionRuntimeConfiguration {
     public static void schema(Flyway flyway){schema(flyway,false);}
     public static void schema(Flyway flyway,boolean deferred){
         flyway.validate();var info=flyway.info();
-        if(info.current()==null||!org.flywaydb.core.api.MigrationVersion.fromVersion(deferred?"49":"48").equals(info.current().getVersion())
-            ||info.applied().length!=(deferred?48:47)||info.pending().length!=0)throw new IllegalStateException(DENIED);
+        var current=info.current()==null?null:info.current().getVersion();
+        boolean exactV49=org.flywaydb.core.api.MigrationVersion.fromVersion("49").equals(current)&&info.applied().length==48;
+        boolean inactiveLegacyV48=!deferred&&org.flywaydb.core.api.MigrationVersion.fromVersion("48").equals(current)&&info.applied().length==47;
+        if((!exactV49&&!inactiveLegacyV48)||info.pending().length!=0)throw new IllegalStateException(DENIED);
     }
     public static void runtimeRole(DataSource source){
         try(var connection=source.getConnection();var statement=connection.createStatement()){
