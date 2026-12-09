@@ -1628,7 +1628,7 @@ def ph_main(args):
         (Path.home()/'.m2').mkdir(mode=0o700,exist_ok=True)
         env=ph_runtime_env();deadline=time.monotonic()+min(400,ph_budget(s,1800))
         ph_stage('frontend-dependencies',['npm','ci','--ignore-scripts'],ROOT/'frontend',env,path,deadline)
-        ph_stage('backend-dependencies',['./mvnw','-B','-DskipTests','dependency:go-offline'],ROOT/'backend',env,path,deadline)
+        ph_stage('backend-dependencies',['./mvnw','-B','test-compile'],ROOT/'backend',env,path,deadline)
         ph_stage('backend-provider-dependencies',['./mvnw','-B','-Dtest=StaffOidcJourneyIT','test'],ROOT/'backend',env,path,deadline)
         ph_supervise('prepare',path,None);return 0
     if args==['--part1-hosted-execute']:

@@ -856,4 +856,27 @@ class Part1HostedSuccessorGuards(unittest.TestCase):
   section=lambda text:text[text.index('def certificates('):text.index('def tls_readiness(')]
   self.assertEqual(section(current),section(old))
 
+ def test_dependency_preparation_uses_actual_test_lifecycle_not_report_plugins(self):
+  import inspect
+  source=inspect.getsource(m.ph_main)
+  self.assertIn("ph_stage('backend-dependencies',['./mvnw','-B','test-compile']",source)
+  self.assertIn("ph_stage('backend-provider-dependencies',['./mvnw','-B','-Dtest=StaffOidcJourneyIT','test']",source)
+  self.assertNotIn('dependency:go-offline',source);self.assertNotIn('-DskipTests',source)
+ def test_provider_warmup_cannot_start_application_and_offline_runtime_remains(self):
+  import inspect
+  self.assertIn("if name=='backend-provider-dependencies':env.pop('CINENEST_STAFF_OIDC_RUN',None)",inspect.getsource(m.ph_stage))
+  self.assertIn("['./mvnw','-o','-B','test-compile']",inspect.getsource(m.ph_prepare_inside))
+  self.assertIn("utility.execute(path,str(path/'sql-approved.json'))",inspect.getsource(m.ph_main))
+
+ def test_current_tree_unadmitted_csrf_mutation_is_rejected_in_memory(self):
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));target=R/'frontend/lib/booking-cancellation-backend.ts';original=Path.read_bytes;bad=original(target).replace(b'x-csrf-token',b'x-ignored-token');self.assertNotEqual(bad,original(target))
+  with patch.object(Path,'read_bytes',lambda p,*a,**k:bad if p==target else original(p,*a,**k)):self.assertTrue(v['PH_errors']())
+ def test_current_tree_read_interface_cannot_hide_source_mutation(self):
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));target=R/'frontend/lib/booking-cancellation-backend.ts';original=Path.read_text
+  with patch.object(Path,'read_text',lambda p,*a,**k:original(p,*a,**k)+'UNAPPROVED' if p==target else original(p,*a,**k)):self.assertTrue(v['PH_errors']())
+
+ def test_unapproved_migration_inventory_is_rejected_without_file_mutation(self):
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));folder=R/'backend/src/main/resources/db/migration';glob=Path.glob
+  with patch.object(Path,'glob',lambda p,*a,**k:iter([*glob(p,*a,**k),folder/'V27__unapproved.sql']) if p==folder else glob(p,*a,**k)):self.assertTrue(v['PH_errors']())
+
 if __name__=='__main__':unittest.main()
