@@ -1,0 +1,162 @@
+# STAGING ONLY. NOT DEPLOYABLE. Resolve exact admission, region, secret versions, origins, expiry, IAM and cost authority first.
+# No allUsers backend grant. Frontend public presentation requires a separate exact policy decision.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: cinenest-customer-serverless-qualification
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/invoker-iam-disabled: 'false'
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '2'
+        run.googleapis.com/cpu-throttling: 'true'
+        run.googleapis.com/startup-cpu-boost: 'false'
+    spec:
+      serviceAccountName: cn-run-customer-backend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com
+      containerConcurrency: 4
+      timeoutSeconds: 60
+      containers:
+        - image: REQUIRES_EXACT_STAGING_BACKEND_IMAGE_AT_SHA256
+          ports:
+            - containerPort: 8081
+          resources:
+            limits:
+              cpu: '1'
+              memory: 2Gi
+          env:
+            - name: GOOGLE_CLOUD_PROJECT
+              value: project-f903a5f6-f535-4016-aae
+            - name: CINENEST_STAGING_APPROVAL_REF
+              value: REQUIRES_EXACT_PROVIDER_ADMISSION
+            - name: CINENEST_STAGING_EXPIRY
+              value: REQUIRES_OWNER_APPROVED_UTC_EXPIRY
+            - name: CINENEST_STAGING_BINDING_SHA256
+              value: REQUIRES_APPROVED_NON_SECRET_BINDING_SHA256
+            - name: SPRING_PROFILES_ACTIVE
+              value: local-synthetic,synthetic-quotation
+            - name: CINENEST_STAGING_RUNTIME_IDENTITY
+              value: cn-run-customer-backend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com
+            - name: CINENEST_STAGING_DB_HOST
+              value: REQUIRES_EXACT_ISOLATED_HOST
+            - name: CINENEST_STAGING_DB_NAME
+              value: REQUIRES_EXACT_ISOLATED_DATABASE
+            - name: CINENEST_DB_URL
+              value: REQUIRES_EXACT_TLS_JDBC_URL
+            - name: CINENEST_STAGING_GRANTS_SHA256
+              value: REQUIRES_EXACT_COLUMN_OBJECT_GRANT_MANIFEST
+            - name: CINENEST_STAGING_RECEIPT_FIXTURE_SHA256
+              value: REQUIRES_VERIFIED_CLOSED_SYNTHETIC_FIXTURE_HASH
+            - name: CINENEST_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: REQUIRES_EXACT_STAGING_CINENEST_DB_USER_SECRET
+                  key: REQUIRES_EXACT_NUMERIC_VERSION
+            - name: CINENEST_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: REQUIRES_EXACT_STAGING_CINENEST_DB_PASSWORD_SECRET
+                  key: REQUIRES_EXACT_NUMERIC_VERSION
+            - name: CINENEST_STAGING_BANK_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: REQUIRES_EXACT_STAGING_CINENEST_STAGING_BANK_KEY_SECRET
+                  key: REQUIRES_EXACT_NUMERIC_VERSION
+          startupProbe:
+            httpGet:
+              path: /health/ready
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              path: /health/live
+            periodSeconds: 30
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: staging-binding
+              mountPath: /secrets
+              readOnly: true
+      volumes:
+        - name: staging-binding
+          secret:
+            secretName: REQUIRES_EXACT_STAGING_BINDING_AND_CA_SECRET
+            items:
+              - key: REQUIRES_EXACT_NUMERIC_BINDING_VERSION
+                path: staging-binding.properties
+              - key: REQUIRES_EXACT_NUMERIC_CA_VERSION
+                path: staging-db-ca
+---
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: cinenest-customer-frontend-qualification
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/invoker-iam-disabled: 'false'
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '2'
+        run.googleapis.com/cpu-throttling: 'true'
+        run.googleapis.com/startup-cpu-boost: 'false'
+    spec:
+      serviceAccountName: cn-run-customer-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com
+      containerConcurrency: 4
+      timeoutSeconds: 60
+      containers:
+        - image: REQUIRES_EXACT_STAGING_FRONTEND_IMAGE_AT_SHA256
+          ports:
+            - containerPort: 8080
+          resources:
+            limits:
+              cpu: '1'
+              memory: 512Mi
+          env:
+            - name: GOOGLE_CLOUD_PROJECT
+              value: project-f903a5f6-f535-4016-aae
+            - name: CINENEST_STAGING_APPROVAL_REF
+              value: REQUIRES_EXACT_PROVIDER_ADMISSION
+            - name: CINENEST_STAGING_EXPIRY
+              value: REQUIRES_OWNER_APPROVED_UTC_EXPIRY
+            - name: CINENEST_STAGING_BINDING_SHA256
+              value: REQUIRES_APPROVED_NON_SECRET_BINDING_SHA256
+            - name: CINENEST_FRONTEND_REALM
+              value: customer
+            - name: CINENEST_ORIGIN_AUTH_MODE
+              value: CLOUD_RUN
+            - name: CINENEST_ORIGIN_INVOKER
+              value: cn-run-customer-frontend@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com
+            - name: CINENEST_AUTH_ORIGIN
+              value: REQUIRES_ACTUAL_BACKEND_HTTPS_ORIGIN
+            - name: CINENEST_ORIGIN_AUDIENCE
+              value: REQUIRES_SAME_ACTUAL_BACKEND_HTTPS_ORIGIN
+            - name: CINENEST_STAGING_PUBLIC_ORIGIN
+              value: REQUIRES_ACTUAL_FRONTEND_HTTPS_ORIGIN
+          startupProbe:
+            httpGet:
+              path: /health
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              path: /health
+            periodSeconds: 30
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: frontend-staging-binding
+              mountPath: /secrets
+              readOnly: true
+      volumes:
+        - name: frontend-staging-binding
+          secret:
+            secretName: REQUIRES_EXACT_FRONTEND_STAGING_BINDING_SECRET
+            items:
+              - key: REQUIRES_EXACT_NUMERIC_BINDING_VERSION
+                path: staging-binding.properties

@@ -716,3 +716,9 @@ Serverless candidate restriction — 2026-12-01: customer and staff workflows re
 ### Proposed Staff page security candidate
 
 Candidate behavior after approved integration: open /admin/login and use the existing Staff OIDC flow. Protected Staff pages redirect anonymous sessions to that fixed login entry. Expired or revoked sessions require sign-in again; venue and Finance permissions remain separately enforced. Provider qualification and production activation remain pending. Source admitted and offline-qualified; hosted CI/merge and provider qualification remain required. This is not production availability.
+
+
+## Isolated staging access — not yet deployed
+No customer-accessible staging URL or account handoff is available yet. After separate hosting/database/financial approval and real HTTPS qualification,the Owner privately onboards named example.test aliases using the isolated Identity console;passwords and enrollment artifacts must never enter chat,Git,logs or screenshots. Use the approved HTTPS login and existing Customer room/package/availability/hold controls. Public registration,recovery and Staff administration are blocked. Exact CSRF/session/logout checks remain mandatory.
+
+Any pending bank observation supplied through a separately qualified seed is visibly synthetic,unfunded and unconfirmed;it is not a customer-created request,real transfer or purchased booking. Do not send money,upload real documents or treat the demonstration as admission. Unsupported purchase-management and Staff workflows remain NOT_TESTED. Access expires at the separately approved time;the Owner must perform authorized cleanup and retain sanitized evidence under the approved retention decision. [Architecture](../ARCHITECTURE.md#customer-staging-source);[current results](../PROGRESS.md#customer-staging-source).
