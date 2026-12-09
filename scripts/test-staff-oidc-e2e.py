@@ -835,4 +835,25 @@ class Part1HostedSuccessorGuards(unittest.TestCase):
   evidence={'PH_errors':lambda:[],'PH_RECORD':{'qualification':{'sourceTests':'PASS','securityReview':'PASS','hostedRun':{'hostedAttemptsConsumed':1}}}}
   with patch.object(m.runpy,'run_path',return_value=evidence),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
 
+ def ci_packet(self):
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));ci=json.loads((R/'knowledge/execution/status.json').read_text())['serverlessImplementation']['ciSqlQualification'];return v,ci
+ def test_ci_binding_changes_only_two_approved_fingerprints(self):
+  import copy
+  v,ci=self.ci_packet();prior=json.loads(v['PH_PRIOR_CI']['requestRaw']);expected=copy.deepcopy(prior);expected['sourceSha256'][m.SQL_INPUT]=m.digest(R/m.SQL_INPUT);expected['preservedHelperSha256']['scripts/verify-staff-oidc-e2e.py']=m.digest(R/'scripts/verify-staff-oidc-e2e.py')
+  actual=json.loads(ci['requestRaw']);self.assertEqual(actual,expected);self.assertEqual(actual['maximumSecondsIncludingCleanup'],900);self.assertEqual(actual['runtimeSessions'],1);self.assertEqual(actual['spending'],0);self.assertFalse(actual['cloudOperations']);self.assertEqual(actual['testsExpected'],14)
+ def test_actual_serverless_packet_verifier_accepts_bound_source_offline(self):
+  spec=importlib.util.spec_from_file_location('ci_packet_verifier',R/'scripts/verify-serverless.py');ci_runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(ci_runner);v,ci=self.ci_packet()
+  env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'pull_request','RUNNER_ENVIRONMENT':'github-hosted','ImageOS':'ubuntu24'}
+  with patch.dict(os.environ,env),patch('platform.machine',return_value='x86_64'),patch.object(os,'getuid',return_value=1001):self.assertEqual(ci_runner.verified_sql_packet(ci['requestRaw'].encode())['testsExpected'],14)
+ def test_actual_serverless_verifier_still_rejects_source_drift(self):
+  spec=importlib.util.spec_from_file_location('ci_packet_verifier_negative',R/'scripts/verify-serverless.py');ci_runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(ci_runner);v,ci=self.ci_packet();read=Path.read_bytes
+  def changed(p):return b'UNAPPROVED' if p==R/m.SQL_INPUT else read(p)
+  env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'pull_request','RUNNER_ENVIRONMENT':'github-hosted','ImageOS':'ubuntu24'}
+  with patch.dict(os.environ,env),patch('platform.machine',return_value='x86_64'),patch.object(os,'getuid',return_value=1001),patch.object(Path,'read_bytes',changed),self.assertRaisesRegex(ValueError,'Runtime source drift'):ci_runner.verified_sql_packet(ci['requestRaw'].encode())
+ def test_qualified_certificate_helper_bytes_are_unchanged(self):
+  import subprocess
+  old=subprocess.check_output(['git','show','8f345990e64cc678405ba5f93dd97babc4b0a186:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);current=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
+  section=lambda text:text[text.index('def certificates('):text.index('def tls_readiness(')]
+  self.assertEqual(section(current),section(old))
+
 if __name__=='__main__':unittest.main()
