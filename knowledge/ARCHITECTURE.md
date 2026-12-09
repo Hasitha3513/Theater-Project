@@ -3709,3 +3709,8 @@ The private staff probe Job update uses the supported v2 PATCH Job body with a f
 ### Inactive backend V49 schema compatibility — Owner-admitted source successor
 
 CN-BACKEND-INACTIVE-V49-COMPATIBILITY-001 separates completed schema qualification from deferred-worker activation. Read-only production schema admission accepts exact V49 with 48 applied migrations and no pending migrations while deferred processing is disabled or enabled. Exact legacy V48 with 47 applied migrations remains permitted only with deferred processing disabled and no pending migrations. Flyway validation and checksum enforcement remain mandatory; runtime migrate, repair and clean remain prohibited. This compatibility correction supplies no worker-activation, credential, provider-deployment or production authority. All ten polling flags remain false in the inactive serverless template; request-based billing, min0/max2/concurrency4/pool2 and Customer/Staff realm controls remain unchanged.
+
+
+### Identity and Payments inactive V49 inspection
+
+The approved four-path owner-module extension 780d237cde7fbe2742e41d5a289459cad7a4f95b1086115f2c963dddf5ace45b keeps schema inspection inside Identity and Payments. Each inspector accepts exact V49/48 applied/0 pending with deferred execution disabled or enabled, and legacy V48/47 applied/0 pending only while inactive. No schema check enables a worker, qualifies a delivery provider, grants a privilege or selects migration credentials. Existing provider/key/policy startup gates remain fail-closed. Inspectors still validate checksums and never migrate, clean or repair. No foundation-to-owner-internal dependency is introduced.

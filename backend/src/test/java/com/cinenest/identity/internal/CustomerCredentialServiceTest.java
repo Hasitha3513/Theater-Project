@@ -94,4 +94,22 @@ class CustomerCredentialServiceTest {
         verify(repository,never()).commit(any(),any(),anyString(),any(),any());
     }
 
+    static org.flywaydb.core.Flyway exactSchema(String version,int applied,int pending){
+        var f=mock(org.flywaydb.core.Flyway.class);var info=mock(org.flywaydb.core.api.MigrationInfoService.class);when(f.info()).thenReturn(info);
+        if(version!=null){var current=mock(org.flywaydb.core.api.MigrationInfo.class);when(current.getVersion()).thenReturn(org.flywaydb.core.api.MigrationVersion.fromVersion(version));when(info.current()).thenReturn(current);}
+        when(info.applied()).thenReturn(new org.flywaydb.core.api.MigrationInfo[applied]);when(info.pending()).thenReturn(new org.flywaydb.core.api.MigrationInfo[pending]);return f;
+    }
+    @Test void inactiveV49SchemaIsValidWithoutActivatingDeliveryWorkers(){
+        var f=exactSchema("49",48,0);CustomerCredentialConfiguration.validateExistingSchema(f,false);
+        verify(f).validate();verify(f,never()).migrate();verify(f,never()).clean();verify(f,never()).repair();
+    }
+    @Test void ownerSchemaKeepsLegacyActiveAndInvalidHistoryBoundaries(){
+        CustomerCredentialConfiguration.validateExistingSchema(exactSchema("48",47,0),false);
+        CustomerCredentialConfiguration.validateExistingSchema(exactSchema("49",48,0),true);
+        assertThatThrownBy(()->CustomerCredentialConfiguration.validateExistingSchema(exactSchema("48",47,0),true)).isInstanceOf(IllegalStateException.class);
+        for(boolean deferred:List.of(false,true))for(var bad:List.of(exactSchema(null,0,0),exactSchema("49",47,0),exactSchema("49",48,1),exactSchema("50",49,0)))assertThatThrownBy(()->CustomerCredentialConfiguration.validateExistingSchema(bad,deferred)).isInstanceOf(IllegalStateException.class);
+        var broken=exactSchema("49",48,0);doThrow(new IllegalStateException("CHECKSUM_SENTINEL")).when(broken).validate();
+        assertThatThrownBy(()->CustomerCredentialConfiguration.validateExistingSchema(broken,false)).hasMessage("CHECKSUM_SENTINEL");verify(broken,never()).migrate();verify(broken,never()).clean();verify(broken,never()).repair();
+    }
+
 }

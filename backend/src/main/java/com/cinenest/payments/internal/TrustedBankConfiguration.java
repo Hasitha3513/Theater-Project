@@ -23,7 +23,10 @@ public class TrustedBankConfiguration {
  @Bean("trustedBankSchema") String trustedBankSchema(javax.sql.DataSource dataSource,Environment env){
   boolean deferred=env.getProperty("cinenest.deferred.enabled",Boolean.class,false);
   var inspector=org.flywaydb.core.Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").ignoreMigrationPatterns(new String[0]).createSchemas(false).cleanDisabled(true).load();inspector.validate();var info=inspector.info();
-  if(info.current()==null||!org.flywaydb.core.api.MigrationVersion.fromVersion(deferred?"49":"48").equals(info.current().getVersion())||info.applied().length!=(deferred?48:47)||info.pending().length!=0)throw new IllegalStateException("Exact pre-migrated trusted-bank schema required");
+  var current=info.current()==null?null:info.current().getVersion();
+  boolean exactV49=org.flywaydb.core.api.MigrationVersion.fromVersion("49").equals(current)&&info.applied().length==48;
+  boolean inactiveLegacyV48=!deferred&&org.flywaydb.core.api.MigrationVersion.fromVersion("48").equals(current)&&info.applied().length==47;
+  if((!exactV49&&!inactiveLegacyV48)||info.pending().length!=0)throw new IllegalStateException("Exact pre-migrated trusted-bank schema required");
   return "VALIDATED_NO_SCHEMA_MUTATION";
  }
  @Bean TrustedBankRepository trustedBankRepository(JdbcClient jdbc,PlatformTransactionManager manager){return new JdbcTrustedBankRepository(jdbc,manager);}
