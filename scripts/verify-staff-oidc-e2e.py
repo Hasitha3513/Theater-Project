@@ -1655,7 +1655,8 @@ def ph_cleanup_resources(path):
         ref.unlink()
     PH_BASE_CLEANUP(path)
 def ph_entry(phase):
-    if phase not in ['source','tools','prepare','execute','cleanup']:raise RuntimeError('Unknown hosted entry phase')
+    allowed_phases=['source','diagnose','cleanup'] if ph_db_only() else ['source','tools','prepare','execute','cleanup']
+    if phase not in allowed_phases:raise RuntimeError('Unknown hosted entry phase')
     ph_context();run=os.environ['GITHUB_RUN_ID'];unit='cinenest-part1-parent-'+run+'-'+phase
     allowed=PH_PUBLIC+['PATH','HOME','JAVA_HOME','ImageOS','ImageVersion','GITHUB_STEP_SUMMARY']
     values={k:os.environ[k] for k in allowed if k in os.environ}
@@ -1874,29 +1875,43 @@ def pdb_tls(port,ca,hostname):
             with context.wrap_socket(plain,server_hostname=hostname) as secure:return 'PASS' if secure.version() in ['TLSv1.2','TLSv1.3'] else 'FAIL_PROTOCOL'
     except ssl.SSLCertVerificationError:return 'CERTIFICATE_REJECTED'
     except (OSError,ssl.SSLError):return 'FAIL_CONNECTION'
+PDB_STAGES=['RESOURCE_PREFLIGHT','DOCKER_VERSION','IMAGE_PREPARE','TLS_CREATION','CONTAINER_CREATION','NETWORK_SNAPSHOT','CONTAINER_SNAPSHOT','STARTUP_LOG','READINESS','TLS','RESULT']
+def pdb_stage(name):
+    if name not in PDB_STAGES:raise RuntimeError('Unknown DB diagnostic stage')
+    state=ph_state();state['dbStage']=name;ph_save(state)
+def pdb_failure_code(failure):
+    known={'DB diagnostic Docker identity unavailable':'DOCKER_IDENTITY_UNAVAILABLE','DB diagnostic existing tools unavailable':'EXISTING_TOOLS_UNAVAILABLE','Actual available RAM below8GiB':'MEMORY_FLOOR','Actual Ubuntu22/AppArmor environment unavailable':'RUNNER_SECURITY_CONTEXT','DB diagnostic operation limit exhausted':'OPERATION_LIMIT','DB diagnostic cleanup reserve exhausted':'CLEANUP_RESERVE','DB diagnostic runtime/cleanup deadline exhausted':'RUNTIME_DEADLINE','DB diagnostic foreign container refused':'FOREIGN_CONTAINER','DB diagnostic network isolation or ownership differs':'NETWORK_ISOLATION','DB diagnostic container security differs':'CONTAINER_SECURITY','DB diagnostic additional network refused':'UNEXPECTED_NETWORK'}
+    if type(failure) is RuntimeError:
+        for text,code in known.items():
+            if failure.args==(text,):return code
+    if isinstance(failure,subprocess.TimeoutExpired):return 'COMMAND_TIMEOUT'
+    if isinstance(failure,subprocess.CalledProcessError):return 'COMMAND_NONZERO'
+    return 'UNCLASSIFIED_SAFE_STOP'
 def pdb_diagnose():
     import platform,secrets
     s=ph_state();path=utility.owned_path(s['path']);ph_budget(s,600)
     if s.get('dbConsumed'):raise RuntimeError('DB diagnostic consumed; no restart')
-    s['resources']=ph_resources()
+    pdb_stage('RESOURCE_PREFLIGHT');s=ph_state();s['resources']=ph_resources();ph_save(s)
     if platform.machine()!='x86_64' or not shutil.which('openssl') or not shutil.which('docker'):raise RuntimeError('DB diagnostic existing tools unavailable')
-    utility.local_docker_environment();s['dockerVersion']=pdb_version(pdb_run(['docker','version','--format','{{json .}}']))
-    ph_save(s);hosted_pull(utility.IMAGE,time.monotonic()+min(180,ph_budget(s,600)))
+    pdb_stage('DOCKER_VERSION');s=ph_state();utility.local_docker_environment();s['dockerVersion']=pdb_version(pdb_run(['docker','version','--format','{{json .}}']))
+    ph_save(s);pdb_stage('IMAGE_PREPARE');hosted_pull(utility.IMAGE,time.monotonic()+min(180,ph_budget(s,600)))
     s=ph_state();s['dbImageAcquired']=True;ph_save(s)
     s=ph_state();s.update(dbConsumed=True,dbStartedEpoch=time.time(),dbCounts={});ph_save(s)
     env=original_runtime_environment();env.update(POSTGRES_PASSWORD=secrets.token_hex(24),CINENEST_CUSTOMER_TLS_PASSWORD=secrets.token_hex(24))
-    tls=certificates(path,env);owner=json.loads((path/'ownership.json').read_text())
-    s=ph_state();s['dbCreationReserved']=True;ph_save(s)
+    pdb_stage('TLS_CREATION');tls=certificates(path,env);owner=json.loads((path/'ownership.json').read_text())
+    pdb_stage('CONTAINER_CREATION');s=ph_state();s['dbCreationReserved']=True;ph_save(s)
     identifier=ph_run(pdb_command(path,tls,owner),env=env,timeout=min(30,int(ph_budget(s))))
     if not __import__('re').fullmatch('[a-f0-9]{64}',identifier):raise RuntimeError('DB diagnostic container creation response invalid')
-    s=ph_state();s['dbContainerId']=identifier;ph_save(s);network=pdb_network(path);snapshots=[];current=None
+    s=ph_state();s['dbContainerId']=identifier;ph_save(s);pdb_stage('NETWORK_SNAPSHOT');network=pdb_network(path);snapshots=[];current=None
+    pdb_stage('CONTAINER_SNAPSHOT')
     for delay in [0,2]:
         if delay:time.sleep(delay)
         current=pdb_container(path);snapshots.append(pdb_snapshot(current,network))
         s=ph_state();s['dbSnapshots']=snapshots;ph_save(s)
-    logs=pdb_logs(path,identifier);s=ph_state();s['dbStartup']=logs;ph_save(s)
+    pdb_stage('STARTUP_LOG');logs=pdb_logs(path,identifier);s=ph_state();s['dbStartup']=logs;ph_save(s)
     latest=snapshots[-1];readiness='NOT_RUN';tls_result='NOT_RUN';bad_host='NOT_RUN'
     if latest['containerRunning'] and latest['actualLoopbackBindingValid']:
+        pdb_stage('READINESS')
         for _ in range(10):
             pdb_count('readinessProbes',10)
             probe=subprocess.run(['docker','exec',identifier,'pg_isready','-h','127.0.0.1','-U','cinenest_test'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=3,env=utility.local_docker_environment(env))
@@ -1905,14 +1920,14 @@ def pdb_diagnose():
         if readiness=='PASS':
             port=int(current['NetworkSettings']['Ports']['5432/tcp'][0]['HostPort'])
             s=ph_state();s['dbHostPort']=port;ph_save(s)
-            pdb_count('tlsConnections',2);tls_result=pdb_tls(port,tls/'ca.crt','localhost')
+            pdb_stage('TLS');pdb_count('tlsConnections',2);tls_result=pdb_tls(port,tls/'ca.crt','localhost')
             pdb_count('tlsConnections',2);bad_host=pdb_tls(port,tls/'ca.crt','unapproved.invalid')
     cause='UNKNOWN'
     if latest['oomKilled']:cause='VERIFIED_CONTAINER_OOM'
     elif not latest['containerRunning'] and 'TLS_INPUT_MISSING' in logs['classes']:cause='VERIFIED_TLS_INPUT_FILES_MISSING_DURING_CONTAINER_ENTRYPOINT'
     elif not latest['containerRunning'] and 'TLS_INPUT_PERMISSION' in logs['classes']:cause='VERIFIED_TLS_INPUT_PERMISSION_FAILURE'
     elif not latest['containerRunning'] and 'TLS_PRIVATE_KEY_PERMISSIONS' in logs['classes']:cause='VERIFIED_POSTGRES_TLS_KEY_PERMISSION_FAILURE'
-    s=ph_state();s['dbResult']={'diagnostic':'PASS_EVIDENCE_CAPTURED','cause':cause,'containerStartup':'PASS' if latest['containerRunning'] else 'FAIL','postgresReadiness':readiness,'endpointDiscovery':'PASS' if latest['actualLoopbackBindingValid'] else 'FAIL','tls':tls_result,'invalidHostname':bad_host,'staff':'NOT_RUN','applicationStarted':False,'sqlExecuted':False};ph_save(s)
+    pdb_stage('RESULT');s=ph_state();s['dbResult']={'diagnostic':'PASS_EVIDENCE_CAPTURED','cause':cause,'containerStartup':'PASS' if latest['containerRunning'] else 'FAIL','postgresReadiness':readiness,'endpointDiscovery':'PASS' if latest['actualLoopbackBindingValid'] else 'FAIL','tls':tls_result,'invalidHostname':bad_host,'staff':'NOT_RUN','applicationStarted':False,'sqlExecuted':False};ph_save(s)
     print(json.dumps({'databaseDiagnostic':s['dbResult']}),flush=True)
 def pdb_cleanup_run(args,timeout=15):
     state=ph_state();remaining=ph_budget(state,0)
@@ -1948,7 +1963,7 @@ def pdb_cleanup():
         if s.get('dbImageAcquired') and not s.get('initialImages',{}).get(utility.IMAGE,True) and hosted_image_present(utility.IMAGE):pdb_cleanup_run(['docker','image','rm',utility.IMAGE],timeout=30)
     except Exception as failure:errors.append(type(failure).__name__)
     s=ph_state();s['cleanup']='FAIL' if errors else 'PASS';s['dbCleanupComplete']=not errors;ph_save(s)
-    summary={'requestSha256':PDB_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'image':utility.IMAGE,'resources':s.get('resources',{}),'dockerVersion':s.get('dockerVersion',{}),'snapshots':s.get('dbSnapshots',[]),'startup':s.get('dbStartup',{}),'result':s.get('dbResult',{'diagnostic':'FAIL_STOPPED','cause':'UNKNOWN'}),'counts':s.get('dbCounts',{}),'cleanup':s['cleanup'],'cleanupFailureClasses':sorted(set(errors)),'rawLogsUploaded':False,'staff':'NOT_RUN','applicationStarted':False,'production':'NO_GO'}
+    summary={'requestSha256':PDB_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'image':utility.IMAGE,'resources':s.get('resources',{}),'dockerVersion':s.get('dockerVersion',{}),'snapshots':s.get('dbSnapshots',[]),'startup':s.get('dbStartup',{}),'result':s.get('dbResult',{'diagnostic':'FAIL_STOPPED','cause':'UNKNOWN'}),'counts':s.get('dbCounts',{}),'failureStage':s.get('dbStage') if s.get('dbStage') in PDB_STAGES else 'UNKNOWN','failureCode':s.get('dbFailureCode','NONE'),'failureClass':s.get('dbFailureClass','NONE'),'cleanup':s['cleanup'],'cleanupFailureClasses':sorted(set(errors)),'rawLogsUploaded':False,'staff':'NOT_RUN','applicationStarted':False,'production':'NO_GO'}
     print(json.dumps({'databaseOnlySummary':summary}),flush=True)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:out.write('### DB-only diagnostic\n\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')
@@ -1962,8 +1977,8 @@ def pdb_main(args):
     except Exception as failure:
         kind=type(failure).__name__;kind=kind if kind in ['RuntimeError','ValueError','KeyError','TypeError','CalledProcessError','TimeoutExpired','OSError','FileExistsError','FileNotFoundError','PermissionError','JSONDecodeError'] else 'UNKNOWN_EXCEPTION'
         if PH_STATE.exists():
-            state=ph_state();state['dbFailureClass']=kind;ph_save(state)
-        print(json.dumps({'databaseDiagnosticFailure':{'phase':args[0],'classification':kind,'rawTextIncluded':False,'automaticRetry':False}}),flush=True);return 1
+            state=ph_state();state['dbFailureClass']=kind;state['dbFailureCode']=pdb_failure_code(failure);ph_save(state)
+        print(json.dumps({'databaseDiagnosticFailure':{'phase':args[0],'classification':kind,'code':pdb_failure_code(failure),'rawTextIncluded':False,'automaticRetry':False}}),flush=True);return 1
 
 if __name__=='__main__':
     arguments=sys.argv[1:]

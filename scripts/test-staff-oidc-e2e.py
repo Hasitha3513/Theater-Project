@@ -1299,4 +1299,52 @@ class DatabaseOnlySecurityControls(unittest.TestCase):
    self.assertEqual(m.pdb_tls(32123,Path('/tmp/synthetic-ca'),'bad.invalid'),'CERTIFICATE_REJECTED')
   self.assertTrue(context.check_hostname);self.assertEqual(context.verify_mode,ssl.CERT_REQUIRED);self.assertEqual(plain.sent,struct.pack('!II',8,80877103));factory.assert_called_once_with(cafile='/tmp/synthetic-ca')
 
+class DatabaseOnlyEntrypointControls(unittest.TestCase):
+ def routing_fixture(self,phases,fail=False,bad_memory=False):
+  import contextlib,io,types
+  active={'phase':None};messages=[];original=Path.read_text
+  def text(path,*args,**kwargs):
+   name=str(path)
+   if name=='/proc/self/cgroup':return '0::/system.slice/cinenest-part1-12345.slice/cinenest-part1-parent-12345-'+active['phase']+'.service'
+   if name.endswith('/cpu.max'):return '400000 100000'
+   if name.endswith('/memory.max'):return str(7*1024**3 if bad_memory else 8*1024**3)
+   if name.endswith('/memory.swap.max'):return '0'
+   return original(path,*args,**kwargs)
+  def transport(args,**kwargs):
+   phase=args[-1];active['phase']=phase;values=json.loads(kwargs['input']);messages.append((phase,values,args))
+   self.assertEqual(args[-2],'--part1-hosted-receive')
+   with patch.object(m.sys,'stdin',types.SimpleNamespace(buffer=io.BytesIO(kwargs['input']))):code=m.ph_receive(phase)
+   return types.SimpleNamespace(returncode=code)
+  env=Part1HostedSuccessorGuards().good();env.update(CINENEST_PART1_DB_ONLY='true',CINENEST_PART1_HOSTED_REQUEST=m.PDB_REQUEST,GH_TOKEN='synthetic-private')
+  with contextlib.ExitStack() as stack:
+   stack.enter_context(patch.dict(m.os.environ,env,clear=True));stack.enter_context(patch.object(m,'ph_context',return_value={}));stack.enter_context(patch.object(m,'PH_STATE',Path('/missing/cinenest-db-entry-state')));stack.enter_context(patch.object(Path,'read_text',text));stack.enter_context(patch.object(m.subprocess,'run',side_effect=transport));stack.enter_context(patch.object(m.utility,'run',return_value=''));app=stack.enter_context(patch.object(m.utility,'execute'));source=stack.enter_context(patch.object(m,'ph_source'));diagnose=stack.enter_context(patch.object(m,'pdb_diagnose',side_effect=RuntimeError('synthetic-private') if fail else None));cleanup=stack.enter_context(patch.object(m,'pdb_cleanup'));out=io.StringIO();stack.enter_context(contextlib.redirect_stdout(out))
+   if fail or bad_memory:
+    with self.assertRaises(RuntimeError):m.ph_entry(phases[0])
+   else:
+    for phase in phases:self.assertEqual(m.ph_entry(phase),0)
+   app.assert_not_called();self.assertNotIn('synthetic-private',out.getvalue())
+   counts=(source.call_count,diagnose.call_count,cleanup.call_count)
+  return messages,counts
+ def test_actual_entry_receiver_main_routes_every_approved_db_phase(self):
+  messages,counts=self.routing_fixture(['source','diagnose','cleanup']);self.assertEqual(counts,(1,1,1))
+  for phase,values,args in messages:
+   self.assertEqual(values['CINENEST_PART1_DB_ONLY'],'true');self.assertEqual(values['CINENEST_PART1_HOSTED_REQUEST'],m.PDB_REQUEST);self.assertIn('--property=RuntimeMaxSec=1200',args)
+   if phase!='source':self.assertNotIn('GH_TOKEN',values)
+ def test_new_diagnostic_phase_is_not_available_to_staff_authority(self):
+  for db,phase in [('false','diagnose'),('true','execute'),('true','prepare'),('true','tools')]:
+   with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':db}),patch.object(m.subprocess,'run') as child,self.assertRaises(RuntimeError):m.ph_entry(phase)
+   child.assert_not_called()
+ def test_actual_receiver_resource_mismatch_stops_before_diagnostic(self):
+  _,counts=self.routing_fixture(['diagnose'],bad_memory=True);self.assertEqual(counts,(0,0,0))
+ def test_diagnostic_failure_propagates_through_entry_without_secret(self):
+  _,counts=self.routing_fixture(['diagnose'],fail=True);self.assertEqual(counts,(0,1,0))
+
+class DatabaseOnlyFailureCodeControls(unittest.TestCase):
+ def test_distinct_safe_codes_without_exception_body_output(self):
+  self.assertEqual(m.pdb_failure_code(RuntimeError('DB diagnostic Docker identity unavailable')),'DOCKER_IDENTITY_UNAVAILABLE')
+  self.assertEqual(m.pdb_failure_code(RuntimeError('Actual available RAM below8GiB')),'MEMORY_FLOOR')
+  self.assertEqual(m.pdb_failure_code(RuntimeError('DB diagnostic network isolation or ownership differs')),'NETWORK_ISOLATION')
+  self.assertEqual(m.pdb_failure_code(RuntimeError('private-secret')),'UNCLASSIFIED_SAFE_STOP')
+  self.assertNotIn('private-secret',m.pdb_failure_code(RuntimeError('private-secret')))
+
 if __name__=='__main__':unittest.main()
