@@ -879,4 +879,39 @@ class Part1HostedSuccessorGuards(unittest.TestCase):
   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));folder=R/'backend/src/main/resources/db/migration';glob=Path.glob
   with patch.object(Path,'glob',lambda p,*a,**k:iter([*glob(p,*a,**k),folder/'V27__unapproved.sql']) if p==folder else glob(p,*a,**k)):self.assertTrue(v['PH_errors']())
 
+class FreshHostedAttemptControls(unittest.TestCase):
+ def test_fresh_admission_preserves_consumed_history(self):
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));record=v['PH_RECORD']
+  self.assertEqual(record['qualification']['hostedRun']['hostedAttemptsConsumed'],1)
+  self.assertEqual(record['runtimeAttempt']['requestSha256'],m.PH_REQUEST)
+  self.assertEqual(record['runtimeAttempt']['attemptsConsumed'],0)
+  self.assertEqual(m.ph_admission(),record)
+ def test_missing_altered_and_consumed_fresh_authority_rejected(self):
+  import copy
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'))
+  for key,value in [('status','BLOCKED'),('attemptsConsumed',1),('requestSha256','0'*64),('requestRaw','{}')]:
+   bad=copy.deepcopy(v['PH_RECORD']);bad['runtimeAttempt'][key]=value
+   with self.subTest(key=key):self.assertTrue(v['PH_errors'](bad))
+ def test_first_dispatch_is_exact_head_scoped(self):
+  import inspect
+  text=inspect.getsource(m.ph_source)
+  self.assertIn("'&head_sha='+os.environ['GITHUB_SHA']",text)
+  self.assertIn("history.get('total_count')!=1",text)
+ def test_remote_request_history_prevents_replay_across_heads(self):
+  prior={'id':48343723272,'head_sha':'81219eaee4f51e338a474bb71e3864d87cdf44e8','conclusion':'failure','head_branch':m.PH_BRANCH}
+  current={'id':12345,'head_sha':'a'*40,'head_branch':m.PH_BRANCH}
+  m.ph_history({'total_count':2,'workflow_runs':[prior,current]},'12345','a'*40)
+  for history in [{'total_count':1,'workflow_runs':[current]},{'total_count':3,'workflow_runs':[prior,current,dict(current,id=999)]},{'total_count':2,'workflow_runs':[prior,dict(current,head_sha='b'*40)]}]:
+   with self.assertRaises(RuntimeError):m.ph_history(history,'12345','a'*40)
+ def test_exact_maven_and_java_child_versions_required(self):
+  m.ph_maven_version('Apache Maven 3.9.16 (pinned)\nJava version: 25.0.4.1, vendor: Eclipse Adoptium')
+  for text in ['Apache Maven 3.9.15\nJava version: 25.0.4.1','Apache Maven 3.9.16\nJava version: 25.0.5.1','']:
+   with self.assertRaises(RuntimeError):m.ph_maven_version(text)
+ def test_toolchain_before_dependency_acquisition(self):
+  import inspect
+  s=inspect.getsource(m.ph_main)
+  self.assertLess(s.index("ph_stage('backend-toolchain'"),s.index("ph_stage('frontend-dependencies'"))
+  self.assertLess(s.index("ph_stage('backend-dependencies'"),s.index("ph_stage('backend-provider-dependencies'"))
+  self.assertIn('min(400,ph_budget(s,1800))',s)
+
 if __name__=='__main__':unittest.main()

@@ -1298,7 +1298,7 @@ def part1_main(arguments):
     if arguments and arguments[0].startswith('--part1-'):raise RuntimeError('Unknown Owner-local mode refused')
     return main(arguments)
 # Independently Owner-approved hosted successor. Never rearms historical/local sessions.
-PH_REQUEST='4c7b5017e5f8537dba38e400f7d79f3c6cf8444c6173496ef0e7ba1b56fd3104'
+PH_REQUEST='6b8bafba2aeb48640b77f92b1d130d450cd17f526ce7f710b3a4ed713bd0477d'
 PH_BRANCH='codex/part1-staff-hosted-20261209'
 PH_STATE=ROOT/'.cache/part1-staff-hosted-state.json'
 def ph_admission():
@@ -1306,7 +1306,8 @@ def ph_admission():
     if v['PH_errors']():raise RuntimeError('Exact hosted successor source admission unavailable')
     state=v['PH_RECORD']
     if state.get('qualification',{}).get('sourceTests')!='PASS' or state.get('qualification',{}).get('securityReview')!='PASS':raise RuntimeError('Hosted reviewed source qualification incomplete')
-    if state.get('qualification',{}).get('hostedRun',{}).get('hostedAttemptsConsumed',0)!=0:raise RuntimeError('Hosted request consumed; fresh exact authority required')
+    fresh=state.get('runtimeAttempt',{})
+    if (fresh.get('status')!='READY' or fresh.get('requestSha256')!=PH_REQUEST or fresh.get('attemptsConsumed')!=0 or fresh.get('previousConsumedRunId')!=48343723272):raise RuntimeError('Hosted request consumed; fresh exact authority required')
     return state
 def ph_context(env=None,head=None):
     import re
@@ -1337,21 +1338,31 @@ def ph_source():
     import urllib.request
     ph_context()
     if PH_STATE.exists():raise RuntimeError('Hosted session already reserved')
-    # Durable remote first-run accounting: dedicated branch permits exactly this dispatch.
+    # Durable first-run accounting for this exact source; prior consumed sources stay closed.
     token=os.environ.get('GH_TOKEN')
     if not token:raise RuntimeError('Read-only Actions history token required')
     headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}
-    url='https://api.github.com/repos/Hasitha3513/Theater-Project/actions/workflows/foundation.yml/runs?event=workflow_dispatch&branch='+PH_BRANCH+'&per_page=100'
+    url='https://api.github.com/repos/Hasitha3513/Theater-Project/actions/workflows/foundation.yml/runs?event=workflow_dispatch&branch='+PH_BRANCH+'&head_sha='+os.environ['GITHUB_SHA']+'&per_page=100'
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self,*a,**k):return None
     opener=urllib.request.build_opener(NoRedirect())
     with opener.open(urllib.request.Request(url,headers=headers),timeout=15) as response:history=json.load(response)
     if history.get('total_count')!=1 or len(history.get('workflow_runs',[]))!=1 or str(history['workflow_runs'][0]['id'])!=os.environ['GITHUB_RUN_ID'] or history['workflow_runs'][0].get('head_sha')!=os.environ['GITHUB_SHA'] or history['workflow_runs'][0].get('head_branch')!=PH_BRANCH:raise RuntimeError('Dedicated hosted request already dispatched or history ambiguous')
+    branch_url='https://api.github.com/repos/Hasitha3513/Theater-Project/actions/workflows/foundation.yml/runs?event=workflow_dispatch&branch='+PH_BRANCH+'&per_page=100'
+    with opener.open(urllib.request.Request(branch_url,headers=headers),timeout=15) as response:branch_history=json.load(response)
+    ph_history(branch_history,os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_SHA'])
     with opener.open(urllib.request.Request('https://api.github.com/repos/Hasitha3513/Theater-Project',headers=headers),timeout=15) as response:repo=json.load(response)
     if repo.get('private') is not False or repo.get('visibility')!='public':raise RuntimeError('Zero-spending public standard-runner condition failed')
     path=utility.new_evidence();PH_STATE.parent.mkdir(mode=0o700,exist_ok=True)
     utility.private_json(PH_STATE,{'requestSha256':PH_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':time.time(),'path':str(path),'consumed':False,'smoke':'NOT_RUN','staff':'NOT_RUN','cleanup':'NOT_RUN','initialImages':{utility.IMAGE:hosted_image_present(utility.IMAGE)}})
     print('PASS distinct hosted reservation; original local session untouched')
+def ph_history(history,run_id,sha):
+    rows=history.get('workflow_runs',[])
+    if history.get('total_count')!=2 or len(rows)!=2 or {x.get('id') for x in rows}!={48343723272,int(run_id)}:raise RuntimeError('Fresh hosted attempt already dispatched or branch history ambiguous')
+    prior=next(x for x in rows if x['id']==48343723272)
+    current=next(x for x in rows if x['id']==int(run_id))
+    if prior.get('head_sha')!='81219eaee4f51e338a474bb71e3864d87cdf44e8' or prior.get('conclusion')!='failure' or current.get('head_sha')!=sha or any(x.get('head_branch')!=PH_BRANCH for x in rows):raise RuntimeError('Consumed or current hosted source history mismatch')
+
 def ph_resources():
     facts=native_resource_gate()
     if facts['memAvailableKiB']*1024<8589934592:raise RuntimeError('Actual available RAM below8GiB')
@@ -1462,7 +1473,13 @@ def ph_stage(name,args,cwd,env,evidence,deadline):
             native_staff_browser_cleanup(evidence)
             try:broker.wait(timeout=20)
             except subprocess.TimeoutExpired:broker.terminate();broker.wait(timeout=10)
-PH_STAGES=['frontend-dependencies','backend-dependencies','backend-provider-dependencies','backend-compile','frontend-build','postgres-http-chromium']
+PH_STAGES=['backend-toolchain','frontend-dependencies','backend-dependencies','backend-provider-dependencies','backend-compile','frontend-build','postgres-http-chromium']
+def ph_maven_version(text):
+    import re
+    clean=re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '',text)
+    if not re.search(r'(?m)^Apache Maven 3\.9\.16(?:\s|$)',clean) or not re.search(r'(?m)^Java version: 25\.0\.4\.1(?:,|\s)',clean):raise RuntimeError('Exact Maven/Java child runtime unavailable')
+    print('PASS Maven3.9.16 and Java25.0.4.1 child runtime; exact wrapper checksum retained',flush=True)
+
 def ph_failure_diagnostics(stage,log,code):
     import re
     if stage not in PH_STAGES or type(code) is not int or not -255<=code<=255:raise RuntimeError('Unknown hosted failure classification refused')
@@ -1627,6 +1644,8 @@ def ph_main(args):
         # Existing pinned wrapper/lock dependency acquisition occurs before isolated runtime.
         (Path.home()/'.m2').mkdir(mode=0o700,exist_ok=True)
         env=ph_runtime_env();deadline=time.monotonic()+min(400,ph_budget(s,1800))
+        ph_stage('backend-toolchain',['./mvnw','--version'],ROOT/'backend',env,path,deadline)
+        ph_maven_version((path/'backend-toolchain.log').read_text(errors='replace'))
         ph_stage('frontend-dependencies',['npm','ci','--ignore-scripts'],ROOT/'frontend',env,path,deadline)
         ph_stage('backend-dependencies',['./mvnw','-B','test-compile'],ROOT/'backend',env,path,deadline)
         ph_stage('backend-provider-dependencies',['./mvnw','-B','-Dtest=StaffOidcJourneyIT','test'],ROOT/'backend',env,path,deadline)
