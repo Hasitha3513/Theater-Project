@@ -1298,7 +1298,7 @@ def part1_main(arguments):
     if arguments and arguments[0].startswith('--part1-'):raise RuntimeError('Unknown Owner-local mode refused')
     return main(arguments)
 # Independently Owner-approved hosted successor. Never rearms historical/local sessions.
-PH_REQUEST='d23d6cd09c479cf6c3ad11154a3316145ad8eb179265e1232eb09485a7652a1b'
+PH_REQUEST='2371c365eb90aad8e795106fb9069153e83e1514c66ad2ee1766998b17f07570'
 PH_BRANCH='codex/part1-staff-hosted-20261209'
 PH_STATE=ROOT/'.cache/part1-staff-hosted-state.json'
 PHT_REQUEST='d19b159082bda4205a25c4cdd897a03f56f95544034d873a21ece4298f4cf139'
@@ -1313,7 +1313,7 @@ def ph_admission():
         tooling=state.get('correctedToolingVerificationAttempt',{})
         if tooling.get('status')!='READY' or tooling.get('requestSha256')!=PHT_REQUEST or tooling.get('attemptsConsumed')!=0:raise RuntimeError('Tooling-only authority missing or consumed')
         return state
-    fresh=state.get('staffE2EAfterToolingAttempt',{})
+    fresh=state.get('staffImageContextVerificationAttempt',{})
     if (fresh.get('status')!='READY' or fresh.get('requestSha256')!=PH_REQUEST or fresh.get('attemptsConsumed')!=0 or fresh.get('qualifiedToolingRunId')!=48464582666):raise RuntimeError('Staff request missing or consumed; fresh exact authority required')
     proof=state.get('qualification',{}).get('correctedToolingVerificationRun',{})
     if proof.get('id')!=48464582666 or proof.get('status')!='PASS' or proof.get('cleanup')!='PASS':raise RuntimeError('Qualified tooling evidence missing')
@@ -1373,8 +1373,8 @@ def ph_history(history,run_id,sha):
         if history.get('total_count')!=4 or len(rows)!=4 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Tooling-only attempt already dispatched or history ambiguous')
         if any(x.get('head_sha')!=ids[x['id']] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!='failure') for x in rows):raise RuntimeError('Tooling-only consumed/current source history differs')
         return
-    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),int(run_id):(sha,None)}
-    if history.get('total_count')!=5 or len(rows)!=5 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Staff attempt already dispatched or branch history ambiguous')
+    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),int(run_id):(sha,None)}
+    if history.get('total_count')!=6 or len(rows)!=6 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Staff attempt already dispatched or branch history ambiguous')
     if any(x.get('head_sha')!=ids[x['id']][0] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!=ids[x['id']][1]) for x in rows):raise RuntimeError('Consumed or current hosted source history mismatch')
 
 def ph_resources():
