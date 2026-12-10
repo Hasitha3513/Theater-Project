@@ -85,9 +85,9 @@ def tls_readiness(evidence,deadline):
         PH_ACTIVE_RELAY.authorize(evidence)
         config=json.loads((evidence/'database-ownership.json').read_text());port=int(config['port'])
         if config.get('transport')!='EXPLICIT_TEST_ADAPTER' or not 1<=port<=65535:raise RuntimeError('Relay TLS endpoint evidence differs')
-        valid=pdb_tls(port,evidence/'tls/ca.crt','localhost')
+        pdb_count('tlsConnections',2);valid=pdb_tls(port,evidence/'tls/ca.crt','localhost')
         if valid!='PASS':raise RuntimeError('Relay TLS validation failed')
-        invalid=pdb_tls(port,evidence/'tls/ca.crt','unapproved.invalid')
+        pdb_count('tlsConnections',2);invalid=pdb_tls(port,evidence/'tls/ca.crt','unapproved.invalid')
         if valid!='PASS' or invalid!='CERTIFICATE_REJECTED':raise RuntimeError('Relay TLS or hostname negative control failed')
         utility.private_json(evidence/'tls-readiness.json',{'status':'PASS','certificateAndHostnameVerified':True,'invalidHostnameRejected':True,'sqlExecuted':False,'plaintextFallback':False,'automaticRetry':False});return
     config=json.loads((evidence/'database-ownership.json').read_text());port=int(config['port'])
@@ -1312,11 +1312,14 @@ PH_BRANCH='codex/part1-staff-hosted-20261209'
 PH_STATE=ROOT/'.cache/part1-staff-hosted-state.json'
 PHT_REQUEST='d19b159082bda4205a25c4cdd897a03f56f95544034d873a21ece4298f4cf139'
 def ph_tooling():return os.environ.get('CINENEST_PART1_TOOLING_ONLY')=='true'
-def ph_request():return PDB_REQUEST if ph_db_only() else PHT_REQUEST if ph_tooling() else PH_REQUEST
+def ph_request():return RELAY_RUNTIME_REQUEST if ph_combined_mode() else PDB_REQUEST if ph_db_only() else PHT_REQUEST if ph_tooling() else PH_REQUEST
 def ph_admission():
     v=runpy.run_path(str(ROOT/'knowledge/execution/validate_execution.py'))
     if v['PH_errors']():raise RuntimeError('Exact hosted successor source admission unavailable')
     state=v['PH_RECORD']
+    if ph_combined_mode():
+        if v['TRANSPORT_runtime_errors']():raise RuntimeError('Combined hosted authority missing, expired or consumed')
+        return state
     if state.get('qualification',{}).get('sourceTests')!='PASS' or state.get('qualification',{}).get('securityReview')!='PASS':raise RuntimeError('Hosted reviewed source qualification incomplete')
     if ph_db_only():
         db=state.get('databaseProjectionVerificationAttempt',{})
@@ -1373,6 +1376,7 @@ def ph_source():
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self,*a,**k):return None
     opener=urllib.request.build_opener(NoRedirect())
+    if ph_combined_mode():ph_combined_ci(opener,headers)
     with opener.open(urllib.request.Request(url,headers=headers),timeout=15) as response:history=json.load(response)
     if history.get('total_count')!=1 or len(history.get('workflow_runs',[]))!=1 or str(history['workflow_runs'][0]['id'])!=os.environ['GITHUB_RUN_ID'] or history['workflow_runs'][0].get('head_sha')!=os.environ['GITHUB_SHA'] or history['workflow_runs'][0].get('head_branch')!=PH_BRANCH:raise RuntimeError('Dedicated hosted request already dispatched or history ambiguous')
     branch_url='https://api.github.com/repos/Hasitha3513/Theater-Project/actions/workflows/foundation.yml/runs?event=workflow_dispatch&branch='+PH_BRANCH+'&per_page=100'
@@ -1384,6 +1388,7 @@ def ph_source():
     utility.private_json(PH_STATE,{'requestSha256':ph_request(),'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':time.time(),'path':str(path),'consumed':False,'smoke':'NOT_RUN','staff':'NOT_RUN','cleanup':'NOT_RUN','initialImages':{utility.IMAGE:hosted_image_present(utility.IMAGE)}})
     print('PASS distinct hosted reservation; original local session untouched')
 def ph_history(history,run_id,sha):
+    if ph_combined_mode():return ph_combined_history(history,run_id,sha)
     rows=history.get('workflow_runs',[])
     if ph_db_only():
         ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),int(run_id):(sha,None)}
@@ -1445,7 +1450,7 @@ def ph_consume(path):
 def ph_runtime_env():
     s=ph_state();p,b=ph_native_artifacts(s)
     env=original_runtime_environment();env.update({k:os.environ[k] for k in PH_PUBLIC if k in os.environ})
-    env.update(PLAYWRIGHT_MODULE_PATH=s['playwrightModule'],DOCKER_HOST='unix:///var/run/docker.sock',CINENEST_STAFF_RUNTIME_PASSWORD=__import__('secrets').token_hex(24),CINENEST_STAFF_BROWSER_PLACEMENT='HOSTED_PART1',CINENEST_PART1_HOSTED_REQUEST=PH_REQUEST)
+    env.update(PLAYWRIGHT_MODULE_PATH=s['playwrightModule'],DOCKER_HOST='unix:///var/run/docker.sock',CINENEST_STAFF_RUNTIME_PASSWORD=__import__('secrets').token_hex(24),CINENEST_STAFF_BROWSER_PLACEMENT='HOSTED_PART1',CINENEST_PART1_HOSTED_REQUEST=ph_request())
     return env
 PH_PUBLIC=['GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','GITHUB_EVENT_NAME','GITHUB_RUN_ATTEMPT','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR','GITHUB_REF','GITHUB_SHA','GITHUB_RUN_ID','CINENEST_PART1_EXPECTED_SHA','CINENEST_PART1_HOSTED_REQUEST','CINENEST_PART1_TOOLING_ONLY','CINENEST_PART1_DB_ONLY']
 def ph_configure():
@@ -1493,7 +1498,9 @@ def ph_stage(name,args,cwd,env,evidence,deadline):
     broker=locals().get('broker')
     remaining=int(deadline-time.monotonic())
     if remaining<=0:raise RuntimeError('Hosted stage time exhausted')
-    runtime=name=='postgres-http-chromium';unit=evidence.name+'-worker-'+name
+    runtime=name=='postgres-http-chromium'
+    if runtime and ph_combined_mode():remaining=min(remaining,900)
+    unit=evidence.name+'-worker-'+name
     if not __import__('re').fullmatch('cinenest-customer-credential-[A-Za-z0-9_-]+-worker-[a-z-]+',unit):raise RuntimeError('Unsafe worker unit')
     scratch=ph_scratch(evidence);maven_options,arg_line=ph_maven_options(scratch)
     env=dict(env,TMPDIR=str(scratch),MAVEN_OPTS=maven_options,CINENEST_STAFF_OIDC_RUN=str(evidence))
@@ -1597,7 +1604,7 @@ def ph_cleanup():
         if not s.get('initialImages',{}).get(utility.IMAGE,True) and hosted_image_present(utility.IMAGE):PH_ORIGINAL_RUN(['docker','image','rm',utility.IMAGE],timeout=30)
     except Exception as failure:errors.append(type(failure).__name__)
     s['cleanup']='FAIL' if errors else'PASS';ph_save(s)
-    summary={'requestSha256':ph_request(),'runId':s['runId'],'sourceSha':s['sha'],'resources':s.get('resources',{}),'sandbox':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':s.get('staff','NOT_RUN'),'diagnostics':staff_result_diagnostics(path),'stageFailures':[json.loads((path/(name+'-failure.json')).read_text()) for name in PH_STAGES if (path/(name+'-failure.json')).is_file()],'tooling':json.loads((path/'tooling-result.json').read_text()) if (path/'tooling-result.json').is_file() else {'status':'NOT_RUN_OR_FAILED'},'cleanup':s['cleanup'],'rawLogsUploaded':False,'relay':relay_diagnostics(path),'production':'NO_GO'}
+    summary={'requestSha256':ph_request(),'runId':s['runId'],'sourceSha':s['sha'],'resources':s.get('resources',{}),'sandbox':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':s.get('staff','NOT_RUN'),'diagnostics':staff_result_diagnostics(path),'stageFailures':[json.loads((path/(name+'-failure.json')).read_text()) for name in PH_STAGES if (path/(name+'-failure.json')).is_file()],'tooling':json.loads((path/'tooling-result.json').read_text()) if (path/'tooling-result.json').is_file() else {'status':'NOT_RUN_OR_FAILED'},'cleanup':s['cleanup'],'rawLogsUploaded':False,'relay':relay_diagnostics(path),'database':relay_database_diagnostics(path,s),'production':'NO_GO'}
     print(json.dumps(summary))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('## Part1 synthetic hosted qualification\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')
@@ -2037,6 +2044,7 @@ RELAY_BUFFER=65536
 PH_ACTIVE_RELAY=None
 
 def relay_selected():
+    if not ph_combined_mode():return False
     v=runpy.run_path(str(ROOT/'knowledge/execution/validate_execution.py'))
     guard=v.get('TRANSPORT_runtime_errors')
     if guard is None or guard():return False
@@ -2050,8 +2058,8 @@ def relay_execute(path,reference):
     finally:PH_ACTIVE_RELAY=None
 
 
-RELAY_RUNTIME_REQUEST=None
-RELAY_RUNTIME_OWNER_EVIDENCE=None
+RELAY_RUNTIME_REQUEST='f3bbdaa80b4e40c8eb2996379a402e452010d4dfbfb58e5ddf5ccedba034d928'
+RELAY_RUNTIME_OWNER_EVIDENCE='0c9f739361f7417029a1811be08757e81482e151c73244cb6e773202681fa478'
 
 def relay_read_record():
     # Parse only the inert canonical record, never execute/compile the historical validator.
@@ -2070,6 +2078,8 @@ def relay_child_authority():
     record=relay_read_record();source=record.get('transportSourceAuthority',{});approved=record.get('transportExecutionAttempt',{})
     if source.get('status')!='APPROVED' or source.get('requestSha256')!=RELAY_SOURCE_REQUEST or source.get('ownerEvidenceSha256')!='ac58c3447276a80c5e4558851e0af93f3fb3a2a661f8e6fd82d989f91d20c417' or digest_bytes(source.get('requestRaw','').encode())!=RELAY_SOURCE_REQUEST:raise RuntimeError('Relay genuine source evidence mismatch')
     if approved.get('status')!='READY' or approved.get('attemptsConsumed')!=0 or approved.get('ownerApproval')!='APPROVED' or approved.get('requestSha256')!=RELAY_RUNTIME_REQUEST or digest_bytes(approved.get('requestRaw','').encode())!=RELAY_RUNTIME_REQUEST or approved.get('ownerEvidenceSha256')!=RELAY_RUNTIME_OWNER_EVIDENCE or approved.get('mode') not in ['DB_TRANSPORT_ONLY','STAFF_SYNTHETIC_WITH_TRANSPORT']:raise RuntimeError('Relay genuine execution evidence mismatch')
+    if approved.get('dispatchNotAfterEpoch')!=1797006158 or not 1796919758<=time.time()<1797006158:raise RuntimeError('Combined hosted dispatch approval expired or not active')
+    relay_limits(approved)
     fixed={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_ACTOR':'Hasitha3513','GITHUB_TRIGGERING_ACTOR':'Hasitha3513','GITHUB_REF':'refs/heads/'+PH_BRANCH,'CINENEST_PART1_HOSTED_REQUEST':RELAY_RUNTIME_REQUEST}
     if any(os.environ.get(k)!=v for k,v in fixed.items()):raise RuntimeError('Relay genuine job identity mismatch')
     head=PH_ORIGINAL_RUN(['git','rev-parse','HEAD'])
@@ -2090,6 +2100,7 @@ def digest_bytes(raw):return hashlib.sha256(raw).hexdigest()
 RELAY_CHILD_EVIDENCE=None
 RELAY_CHILD_IDENTITY=None
 RELAY_FAILURE_CODES={
+ 'Relay genuine job identity mismatch':'RELAY_JOB_IDENTITY',
  'Separate verified relay runtime admission missing':'RELAY_AUTHORITY_MISSING',
  'Relay canonical source record integrity mismatch':'RELAY_SOURCE_INTEGRITY',
  'Relay target integrity mismatch':'RELAY_TARGET_INTEGRITY',
@@ -2127,7 +2138,7 @@ def relay_diagnostics(path):
         out['status']='EVIDENCE_CAPTURED'
         if filename=='relay-failure.json':out['failureCode']=d.get('code') if d.get('code') in set(RELAY_FAILURE_CODES.values())|{'RELAY_UNCLASSIFIED_SAFE_STOP'} else 'RELAY_UNCLASSIFIED_SAFE_STOP'
         if filename=='relay-result.json':
-            for key,limit in [('accepted',128),('maximumConcurrentObserved',2),('bufferLimit',RELAY_BUFFER)]:
+            for key,limit in [('accepted',512),('maximumConcurrentObserved',4),('bufferLimit',RELAY_BUFFER)]:
                 value=d.get(key);out[key]=value if type(value)is int and 0<=value<=limit else 'UNKNOWN'
             out['tlsTerminated']=False if d.get('tlsTerminated') is False else 'UNKNOWN';out['trafficLogged']=False if d.get('trafficLogged') is False else 'UNKNOWN'
         if filename=='relay-cleanup.json':out['cleanup']='PASS' if d.get('status')=='PASS' and d.get('processAndListenerAbsent') is True else 'NOT_VERIFIED'
@@ -2293,10 +2304,10 @@ def relay_child():
     target=relay_read_target(path,packet['targetSha256'])
     if any(target.get(k)!=state.get(k) for k in ['requestSha256','runId','sha','path']):raise RuntimeError('Relay target/session mismatch')
     relay_verify_unit(unit,target['target'],relay_description(path,state['runId']))
-    deadline=target['deadlineEpoch'];maximum=2 if approved['mode']=='DB_TRANSPORT_ONLY' else approved.get('maximumRelayConnections',0)
-    if not 1<=maximum<=128 or deadline<=time.time() or deadline-time.time()>1800 or target.get('targetPort')!=5432:raise RuntimeError('Relay immutable limits invalid')
+    deadline=target['deadlineEpoch'];maximum,concurrent=relay_limits(approved)
+    if not 1<=maximum<=512 or deadline<=time.time() or deadline-time.time()>1800 or target.get('targetPort')!=5432:raise RuntimeError('Relay immutable limits invalid')
     stop=threading.Event();signal.signal(signal.SIGTERM,lambda *_:stop.set());signal.signal(signal.SIGINT,lambda *_:stop.set())
-    listener=socket.socket(socket.AF_INET,socket.SOCK_STREAM);listener.bind(('127.0.0.1',0));listener.listen(2);listener.settimeout(.1);port=listener.getsockname()[1]
+    listener=socket.socket(socket.AF_INET,socket.SOCK_STREAM);listener.bind(('127.0.0.1',0));listener.listen(concurrent);listener.settimeout(.1);port=listener.getsockname()[1]
     start=Path('/proc/self/stat').read_text().rsplit(')',1)[1].split()[19]
     utility.private_json(path/'relay-ready.json',{'requestSha256':state['requestSha256'],'runId':state['runId'],'sha':state['sha'],'path':str(path),'unit':unit,'pid':os.getpid(),'startTicks':start,'port':port,'host':'127.0.0.1','containerId':target['containerId'],'networkId':target['networkId'],'transport':'OWNED_LOOPBACK_RELAY','tlsTerminated':False})
     def connect():
@@ -2304,14 +2315,14 @@ def relay_child():
         try:upstream.connect((target['target'],5432))
         except OSError:upstream.close();raise
         return upstream
-    result=relay_serve(listener,connect,deadline,maximum,stop)
+    result=relay_serve(listener,connect,deadline,maximum,stop,maximum_concurrent=concurrent)
     utility.private_json(path/'relay-result.json',result)
     return 0
 
 
-def relay_serve(listener,connect,deadline,maximum,stop):
+def relay_serve(listener,connect,deadline,maximum,stop,*,maximum_concurrent=2):
     import threading,socket
-    if listener.getsockname()[0]!='127.0.0.1' or type(maximum)is not int or not 1<=maximum<=128 or deadline<=time.time():raise RuntimeError('Relay listener or immutable limit invalid')
+    if listener.getsockname()[0]!='127.0.0.1' or type(maximum)is not int or not 1<=maximum<=512 or type(maximum_concurrent)is not int or maximum_concurrent not in [2,4] or (maximum_concurrent==2 and maximum>128) or deadline<=time.time():raise RuntimeError('Relay listener or immutable limit invalid')
     workers=[];accepted=0;failures=set();peak_workers=0
     def worker(client):
         try:relay_pump(client,connect(),deadline,stop)
@@ -2319,7 +2330,7 @@ def relay_serve(listener,connect,deadline,maximum,stop):
     try:
         while time.time()<deadline and not stop.is_set() and accepted<maximum:
             workers=[x for x in workers if x.is_alive()]
-            if len(workers)>=2:stop.wait(.05);continue
+            if len(workers)>=maximum_concurrent:stop.wait(.05);continue
             try:client,address=listener.accept()
             except socket.timeout:continue
             accepted+=1
@@ -2331,7 +2342,7 @@ def relay_serve(listener,connect,deadline,maximum,stop):
         listener.close();stop.set()
         for thread in workers:thread.join(timeout=3)
     if any(x.is_alive() for x in workers):raise RuntimeError('Relay worker stop unverified')
-    return {'accepted':accepted,'maximumAccepted':maximum,'maximumConcurrentObserved':peak_workers,'maximumConcurrent':2,'bufferLimit':RELAY_BUFFER,'tlsTerminated':False,'trafficLogged':False,'failureClasses':sorted(failures),'stopped':True}
+    return {'accepted':accepted,'maximumAccepted':maximum,'maximumConcurrentObserved':peak_workers,'maximumConcurrent':maximum_concurrent,'bufferLimit':RELAY_BUFFER,'tlsTerminated':False,'trafficLogged':False,'failureClasses':sorted(failures),'stopped':True}
 
 
 def relay_child_entry():
@@ -2407,6 +2418,7 @@ class HostedRelayTransport(utility.QualificationTransport):
         PH_CONTAINER_LIMITS(container)
         if container['HostConfig'].get('CgroupParent')!=ph_slice():raise RuntimeError('Relay PostgreSQL outside aggregate slice')
         target=relay_validate_target(container,network,owner,ref)
+        state=ph_state();state.update(relayContainerRunning='PASS',relayNetworkId=network['Id']);ph_save(state)
         relay_wait_database(self.container_id)
         if (path/'relay-process.json').exists() or (path/'relay-target.json').exists():raise RuntimeError('Relay already started; no restart')
         seconds=min(480 if self.approval['mode']=='DB_TRANSPORT_ONLY' else 1680,int(deadline-time.monotonic()),int(ph_budget(ph_state())))
@@ -2429,6 +2441,7 @@ class HostedRelayTransport(utility.QualificationTransport):
                     port=r.get('port')
                     if type(port)is not int or not 1<=port<=65535 or proc.poll() is not None:raise RuntimeError('Relay listener unavailable')
                     relay_verify_unit(unit,target['target'],relay_description(path,self.binding['runId']))
+                    state=ph_state();state['relayTransportReady']='PASS';ph_save(state)
                     if self.approval.get('authenticationProbes')==2:relay_password_checks(path,self.container_id,env)
                     return str(port)
                 if proc.poll() is not None:raise RuntimeError('Relay startup failed')
@@ -2445,6 +2458,52 @@ class HostedRelayTransport(utility.QualificationTransport):
             try:self.process.wait(timeout=10)
             except subprocess.TimeoutExpired:raise RuntimeError('Relay supervisor stop unverified') from None
 
+
+
+def relay_database_diagnostics(path,state):
+    import re
+    result={k:state.get(k,'NOT_RUN') for k in ['relayContainerRunning','relayDatabaseReady','relayTransportReady']}
+    for k in list(result):result[k]='PASS' if result[k]=='PASS' else 'NOT_RUN_OR_NOT_VERIFIED'
+    result.update(jdbc='PASS' if state.get('staff')=='PASS' else 'NOT_RUN_OR_NOT_VERIFIED',tls='NOT_RUN_OR_NOT_VERIFIED',authentication='NOT_RUN_OR_NOT_VERIFIED',rawTextIncluded=False)
+    for key in ['relayContainerId','relayNetworkId']:
+        value=state.get(key);result[key]=value if isinstance(value,str) and re.fullmatch('[a-f0-9]{64}',value) else 'NOT_RETAINED'
+    result['counts']={}
+    for key,maximum in [('readinessProbes',10),('tlsConnections',2),('authenticationProbes',2)]:
+        value=state.get('dbCounts',{}).get(key,0);result['counts'][key]=value if type(value)is int and 0<=value<=maximum else 'UNKNOWN'
+    for filename,key,fields in [('tls-readiness.json','tls',['certificateAndHostnameVerified','invalidHostnameRejected']),('database-authentication.json','authentication',['validCredentialsAccepted','invalidCredentialsRejected'])]:
+        p=path/filename
+        if not p.exists():continue
+        if p.is_symlink() or p.stat().st_uid!=os.getuid() or p.stat().st_mode&0o077 or p.stat().st_size>8192:result[key]='EVIDENCE_UNVERIFIED';continue
+        try:data=json.loads(p.read_text())
+        except (OSError,ValueError):result[key]='EVIDENCE_UNVERIFIED';continue
+        if data.get('status')=='PASS' and all(data.get(k)is True for k in fields):result[key]='PASS'
+    return result
+
+def ph_combined_mode():
+    return os.environ.get('CINENEST_PART1_HOSTED_REQUEST')==RELAY_RUNTIME_REQUEST and RELAY_RUNTIME_REQUEST is not None
+
+def ph_combined_ci(opener,headers):
+    import urllib.request
+    head=os.environ['GITHUB_SHA']
+    if __import__('re').fullmatch('[a-f0-9]{40}',head) is None:raise RuntimeError('Combined CI checkout invalid')
+    url='https://api.github.com/repos/Hasitha3513/Theater-Project/actions/runs?head_sha='+head+'&per_page=20'
+    with opener.open(urllib.request.Request(url,headers=headers),timeout=15) as response:history=json.load(response)
+    for name in ['CineNest foundation','CineNest serverless qualification']:
+        rows=[x for x in history.get('workflow_runs',[]) if x.get('name')==name and x.get('event') in ['pull_request','push'] and x.get('head_sha')==head]
+        if not rows or rows[0].get('status')!='completed' or rows[0].get('conclusion')!='success':raise RuntimeError('Mandatory exact-head CI not successful')
+
+def ph_combined_history(history,run_id,sha):
+    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),48507305940:('d860f4c87d32a85a2ee83e266aa89bcc13082b6f','success'),int(run_id):(sha,None)}
+    rows=history.get('workflow_runs',[])
+    if history.get('total_count')!=10 or len(rows)!=10 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Combined hosted attempt already dispatched or history ambiguous')
+    if any(x.get('head_sha')!=ids[x['id']][0] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!=ids[x['id']][1]) for x in rows):raise RuntimeError('Combined consumed/current source history differs')
+
+def relay_limits(approved):
+    if approved.get('mode')=='DB_TRANSPORT_ONLY':
+        if approved.get('maximumRelayConnections',2)!=2 or approved.get('maximumConcurrentConnections',2)!=2:raise RuntimeError('DB-only relay limits differ')
+        return 2,2
+    if approved.get('mode')!='STAFF_SYNTHETIC_WITH_TRANSPORT' or approved.get('maximumRelayConnections')!=512 or approved.get('maximumConcurrentConnections')!=4:raise RuntimeError('Staff-only relay limits differ')
+    return 512,4
 
 if __name__=='__main__':
     arguments=sys.argv[1:]

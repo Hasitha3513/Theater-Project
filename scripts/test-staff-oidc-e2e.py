@@ -10,9 +10,26 @@ def ph_legacy_workflow_projection(value):
  if value.count(block)!=1:raise AssertionError('Exact new workflow input missing or duplicated')
  value=value.replace(block,'',1).replace(' || inputs.part1_staff_hosted','').replace(' && !inputs.part1_staff_hosted','')
  return value
+def reviewed_combined_binding_delta(functions):
+    result=dict(functions)
+    if 'tls_readiness' in result:result['tls_readiness']=result['tls_readiness'].replace("pdb_count('tlsConnections',2);",'')
+    if 'ph_cleanup' in result:result['ph_cleanup']=result['ph_cleanup'].replace("'database':relay_database_diagnostics(path,s),",'')
+    deltas={
+      'ph_request':[("RELAY_RUNTIME_REQUEST if ph_combined_mode() else ","")],
+      'ph_admission':[("    if ph_combined_mode():\n        if v['TRANSPORT_runtime_errors']():raise RuntimeError('Combined hosted authority missing, expired or consumed')\n        return state\n","")],
+      'ph_history':[("    if ph_combined_mode():return ph_combined_history(history,run_id,sha)\n","")],
+      'ph_source':[("    if ph_combined_mode():ph_combined_ci(opener,headers)\n","")],
+      'ph_runtime_env':[("CINENEST_PART1_HOSTED_REQUEST=ph_request())","CINENEST_PART1_HOSTED_REQUEST=PH_REQUEST)")],
+      'ph_stage':[("    runtime=name=='postgres-http-chromium'\n    if runtime and ph_combined_mode():remaining=min(remaining,900)\n    unit=","    runtime=name=='postgres-http-chromium';unit=")]
+    }
+    for name,pairs in deltas.items():
+        if name in result:
+            for current,previous in pairs:result[name]=result[name].replace(current,previous)
+    return result
+
 def reviewed_legacy_relay_delta(functions):
     # Remove ONLY separately Owner-admitted additions, then retain exact old-code assertions.
-    result=dict(functions)
+    result=reviewed_combined_binding_delta(functions)
     if 'ph_container_limits' in result:result['ph_container_limits']=result['ph_container_limits'].replace("    if PH_ACTIVE_RELAY is not None:\n        PH_ACTIVE_RELAY.authorize(path);PH_ACTIVE_RELAY.network=info\n        relay_validate_target(container,info,json.loads((path/'ownership.json').read_text()),ref)\n        return\n",'')
     if 'tls_readiness' in result:result['tls_readiness']=result['tls_readiness'].replace("    if PH_ACTIVE_RELAY is not None:\n        PH_ACTIVE_RELAY.authorize(evidence)\n        config=json.loads((evidence/'database-ownership.json').read_text());port=int(config['port'])\n        if config.get('transport')!='EXPLICIT_TEST_ADAPTER' or not 1<=port<=65535:raise RuntimeError('Relay TLS endpoint evidence differs')\n        valid=pdb_tls(port,evidence/'tls/ca.crt','localhost')\n        if valid!='PASS':raise RuntimeError('Relay TLS validation failed')\n        invalid=pdb_tls(port,evidence/'tls/ca.crt','unapproved.invalid')\n        if valid!='PASS' or invalid!='CERTIFICATE_REJECTED':raise RuntimeError('Relay TLS or hostname negative control failed')\n        utility.private_json(evidence/'tls-readiness.json',{'status':'PASS','certificateAndHostnameVerified':True,'invalidHostnameRejected':True,'sqlExecuted':False,'plaintextFallback':False,'automaticRetry':False});return\n",'')
     if 'ph_cleanup_resources' in result:result['ph_cleanup_resources']=result['ph_cleanup_resources'].replace(';relay_stop(path);ref=', ';ref=')
@@ -1230,6 +1247,7 @@ class DatabaseOnlyAdmissionControls(unittest.TestCase):
   old=subprocess.check_output(['git','show','f156ada9219027517d9b99a4e8a7b6cbe0aa41d0:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);new=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
   def fs(t):return {n.name:ast.get_source_segment(t,n) for n in ast.parse(t).body if isinstance(n,ast.FunctionDef)}
   a,b=fs(old),fs(new)
+  b=reviewed_combined_binding_delta(b)
   b['ph_container_limits']=b['ph_container_limits'].replace("    if PH_ACTIVE_RELAY is not None:\n        PH_ACTIVE_RELAY.authorize(path);PH_ACTIVE_RELAY.network=info\n        relay_validate_target(container,info,json.loads((path/'ownership.json').read_text()),ref)\n        return\n",'')
   b['ph_cleanup_resources']=b['ph_cleanup_resources'].replace(';relay_stop(path);ref=', ';ref=')
   b['ph_cleanup']=b['ph_cleanup'].replace("'relay':relay_diagnostics(path),",'')
@@ -1371,14 +1389,14 @@ class DatabaseOnlyBindingSuccessorControls(unittest.TestCase):
   def functions(t):return {n.name:ast.get_source_segment(t,n) for n in ast.parse(t).body if isinstance(n,ast.FunctionDef)}
   a,b=functions(old),functions(new)
   b=reviewed_legacy_relay_delta(b)
-  added={'relay_selected','relay_execute','relay_authority','relay_validate_target','relay_pump','relay_description','relay_require_absent','relay_wait_database','relay_password_checks','relay_unit_arguments','relay_verify_unit','relay_child','relay_child_authority','relay_read_record','digest_bytes','relay_read_target','relay_serve','relay_child_entry','relay_stop','relay_failure_code','relay_diagnostics'}
+  added={'relay_selected','relay_execute','relay_authority','relay_validate_target','relay_pump','relay_description','relay_require_absent','relay_wait_database','relay_password_checks','relay_unit_arguments','relay_verify_unit','relay_child','relay_child_authority','relay_read_record','digest_bytes','relay_read_target','relay_serve','relay_child_entry','relay_stop','relay_failure_code','relay_diagnostics','ph_combined_mode','ph_combined_history','ph_combined_ci','relay_limits','relay_database_diagnostics'}
   self.assertEqual(set(b),set(a)|added)
   b['tls_readiness']=b['tls_readiness'].replace("    if PH_ACTIVE_RELAY is not None:\n        PH_ACTIVE_RELAY.authorize(evidence)\n        config=json.loads((evidence/'database-ownership.json').read_text());port=int(config['port'])\n        if config.get('transport')!='EXPLICIT_TEST_ADAPTER' or not 1<=port<=65535:raise RuntimeError('Relay TLS endpoint evidence differs')\n        valid=pdb_tls(port,evidence/'tls/ca.crt','localhost')\n        if valid!='PASS':raise RuntimeError('Relay TLS validation failed')\n        invalid=pdb_tls(port,evidence/'tls/ca.crt','unapproved.invalid')\n        if valid!='PASS' or invalid!='CERTIFICATE_REJECTED':raise RuntimeError('Relay TLS or hostname negative control failed')\n        utility.private_json(evidence/'tls-readiness.json',{'status':'PASS','certificateAndHostnameVerified':True,'invalidHostnameRejected':True,'sqlExecuted':False,'plaintextFallback':False,'automaticRetry':False});return\n",'')
   for name in set(a)-{'ph_main','ph_container_limits','ph_cleanup_resources','ph_cleanup','pdb_diagnose','pdb_cleanup','pdb_failure_code'}:self.assertEqual(a[name],b[name],name)
  def test_workflow_changes_only_request_and_concurrency_binding(self):
   import subprocess
   old=subprocess.check_output(['git','show','dba72f3ba5f535fba2ea740f2565f762be194127:.github/workflows/foundation.yml'],cwd=R,text=True);new=(R/'.github/workflows/foundation.yml').read_text()
-  normalized=new.replace('          python3 -B scripts/test-staff-oidc-e2e.py SecureRelayOfflineControls SecureRelaySocketControls SecureRelayDatabaseControls\n','').replace('          python3 -B scripts/test-customer-credential.py\n','').replace('          python3 -B scripts/test-staff-oidc-e2e.py DockerProjectionOfflineControls\n','').replace(m.PDB_REQUEST,'9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e').replace('part1-db-only-b6b77251','part1-db-only-9475b8ed');self.assertEqual(old,normalized)
+  normalized=new.replace('          package-manager-cache: false\n','').replace(m.RELAY_RUNTIME_REQUEST,m.PH_REQUEST).replace('part1-staff-hosted-f3bbdaa8','part1-staff-hosted-2371c365').replace('          python3 -B scripts/test-staff-oidc-e2e.py SecureRelayOfflineControls SecureRelaySocketControls SecureRelayDatabaseControls CombinedTransportAdmissionControls\n','').replace('          python3 -B scripts/test-customer-credential.py\n','').replace('          python3 -B scripts/test-staff-oidc-e2e.py DockerProjectionOfflineControls\n','').replace(m.PDB_REQUEST,'9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e').replace('part1-db-only-b6b77251','part1-db-only-9475b8ed');self.assertEqual(old,normalized)
  def test_successor_integrity_and_predecessor_rearming_rejected(self):
   import copy,runpy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];self.assertEqual(state['databaseProjectionVerificationAttempt']['requestSha256'],m.PDB_REQUEST);self.assertEqual(state['databaseEndpointDiagnosticAttempt']['status'],'CLOSED_CONSUMED')
@@ -1485,19 +1503,19 @@ class SecureRelayOfflineControls(unittest.TestCase):
    c,n,o,r=self.fixture();mutate(c,n)
    with self.subTest(case=mutations.index(mutate)),self.assertRaises(RuntimeError):m.relay_validate_target(c,n,o,r)
  def test_source_approval_cannot_create_runtime_authority(self):
-  with patch.object(m,'relay_unit_arguments') as start,self.assertRaisesRegex(RuntimeError,'Separate verified relay runtime admission missing'):m.HostedRelayTransport()
+  with patch.object(m,'RELAY_RUNTIME_REQUEST',None),patch.object(m,'relay_unit_arguments') as start,self.assertRaisesRegex(RuntimeError,'Separate verified relay runtime admission missing'):m.HostedRelayTransport()
   start.assert_not_called()
  def test_child_rejects_flags_without_compiled_runtime_anchors(self):
-  with patch.dict(m.os.environ,{'CINENEST_RELAY_READY':'true','CINENEST_PART1_HOSTED_REQUEST':'forged'}),self.assertRaisesRegex(RuntimeError,'Separate verified relay runtime admission missing'):m.relay_child_authority()
+  with patch.object(m,'RELAY_RUNTIME_REQUEST',None),patch.dict(m.os.environ,{'CINENEST_RELAY_READY':'true','CINENEST_PART1_HOSTED_REQUEST':'forged'}),self.assertRaisesRegex(RuntimeError,'Separate verified relay runtime admission missing'):m.relay_child_authority()
  def test_lightweight_record_reader_is_integrity_checked(self):
-  record=m.relay_read_record();self.assertEqual(record['transportSourceAuthority']['requestSha256'],m.RELAY_SOURCE_REQUEST);self.assertEqual(record['transportExecutionAttempt']['status'],'NOT_AUTHORIZED')
+  record=m.relay_read_record();self.assertEqual(record['transportSourceAuthority']['requestSha256'],m.RELAY_SOURCE_REQUEST);self.assertEqual(record['transportExecutionAttempt']['requestSha256'],m.RELAY_RUNTIME_REQUEST);self.assertEqual(record['transportExecutionAttempt']['ownerApproval'],'APPROVED')
   with tempfile.TemporaryDirectory() as t:
    root=Path(t);(root/'knowledge/execution').mkdir(parents=True);(root/'knowledge/execution/validate_execution.py').write_text("PH_RECORD=json.loads('{}')\nPH_RECORD_SHA='forged'\n")
    with patch.object(m,'ROOT',root),self.assertRaises(RuntimeError):m.relay_read_record()
  def test_actual_child_cli_cannot_start_under_source_only_approval(self):
   import subprocess,sys
-  result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-relay-child'],input='synthetic-private-body',capture_output=True,text=True,timeout=5)
-  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_AUTHORITY_MISSING');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
+  result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-relay-child'],input=json.dumps({'public':{},'path':'/tmp/synthetic-private-body','targetSha256':'0'*64}),capture_output=True,text=True,timeout=5)
+  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_JOB_IDENTITY');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
  def test_child_failure_is_sanitized(self):
   import contextlib,io
   out=io.StringIO()
@@ -1629,6 +1647,24 @@ class SecureRelaySocketControls(unittest.TestCase):
   thread.join(timeout=4);self.assertFalse(thread.is_alive());self.assertEqual(len(calls),2);self.assertEqual(result[0]['accepted'],2);self.assertLessEqual(result[0]['maximumConcurrentObserved'],2)
   with self.assertRaises(OSError):socket.create_connection(('127.0.0.1',port),timeout=.2)
 
+ def test_four_stream_staff_limit_is_actual_and_cleanup_is_bounded(self):
+  import socket,threading,time
+  listener=socket.socket();listener.bind(('127.0.0.1',0));listener.listen(8);listener.settimeout(.1);port=listener.getsockname()[1];stop=threading.Event();calls=[];peers=[];results=[]
+  def connect():
+   a,b=socket.socketpair();peers.append(b);calls.append(1);return a
+  thread=threading.Thread(target=lambda:results.append(m.relay_serve(listener,connect,time.time()+4,512,stop,maximum_concurrent=4)));thread.start();clients=[]
+  try:
+   clients=[socket.create_connection(('127.0.0.1',port),timeout=1) for _ in range(5)]
+   deadline=time.monotonic()+2
+   while len(calls)<4 and time.monotonic()<deadline:time.sleep(.01)
+   self.assertEqual(len(calls),4);time.sleep(.1);self.assertEqual(len(calls),4)
+  finally:
+   stop.set()
+   for x in clients+peers:x.close()
+   thread.join(timeout=3)
+  self.assertFalse(thread.is_alive());self.assertEqual(results[0]['maximumConcurrentObserved'],4);self.assertEqual(results[0]['maximumConcurrent'],4);self.assertEqual(results[0]['accepted'],4)
+  with self.assertRaises(OSError):socket.create_connection(('127.0.0.1',port),timeout=.2)
+
 class SecureRelayDatabaseControls(unittest.TestCase):
  def test_readiness_is_bounded_and_not_inferred_from_logs(self):
   state={'relayContainerId':'c'*64,'dbCounts':{}}
@@ -1666,19 +1702,91 @@ class SecureRelayDatabaseControls(unittest.TestCase):
   for responses,expected_calls in [(['PASS','CERTIFICATE_REJECTED'],2),(['CERTIFICATE_REJECTED'],1),(['PASS','PASS'],2)]:
    with tempfile.TemporaryDirectory() as t:
     p=Path(t);(p/'database-ownership.json').write_text(json.dumps({'port':'32123','transport':'EXPLICIT_TEST_ADAPTER'}))
-    with patch.object(m,'PH_ACTIVE_RELAY',adapter),patch.object(m,'pdb_tls',side_effect=responses) as tls:
+    with patch.object(m,'PH_ACTIVE_RELAY',adapter),patch.object(m,'pdb_count') as count,patch.object(m,'pdb_tls',side_effect=responses) as tls:
      if responses==['PASS','CERTIFICATE_REJECTED']:m.tls_readiness(p,0);self.assertTrue(json.loads((p/'tls-readiness.json').read_text())['invalidHostnameRejected'])
      else:
       with self.assertRaises(RuntimeError):m.tls_readiness(p,0)
       self.assertFalse((p/'tls-readiness.json').exists())
-     self.assertEqual(tls.call_count,expected_calls)
+     self.assertEqual(tls.call_count,expected_calls);self.assertEqual(count.call_count,expected_calls)
  def test_diagnostic_codes_and_custody_never_expose_raw_errors(self):
   self.assertEqual(m.relay_failure_code(RuntimeError('Relay target integrity mismatch')),'RELAY_TARGET_INTEGRITY');self.assertEqual(m.relay_failure_code(RuntimeError('synthetic-private')),'RELAY_UNCLASSIFIED_SAFE_STOP')
   with tempfile.TemporaryDirectory() as t:
    p=Path(t);f=p/'relay-failure.json';f.write_text(json.dumps({'code':'synthetic-private'}));f.chmod(0o600);self.assertNotIn('synthetic-private',json.dumps(m.relay_diagnostics(p)));f.chmod(0o644);self.assertEqual(m.relay_diagnostics(p)['code'],'RELAY_EVIDENCE_CUSTODY')
  def test_lightweight_reader_fits_approved_64mib_limit(self):
   import subprocess,sys
-  code="import resource,runpy,json;resource.setrlimit(resource.RLIMIT_AS,(64*1024**2,64*1024**2));m=runpy.run_path('scripts/verify-staff-oidc-e2e.py');r=m['relay_read_record']();assert r['transportExecutionAttempt']['status']=='NOT_AUTHORIZED';print(next(x.split()[1] for x in open('/proc/self/status') if x.startswith('VmHWM:')))"
+  code="import resource,runpy,json;resource.setrlimit(resource.RLIMIT_AS,(64*1024**2,64*1024**2));m=runpy.run_path('scripts/verify-staff-oidc-e2e.py');r=m['relay_read_record']();assert r['transportExecutionAttempt']['requestSha256']=='f3bbdaa80b4e40c8eb2996379a402e452010d4dfbfb58e5ddf5ccedba034d928';print(next(x.split()[1] for x in open('/proc/self/status') if x.startswith('VmHWM:')))"
   result=subprocess.run([sys.executable,'-B','-c',code],cwd=R,capture_output=True,text=True,timeout=10);self.assertEqual(result.returncode,0);self.assertLess(int(result.stdout.strip()),65536)
+
+class CombinedTransportAdmissionControls(unittest.TestCase):
+ def test_exact_genuine_request_and_owner_binding(self):
+  import hashlib,runpy
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));a=v['PH_RECORD']['transportExecutionAttempt'];self.assertEqual(hashlib.sha256(a['requestRaw'].encode()).hexdigest(),m.RELAY_RUNTIME_REQUEST);self.assertEqual(hashlib.sha256(a['ownerEvidenceRaw'].encode()).hexdigest(),m.RELAY_RUNTIME_OWNER_EVIDENCE);self.assertEqual(v['TRANSPORT_record_errors'](v['PH_RECORD']),[])
+ def test_altered_or_rearmed_approval_is_rejected(self):
+  import copy,runpy
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))
+  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797006159),('attemptsConsumed',1),('dispatches',1)]:
+   bad=copy.deepcopy(v['PH_RECORD']);bad['transportExecutionAttempt'][key]=value
+   with self.subTest(key=key):self.assertTrue(v['TRANSPORT_record_errors'](bad))
+ def test_runtime_requires_fresh_review_unconsumed_slot_and_fixed_expiry(self):
+  import copy,runpy
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));record=copy.deepcopy(v['PH_RECORD']);record['qualification']['combinedSourcePreparation']={'result':'PASS'};g=v['TRANSPORT_runtime_errors'].__globals__
+  with patch.dict(g,{'PH_errors':lambda:[],'PH_RECORD':record}),patch.object(m.time,'time',return_value=1796919759):self.assertEqual(v['TRANSPORT_runtime_errors'](),[])
+  for now in [1796919757,1797006158,1797006159]:
+   with patch.dict(g,{'PH_errors':lambda:[],'PH_RECORD':record}),patch.object(m.time,'time',return_value=now):self.assertTrue(v['TRANSPORT_runtime_errors']())
+  record['transportExecutionAttempt'].update(status='CLOSED_CONSUMED',attemptsConsumed=1,dispatches=1)
+  with patch.dict(g,{'PH_errors':lambda:[],'PH_RECORD':record}):self.assertTrue(v['TRANSPORT_runtime_errors']())
+ def test_staff_capacity_and_db_only_capacity_are_distinct(self):
+  self.assertEqual(m.relay_limits({'mode':'STAFF_SYNTHETIC_WITH_TRANSPORT','maximumRelayConnections':512,'maximumConcurrentConnections':4}),(512,4));self.assertEqual(m.relay_limits({'mode':'DB_TRANSPORT_ONLY'}),(2,2))
+  for a in [{'mode':'STAFF_SYNTHETIC_WITH_TRANSPORT','maximumRelayConnections':513,'maximumConcurrentConnections':4},{'mode':'STAFF_SYNTHETIC_WITH_TRANSPORT','maximumRelayConnections':512,'maximumConcurrentConnections':5},{'mode':'DB_TRANSPORT_ONLY','maximumRelayConnections':512},{'mode':'DB_TRANSPORT_ONLY','maximumConcurrentConnections':4},{'mode':'FORGED'}]:
+   with self.subTest(a=a),self.assertRaises(RuntimeError):m.relay_limits(a)
+ def test_connection_ceilings_and_unknown_parameters_fail_closed(self):
+  import time,threading
+  class Listener:
+   def getsockname(self):return ('127.0.0.1',32123)
+  for accepted,concurrent in [(513,4),(129,2),(512,5),(0,4)]:
+   with self.subTest(accepted=accepted,concurrent=concurrent),self.assertRaises(RuntimeError):m.relay_serve(Listener(),lambda:None,time.time()+2,accepted,threading.Event(),maximum_concurrent=concurrent)
+ def test_512_connection_budget_stops_without_513th_accept(self):
+  import time,threading
+  class Client:
+   def close(self):pass
+  class Listener:
+   calls=0;closed=False
+   def getsockname(self):return ('127.0.0.1',32123)
+   def accept(self):self.calls+=1;return Client(),('127.0.0.1',32124)
+   def close(self):self.closed=True
+  listener=Listener()
+  with patch.object(m,'relay_pump',return_value=0):result=m.relay_serve(listener,lambda:Client(),time.time()+8,512,threading.Event(),maximum_concurrent=4)
+  self.assertEqual(listener.calls,512);self.assertEqual(result['accepted'],512);self.assertLessEqual(result['maximumConcurrentObserved'],4);self.assertTrue(result['stopped']);self.assertTrue(listener.closed)
+ def test_single_new_history_slot_preserves_nine_consumed_runs(self):
+  import ast,inspect,copy
+  node=next(n for n in ast.walk(ast.parse(inspect.getsource(m.ph_combined_history))) if isinstance(n,ast.Dict));ids={ast.literal_eval(k):ast.literal_eval(v) for k,v in zip(node.keys,node.values) if isinstance(k,ast.Constant)}
+  rows=[{'id':k,'head_sha':v[0],'conclusion':v[1],'head_branch':m.PH_BRANCH} for k,v in ids.items()]+[{'id':99999,'head_sha':'a'*40,'conclusion':None,'head_branch':m.PH_BRANCH}];history={'total_count':10,'workflow_runs':rows};m.ph_combined_history(history,'99999','a'*40)
+  for bad in [dict(history,total_count=11),dict(history,workflow_runs=rows[:-1]),dict(history,workflow_runs=[dict(rows[0],head_sha='b'*40),*rows[1:]])]:
+   with self.assertRaises(RuntimeError):m.ph_combined_history(bad,'99999','a'*40)
+ def test_exact_head_ci_required_before_runtime_reservation(self):
+  import io,copy
+  from unittest.mock import Mock
+  head='a'*40;rows=[{'name':n,'event':'pull_request','head_sha':head,'status':'completed','conclusion':'success'} for n in ['CineNest foundation','CineNest serverless qualification']]
+  def response(rows):
+   opener=Mock();opener.open.side_effect=lambda *a,**k:io.StringIO(json.dumps({'workflow_runs':rows}));return opener
+  with patch.dict(m.os.environ,{'GITHUB_SHA':head}):
+   m.ph_combined_ci(response(rows),{'Authorization':'Bearer synthetic-only'})
+   for bad in [[],rows[:1],[dict(rows[0],head_sha='b'*40),rows[1]],[dict(rows[0],conclusion='failure'),rows[1]],[dict(rows[0],event='workflow_dispatch'),rows[1]],[dict(rows[0],status='in_progress'),rows[1]]]:
+    with self.assertRaises(RuntimeError):m.ph_combined_ci(response(bad),{})
+ def test_only_combined_mode_selects_relay_and_cache_writes_are_disabled(self):
+  with patch.dict(m.os.environ,{'CINENEST_PART1_HOSTED_REQUEST':'forged'}),patch.object(m.runpy,'run_path',side_effect=AssertionError('No authority read for other modes')):self.assertFalse(m.relay_selected())
+  text=(R/'.github/workflows/foundation.yml').read_text().split('\n  part1-staff-hosted:',1)[1].split('\n  part1-tooling-only:',1)[0];self.assertIn('package-manager-cache: false',text);self.assertNotIn('upload-artifact',text)
+ def test_stage_duration_is_bounded_and_original_limits_remain(self):
+  import inspect
+  text=inspect.getsource(m.ph_stage);self.assertIn("if runtime and ph_combined_mode():remaining=min(remaining,900)",text);self.assertIn('MemoryMax=',text);self.assertIn('IPAddressDeny=any',text)
+
+ def test_database_result_distinguishes_actual_proofs_and_redacts_input(self):
+  state={'relayContainerRunning':'PASS','relayDatabaseReady':'PASS','relayTransportReady':'PASS','relayContainerId':'c'*64,'relayNetworkId':'b'*64,'staff':'NOT_RUN','dbCounts':{'readinessProbes':1,'tlsConnections':2,'authenticationProbes':2}}
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t);self.assertNotEqual(m.relay_database_diagnostics(p,state)['jdbc'],'PASS')
+   for filename,fields in [('tls-readiness.json',['certificateAndHostnameVerified','invalidHostnameRejected']),('database-authentication.json',['validCredentialsAccepted','invalidCredentialsRejected'])]:
+    data=dict(status='PASS',private='synthetic-private');data.update({k:True for k in fields});f=p/filename;f.write_text(json.dumps(data));f.chmod(0o600)
+   result=m.relay_database_diagnostics(p,state);self.assertEqual(result['tls'],'PASS');self.assertEqual(result['authentication'],'PASS');self.assertNotIn('synthetic-private',json.dumps(result));self.assertNotEqual(result['jdbc'],'PASS')
+   (p/'database-authentication.json').chmod(0o644);self.assertEqual(m.relay_database_diagnostics(p,state)['authentication'],'EVIDENCE_UNVERIFIED')
 
 if __name__=='__main__':unittest.main()

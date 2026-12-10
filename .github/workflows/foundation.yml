@@ -86,7 +86,7 @@ jobs:
           python3 -B scripts/test-ci-classify.py
           python3 -B scripts/test-hosted-containers.py
           python3 -B scripts/test-staff-oidc-e2e.py DockerProjectionOfflineControls
-          python3 -B scripts/test-staff-oidc-e2e.py SecureRelayOfflineControls SecureRelaySocketControls SecureRelayDatabaseControls
+          python3 -B scripts/test-staff-oidc-e2e.py SecureRelayOfflineControls SecureRelaySocketControls SecureRelayDatabaseControls CombinedTransportAdmissionControls
           python3 -B scripts/test-customer-credential.py
       - name: Focused inert checks
         if: steps.classify.outputs.category == 'INERT_ONLY' || hashFiles('scripts/verify-recovery.py', 'scripts/test-recovery.py') != ''
@@ -389,10 +389,10 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: part1-staff-hosted-2371c365
+      group: part1-staff-hosted-f3bbdaa8
       cancel-in-progress: false
     env:
-      CINENEST_PART1_HOSTED_REQUEST: 2371c365eb90aad8e795106fb9069153e83e1514c66ad2ee1766998b17f07570
+      CINENEST_PART1_HOSTED_REQUEST: f3bbdaa80b4e40c8eb2996379a402e452010d4dfbfb58e5ddf5ccedba034d928
       CINENEST_PART1_EXPECTED_SHA: ${{ inputs.expected_sha }}
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
@@ -408,6 +408,7 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version-file: frontend/.node-version
+          package-manager-cache: false
       - name: Actual memory and nonroot Chromium sandbox qualification
         run: python3 -B scripts/verify-staff-oidc-e2e.py --part1-hosted-entry tools
       - name: Fetch exact Temurin archive (setup-java v5 cannot parse four-part patch strings)
