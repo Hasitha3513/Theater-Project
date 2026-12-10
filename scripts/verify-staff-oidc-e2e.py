@@ -1488,6 +1488,10 @@ def ph_failure_diagnostics(stage,log,code):
     result['httpStatuses']=sorted({int(x) for x in re.findall(r'(?i)(?:HTTP/[0-9.]+\s+|status(?: code)?[ :=]+)([45][0-9]{2})\b',text)})
     outcomes=re.findall(r'Finished with result: (exit-code|oom-kill|timeout|signal|success)\b',text)
     result['unitResult']=outcomes[-1] if outcomes else 'UNKNOWN'
+    guards={'WORKER_ENVIRONMENT':'Unsafe hosted application environment','WORKER_CGROUP':'Hosted application outside owned bounded worker','WORKER_ISOLATION':'Hosted worker isolation unverified','WORKER_EXECUTABLE':'Hosted worker executable refused','SOURCE_CONTEXT':'Exact hosted identity/ref/first-attempt context required','SOURCE_INTEGRITY':'Exact hosted successor source admission unavailable','SOURCE_CHECKOUT':'Hosted exact checkout differs','RESOURCE_CAPS':'Application limits must be <=3 CPU/7 GiB/1024 tasks with no swap','WRAPPER_FETCH':'Failed to fetch','WRAPPER_HOME':'HOME:','PYTHON_ATTRIBUTE':'AttributeError:','PYTHON_NAME':'NameError:','PYTHON_KEY':'KeyError:','PYTHON_IMPORT':'ModuleNotFoundError:'}
+    result['workerFailureCodes']=sorted(key for key,phrase in guards.items() if phrase in text)
+    result['workerSourceLines']=[int(x) for x in re.findall(r'verify-staff-oidc-e2e\.py[\"\'], line ([0-9]{1,5})',text)][-8:]
+    if result['workerFailureCodes'] and result['classification']=='UNKNOWN':result['classification']='ATTRIBUTED_FIXED_CODES'
     result['automaticRetry']=False;result['rawTextIncluded']=False
     return result
 def ph_runtime_browser(path,env):

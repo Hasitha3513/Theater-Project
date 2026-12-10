@@ -884,14 +884,23 @@ class FreshHostedAttemptControls(unittest.TestCase):
   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));record=v['PH_RECORD']
   self.assertEqual(record['qualification']['hostedRun']['hostedAttemptsConsumed'],1)
   self.assertEqual(record['runtimeAttempt']['requestSha256'],m.PH_REQUEST)
-  self.assertEqual(record['runtimeAttempt']['attemptsConsumed'],0)
-  self.assertEqual(m.ph_admission(),record)
+  self.assertEqual(record['runtimeAttempt']['attemptsConsumed'],1)
+  with self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
+  import copy
+  ready=copy.deepcopy(record);ready['runtimeAttempt'].update(status='READY',attemptsConsumed=0)
+  with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':ready}):self.assertEqual(m.ph_admission(),ready)
  def test_missing_altered_and_consumed_fresh_authority_rejected(self):
   import copy
   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('status','BLOCKED'),('attemptsConsumed',1),('requestSha256','0'*64),('requestRaw','{}')]:
+  for key,value in [('status','BLOCKED'),('attemptsConsumed',0),('requestSha256','0'*64),('requestRaw','{}')]:
    bad=copy.deepcopy(v['PH_RECORD']);bad['runtimeAttempt'][key]=value
    with self.subTest(key=key):self.assertTrue(v['PH_errors'](bad))
+ def test_worker_guard_diagnostics_are_fixed_and_secret_safe(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'log';p.write_text('RuntimeError: Hosted worker isolation unverified\nsecret-token-must-not-escape\nFile \"/private/scripts/verify-staff-oidc-e2e.py\", line 1642\n')
+   value=m.ph_failure_diagnostics('backend-toolchain',p,1)
+   self.assertEqual(value['workerFailureCodes'],['WORKER_ISOLATION']);self.assertEqual(value['workerSourceLines'],[1642])
+   self.assertNotIn('secret-token',json.dumps(value));self.assertNotIn('/private',json.dumps(value))
  def test_first_dispatch_is_exact_head_scoped(self):
   import inspect
   text=inspect.getsource(m.ph_source)
