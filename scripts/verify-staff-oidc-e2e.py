@@ -1802,12 +1802,24 @@ def pdb_run(args,timeout=15,**kwargs):
     if s.get('dbStartedEpoch') is not None:remaining=min(remaining,600-(time.time()-s['dbStartedEpoch'])-120)
     if remaining<=0:raise RuntimeError('DB diagnostic cleanup reserve exhausted')
     return PH_ORIGINAL_RUN(args,timeout=max(1,min(timeout,int(remaining))),**kwargs)
-def pdb_projection():
-    return '{"Id":{{json .Id}},"Name":{{json .Name}},"Config":{"Image":{{json .Config.Image}},"Labels":{{json .Config.Labels}},"ExposedPorts":{{json .Config.ExposedPorts}}},"State":{"Status":{{json .State.Status}},"Running":{{json .State.Running}},"ExitCode":{{json .State.ExitCode}},"OOMKilled":{{json .State.OOMKilled}},"Dead":{{json .State.Dead}},"Restarting":{{json .State.Restarting}},"HealthStatus":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}}},"HostConfig":{"NanoCpus":{{json .HostConfig.NanoCpus}},"Memory":{{json .HostConfig.Memory}},"MemorySwap":{{json .HostConfig.MemorySwap}},"PidsLimit":{{json .HostConfig.PidsLimit}},"ShmSize":{{json .HostConfig.ShmSize}},"Tmpfs":{{json .HostConfig.Tmpfs}},"CgroupParent":{{json .HostConfig.CgroupParent}},"Privileged":{{json .HostConfig.Privileged}},"RestartPolicy":{{json .HostConfig.RestartPolicy}},"NetworkMode":{{json .HostConfig.NetworkMode}},"PortBindings":{{json .HostConfig.PortBindings}}},"NetworkSettings":{"SandboxID":{{json .NetworkSettings.SandboxID}},"Ports":{{json .NetworkSettings.Ports}},"Networks":{{json .NetworkSettings.Networks}}}'
+def pdb_projection(cleanup=False):
+    # Build balanced JSON; index handles absent optional fields in Docker's strict raw-map fallback.
+    def leaf(*keys):return '{{json (index . '+' '.join(json.dumps(k) for k in keys)+')}}'
+    def obj(items):return '{'+','.join(json.dumps(k)+':'+v for k,v in items)+'}'
+    if cleanup:
+        return obj([('Id',leaf('Id')),('Name',leaf('Name')),('Config',obj([('Labels',leaf('Config','Labels'))])),('State',obj([('Running',leaf('State','Running'))]))])
+    config=obj([(k,leaf('Config',k)) for k in ['Image','Labels','ExposedPorts']])
+    state=[(k,leaf('State',k)) for k in ['Status','Running','ExitCode','OOMKilled','Dead','Restarting']]
+    state.append(('HealthStatus','{{with (index . "State" "Health")}}{{json (index . "Status")}}{{else}}null{{end}}'))
+    host=obj([(k,leaf('HostConfig',k)) for k in ['NanoCpus','Memory','MemorySwap','PidsLimit','ShmSize','Tmpfs','CgroupParent','Privileged','RestartPolicy','NetworkMode','PortBindings']])
+    network=obj([(k,leaf('NetworkSettings',k)) for k in ['SandboxID','Ports','Networks']])
+    return obj([('Id',leaf('Id')),('Name',leaf('Name')),('Config',config),('State',obj(state)),('HostConfig',host),('NetworkSettings',network)])
 def pdb_container(path,cleanup=False):
     pdb_count('containerInspections',3);owner=json.loads((path/'ownership.json').read_text())
-    data=json.loads((pdb_cleanup_run if cleanup else pdb_run)(['docker','container','inspect',owner['name'],'--format',pdb_projection()]))
+    data=json.loads((pdb_cleanup_run if cleanup else pdb_run)(['docker','container','inspect',owner['name'],'--format',pdb_projection(cleanup=cleanup)]))
     if data.get('Name')!='/'+owner['name'] or data.get('Config',{}).get('Labels',{}).get(utility.LABEL)!=owner['owner']:raise RuntimeError('DB diagnostic foreign container refused')
+    if not __import__('re').fullmatch('[a-f0-9]{64}',data.get('Id','')):raise RuntimeError('DB diagnostic container metadata malformed')
+    if cleanup and type(data.get('State',{}).get('Running')) is not bool:raise RuntimeError('DB cleanup running state unavailable')
     s=ph_state()
     if s.get('dbContainerId') and s['dbContainerId']!=data.get('Id'):raise RuntimeError('DB diagnostic container identity drift')
     return data
@@ -1863,7 +1875,7 @@ def pdb_snapshot(container,network):
     d['gatewayMode']=options.get('com.docker.network.bridge.gateway_mode_ipv4') if options.get('com.docker.network.bridge.gateway_mode_ipv4') in ['nat','routed','nat-unprotected','isolated'] else 'DEFAULT_OR_UNKNOWN'
     d['postgresExposed']=isinstance(container['Config'].get('ExposedPorts'),dict) and '5432/tcp' in container['Config']['ExposedPorts'];d['topology']='HOST_TO_CONTAINER_LOOPBACK_PUBLISHED_PORT'
     d['healthStatus']=container['State'].get('HealthStatus') if container['State'].get('HealthStatus') in ['healthy','unhealthy','starting'] else 'NONE_OR_UNKNOWN'
-    d['networkModeIsOwnedInternal']=container['HostConfig'].get('NetworkMode')==network['Name'];d['networkNamespacePresent']=__import__('re').fullmatch('[a-f0-9]{64}',container['NetworkSettings'].get('SandboxID','')) is not None
+    d['networkModeIsOwnedInternal']=container['HostConfig'].get('NetworkMode')==network['Name'];sandbox=container['NetworkSettings'].get('SandboxID');d['networkNamespacePresent']=isinstance(sandbox,str) and __import__('re').fullmatch('[a-f0-9]{64}',sandbox) is not None
     return d
 def pdb_tls(port,ca,hostname):
     import socket,ssl,struct
@@ -1885,7 +1897,11 @@ def pdb_failure_code(failure):
         for text,code in known.items():
             if failure.args==(text,):return code
     if isinstance(failure,subprocess.TimeoutExpired):return 'COMMAND_TIMEOUT'
-    if isinstance(failure,subprocess.CalledProcessError):return 'COMMAND_NONZERO'
+    if isinstance(failure,subprocess.CalledProcessError):
+        error=failure.stderr[-65536:] if isinstance(failure.stderr,str) else ''
+        if 'template' in error.lower() and 'Health' in error and ('map has no entry' in error or "can't evaluate field" in error):return 'INSPECT_OPTIONAL_HEALTH_TEMPLATE'
+        if 'template parsing error' in error.lower():return 'INSPECT_TEMPLATE_ERROR'
+        return 'COMMAND_NONZERO'
     return 'UNCLASSIFIED_SAFE_STOP'
 def pdb_diagnose():
     import platform,secrets
@@ -1963,7 +1979,7 @@ def pdb_cleanup():
         if s.get('dbImageAcquired') and not s.get('initialImages',{}).get(utility.IMAGE,True) and hosted_image_present(utility.IMAGE):pdb_cleanup_run(['docker','image','rm',utility.IMAGE],timeout=30)
     except Exception as failure:errors.append(type(failure).__name__)
     s=ph_state();s['cleanup']='FAIL' if errors else 'PASS';s['dbCleanupComplete']=not errors;ph_save(s)
-    summary={'requestSha256':PDB_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'image':utility.IMAGE,'resources':s.get('resources',{}),'dockerVersion':s.get('dockerVersion',{}),'snapshots':s.get('dbSnapshots',[]),'startup':s.get('dbStartup',{}),'result':s.get('dbResult',{'diagnostic':'FAIL_STOPPED','cause':'UNKNOWN'}),'counts':s.get('dbCounts',{}),'failureStage':s.get('dbStage') if s.get('dbStage') in PDB_STAGES else 'UNKNOWN','failureCode':s.get('dbFailureCode','NONE'),'failureClass':s.get('dbFailureClass','NONE'),'cleanup':s['cleanup'],'cleanupFailureClasses':sorted(set(errors)),'rawLogsUploaded':False,'staff':'NOT_RUN','applicationStarted':False,'production':'NO_GO'}
+    summary={'requestSha256':PDB_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'image':utility.IMAGE,'resources':s.get('resources',{}),'dockerVersion':s.get('dockerVersion',{}),'snapshots':s.get('dbSnapshots',[]),'startup':s.get('dbStartup',{}),'result':s.get('dbResult',{'diagnostic':'FAIL_STOPPED','cause':'UNKNOWN'}),'counts':s.get('dbCounts',{}),'failureStage':s.get('dbStage') if s.get('dbStage') in PDB_STAGES else 'UNKNOWN','failureCode':s.get('dbFailureCode','NONE'),'failureClass':s.get('dbFailureClass','NONE'),'failureExitCode':s.get('dbFailureExitCode','UNKNOWN'),'cleanup':s['cleanup'],'cleanupFailureClasses':sorted(set(errors)),'rawLogsUploaded':False,'staff':'NOT_RUN','applicationStarted':False,'production':'NO_GO'}
     print(json.dumps({'databaseOnlySummary':summary}),flush=True)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:out.write('### DB-only diagnostic\n\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')
@@ -1977,7 +1993,7 @@ def pdb_main(args):
     except Exception as failure:
         kind=type(failure).__name__;kind=kind if kind in ['RuntimeError','ValueError','KeyError','TypeError','CalledProcessError','TimeoutExpired','OSError','FileExistsError','FileNotFoundError','PermissionError','JSONDecodeError'] else 'UNKNOWN_EXCEPTION'
         if PH_STATE.exists():
-            state=ph_state();state['dbFailureClass']=kind;state['dbFailureCode']=pdb_failure_code(failure);ph_save(state)
+            state=ph_state();state['dbFailureClass']=kind;state['dbFailureCode']=pdb_failure_code(failure);state['dbFailureExitCode']=failure.returncode if isinstance(failure,subprocess.CalledProcessError) and type(failure.returncode) is int and 0<=failure.returncode<=255 else 'UNKNOWN';ph_save(state)
         print(json.dumps({'databaseDiagnosticFailure':{'phase':args[0],'classification':kind,'code':pdb_failure_code(failure),'rawTextIncluded':False,'automaticRetry':False}}),flush=True);return 1
 
 if __name__=='__main__':

@@ -1354,11 +1354,11 @@ class DatabaseOnlyBindingSuccessorControls(unittest.TestCase):
   def functions(t):return {n.name:ast.get_source_segment(t,n) for n in ast.parse(t).body if isinstance(n,ast.FunctionDef)}
   a,b=functions(old),functions(new)
   self.assertEqual(set(a),set(b))
-  for name in a.keys()-{'ph_admission','ph_history'}:self.assertEqual(a[name],b[name],name)
+  for name in a.keys()-{'ph_admission','ph_history','pdb_projection','pdb_container','pdb_snapshot','pdb_failure_code','pdb_main','pdb_cleanup'}:self.assertEqual(a[name],b[name],name)
  def test_workflow_changes_only_request_and_concurrency_binding(self):
   import subprocess
   old=subprocess.check_output(['git','show','dba72f3ba5f535fba2ea740f2565f762be194127:.github/workflows/foundation.yml'],cwd=R,text=True);new=(R/'.github/workflows/foundation.yml').read_text()
-  normalized=new.replace(m.PDB_REQUEST,'9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e').replace('part1-db-only-e2534f6f','part1-db-only-9475b8ed');self.assertEqual(old,normalized)
+  normalized=new.replace('          python3 -B scripts/test-staff-oidc-e2e.py DockerProjectionOfflineControls\n','').replace(m.PDB_REQUEST,'9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e').replace('part1-db-only-e2534f6f','part1-db-only-9475b8ed');self.assertEqual(old,normalized)
  def test_successor_integrity_and_predecessor_rearming_rejected(self):
   import copy,runpy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];self.assertEqual(state['databaseEndpointSuccessorAttempt']['requestSha256'],m.PDB_REQUEST);self.assertEqual(state['databaseEndpointDiagnosticAttempt']['status'],'CLOSED_CONSUMED')
@@ -1366,5 +1366,75 @@ class DatabaseOnlyBindingSuccessorControls(unittest.TestCase):
    bad=copy.deepcopy(state);bad['databaseEndpointSuccessorAttempt'][field]=value
    with self.subTest(field=field):self.assertTrue(v['PH_errors'](bad))
   bad=copy.deepcopy(state);bad['databaseEndpointDiagnosticAttempt'].update(status='READY',attemptsConsumed=0);self.assertTrue(v['PH_errors'](bad))
+
+class DockerProjectionOfflineControls(unittest.TestCase):
+ @classmethod
+ def setUpClass(cls):
+  import shutil,subprocess
+  if not shutil.which('docker'):raise AssertionError('Existing Docker CLI required for offline formatter contract')
+  print('OFFLINE_FORMATTER_CLIENT='+subprocess.check_output(['docker','--version'],text=True).strip()+';realDaemonRequests=0')
+ def fixture_data(self):
+  return {'Id':'c'*64,'Name':'/owned','Config':{'Image':m.utility.IMAGE,'Labels':{m.utility.LABEL:'synthetic'},'ExposedPorts':{'5432/tcp':{}},'Env':['PASSWORD=synthetic-private']},'State':{'Status':'running','Running':True,'ExitCode':0,'OOMKilled':False,'Dead':False,'Restarting':False,'Error':'synthetic-private'},'HostConfig':{'NanoCpus':10**9,'Memory':2**30,'MemorySwap':2**30,'PidsLimit':128,'ShmSize':16*1024**2,'Tmpfs':{},'CgroupParent':'synthetic.slice','Privileged':False,'RestartPolicy':{'Name':'no'},'NetworkMode':'synthetic','PortBindings':{'5432/tcp':[{'HostIp':'127.0.0.1','HostPort':''}]}},'NetworkSettings':{'SandboxID':'a'*64,'Ports':{'5432/tcp':[{'HostIp':'127.0.0.1','HostPort':'32123'}]},'Networks':{'synthetic':{}}}}
+ def replay(self,data,projection):
+  import socketserver,http.server,threading,os,subprocess
+  with tempfile.TemporaryDirectory(prefix='cn-format-') as t:
+   path=Path(t);requests=[]
+   class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self,*args):pass
+    def do_HEAD(self):
+     requests.append(('HEAD',self.path));self.send_response(200);self.send_header('Api-Version','1.48');self.send_header('OSType','linux');self.send_header('Content-Length','0');self.end_headers()
+    def do_GET(self):
+     requests.append(('GET',self.path))
+     valid=self.path.endswith('/containers/owned/json') or self.path.endswith('/_ping')
+     body=(b'OK' if self.path.endswith('/_ping') else json.dumps(data).encode()) if valid else b'{}'
+     self.send_response(200 if valid else 404);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+   server=socketserver.UnixStreamServer(str(path/'fixture.sock'),Handler);os.chmod(path/'fixture.sock',0o600);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();(path/'config').mkdir()
+   env={k:os.environ[k] for k in ['PATH','LANG','LC_ALL'] if k in os.environ};env.update(DOCKER_HOST='unix://'+str(path/'fixture.sock'),DOCKER_CONFIG=str(path/'config'),DOCKER_API_VERSION='1.48')
+   try:process=subprocess.run(['docker','container','inspect','owned','--format',projection],capture_output=True,text=True,env=env,timeout=10)
+   finally:server.shutdown();server.server_close();thread.join(timeout=3)
+   self.assertFalse(thread.is_alive());self.assertTrue(requests);self.assertTrue(all(method in ['HEAD','GET'] for method,_ in requests));self.assertTrue(all(url.endswith('/_ping') or url.endswith('/containers/owned/json') for _,url in requests))
+   return process
+ def test_actual_cli_projects_optional_health_and_network_data_as_valid_json(self):
+  import copy
+  for variant in ['no-health','health','stopped']:
+   data=copy.deepcopy(self.fixture_data())
+   if variant=='health':data['State']['Health']={'Status':'healthy','Log':[{'Output':'synthetic-private'}]}
+   if variant=='stopped':data['State'].update(Status='exited',Running=False);data['NetworkSettings'].pop('SandboxID');data['NetworkSettings']['Ports']={};data['Config'].pop('ExposedPorts')
+   with self.subTest(variant=variant):
+    p=self.replay(data,m.pdb_projection());self.assertEqual(p.returncode,0);d=json.loads(p.stdout);self.assertEqual(d['Id'],data['Id']);self.assertEqual(d['State']['Running'],data['State']['Running']);self.assertEqual(d['State']['HealthStatus'],'healthy' if variant=='health' else None);self.assertNotIn('synthetic-private',p.stdout)
+ def test_cleanup_projection_does_not_depend_on_health_or_network_metadata(self):
+  data={'Id':'c'*64,'Name':'/owned','Config':{'Labels':{m.utility.LABEL:'synthetic'},'Env':['PASSWORD=synthetic-private']},'State':{'Running':True,'Error':'synthetic-private'}}
+  p=self.replay(data,m.pdb_projection(cleanup=True));self.assertEqual(p.returncode,0);d=json.loads(p.stdout);self.assertEqual(set(d),{'Id','Name','Config','State'});self.assertEqual(d['Config'],{'Labels':{m.utility.LABEL:'synthetic'}});self.assertEqual(d['State'],{'Running':True});self.assertNotIn('synthetic-private',p.stdout)
+ def test_old_formatter_defects_reproduce_with_actual_cli_without_daemon(self):
+  import ast,subprocess
+  old=subprocess.check_output(['git','show','e60871b9d8877cb247e9c934c040eed9eccc733b:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);fn=next(n for n in ast.parse(old).body if isinstance(n,ast.FunctionDef) and n.name=='pdb_projection');projection=ast.literal_eval(fn.body[0].value)
+  data=self.fixture_data();p=self.replay(data,projection);self.assertNotEqual(p.returncode,0);self.assertIn('Health',p.stderr)
+  data['State']['Health']={'Status':'healthy'};p=self.replay(data,projection);self.assertEqual(p.returncode,0)
+  with self.assertRaises(ValueError):json.loads(p.stdout)
+ def test_foreign_ownership_is_rejected_after_real_cli_cleanup_projection(self):
+  data={'Id':'c'*64,'Name':'/owned','Config':{'Labels':{m.utility.LABEL:'foreign'}},'State':{'Running':True}};p=self.replay(data,m.pdb_projection(cleanup=True));self.assertEqual(p.returncode,0)
+  with tempfile.TemporaryDirectory() as t:
+   path=Path(t);(path/'ownership.json').write_text(json.dumps({'name':'owned','owner':'synthetic'}))
+   with patch.object(m,'pdb_count'),patch.object(m,'pdb_cleanup_run',return_value=p.stdout),self.assertRaisesRegex(RuntimeError,'foreign container'):m.pdb_container(path,cleanup=True)
+
+class DockerProjectionCleanupRegressionControls(unittest.TestCase):
+ def test_minimal_cleanup_metadata_uses_actual_owner_and_id_only(self):
+  data={'Id':'c'*64,'Name':'/owned','Config':{'Labels':{m.utility.LABEL:'synthetic'}},'State':{'Running':False}}
+  with tempfile.TemporaryDirectory() as t:
+   path=Path(t);(path/'ownership.json').write_text(json.dumps({'name':'owned','owner':'synthetic'}))
+   with patch.object(m,'pdb_count'),patch.object(m,'ph_state',return_value={'dbContainerId':'c'*64}),patch.object(m,'pdb_cleanup_run',return_value=json.dumps(data)) as inspect:
+    self.assertEqual(m.pdb_container(path,cleanup=True),data);self.assertEqual(inspect.call_args.args[0][-1],m.pdb_projection(cleanup=True))
+ def test_missing_running_or_mismatched_id_does_not_authorize_cleanup(self):
+  import copy
+  base={'Id':'c'*64,'Name':'/owned','Config':{'Labels':{m.utility.LABEL:'synthetic'}},'State':{'Running':False}}
+  with tempfile.TemporaryDirectory() as t:
+   path=Path(t);(path/'ownership.json').write_text(json.dumps({'name':'owned','owner':'synthetic'}))
+   for running,id_value in [(None,'c'*64),(False,'d'*64),(False,'bad')]:
+    data=copy.deepcopy(base);data['State']['Running']=running;data['Id']=id_value
+    with patch.object(m,'pdb_count'),patch.object(m,'ph_state',return_value={'dbContainerId':'c'*64}),patch.object(m,'pdb_cleanup_run',return_value=json.dumps(data)),self.assertRaises(RuntimeError):m.pdb_container(path,cleanup=True)
+ def test_optional_health_command_error_has_safe_class_without_raw_stderr(self):
+  import subprocess
+  error=subprocess.CalledProcessError(1,['docker','container','inspect'],stderr='template parsing error: map has no entry for key "Health" synthetic-private')
+  code=m.pdb_failure_code(error);self.assertEqual(code,'INSPECT_OPTIONAL_HEALTH_TEMPLATE');self.assertNotIn('synthetic-private',code)
 
 if __name__=='__main__':unittest.main()

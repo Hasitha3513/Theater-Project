@@ -85,6 +85,7 @@ jobs:
         run: |
           python3 -B scripts/test-ci-classify.py
           python3 -B scripts/test-hosted-containers.py
+          python3 -B scripts/test-staff-oidc-e2e.py DockerProjectionOfflineControls
       - name: Focused inert checks
         if: steps.classify.outputs.category == 'INERT_ONLY' || hashFiles('scripts/verify-recovery.py', 'scripts/test-recovery.py') != ''
         run: |
