@@ -864,7 +864,7 @@ class Part1HostedSuccessorGuards(unittest.TestCase):
   self.assertNotIn('dependency:go-offline',source);self.assertNotIn('-DskipTests',source)
  def test_provider_warmup_cannot_start_application_and_offline_runtime_remains(self):
   import inspect
-  self.assertIn("if name=='backend-provider-dependencies':env.pop('CINENEST_STAFF_OIDC_RUN',None)",inspect.getsource(m.ph_stage))
+  self.assertIn("if name=='backend-provider-dependencies' or ph_tooling():env.pop('CINENEST_STAFF_OIDC_RUN',None)",inspect.getsource(m.ph_stage))
   self.assertIn("['./mvnw','-o','-B','test-compile']",inspect.getsource(m.ph_prepare_inside))
   self.assertIn("utility.execute(path,str(path/'sql-approved.json'))",inspect.getsource(m.ph_main))
 
@@ -922,5 +922,52 @@ class FreshHostedAttemptControls(unittest.TestCase):
   self.assertLess(s.index("ph_stage('backend-toolchain'"),s.index("ph_stage('frontend-dependencies'"))
   self.assertLess(s.index("ph_stage('backend-dependencies'"),s.index("ph_stage('backend-provider-dependencies'"))
   self.assertIn('min(400,ph_budget(s,1800))',s)
+
+class ToolingOnlyGuards(unittest.TestCase):
+ def test_authority_separate_from_consumed_staff(self):
+  with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'true'}):
+   self.assertEqual(m.ph_request(),m.PHT_REQUEST)
+   self.assertEqual(m.ph_admission()['toolingAttempt']['attemptsConsumed'],0)
+  with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'false'}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
+ def test_tooling_history_cannot_rearm_prior_attempts(self):
+  rows=[{'id':48343723272,'head_sha':'81219eaee4f51e338a474bb71e3864d87cdf44e8','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':48446589825,'head_sha':'00d48f9ac59b042024fb08143c339e95b0cd4d34','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':12345,'head_sha':'a'*40,'head_branch':m.PH_BRANCH}]
+  with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'true'}):
+   m.ph_history({'total_count':3,'workflow_runs':rows},'12345','a'*40)
+   for h in [{'total_count':2,'workflow_runs':rows[:2]},{'total_count':4,'workflow_runs':rows+rows[-1:]}]:
+    with self.assertRaises(RuntimeError):m.ph_history(h,'12345','a'*40)
+ def test_maven_commands_cannot_start_services(self):
+  p=Path('/tmp/cinenest-customer-credential-synthetic');prefix=[str(R/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2','--settings',str(p/'maven-settings.xml'),'--global-settings',str(p/'maven-settings.xml'),'--toolchains',str(p/'maven-toolchains.xml')]
+  with patch.object(m,'ph_state',return_value={'path':str(p)}),patch.object(m.utility,'owned_path',return_value=p):
+   for goal in [['--version'],['-B','test-compile'],['-B','-Dtest=StaffOidcJourneyIT','test'],['-o','-B','test-compile'],['-o','-B','-Dtest=StaffOidcJourneyIT','test']]:m.ph_tooling_command(prefix+goal)
+   for goal in [['spring-boot:run'],['flyway:migrate'],['-DCINENEST_STAFF_OIDC_RUN=true','test'],['test'],['clean'],['--version','arbitrary']]:
+    with self.assertRaises(RuntimeError):m.ph_tooling_command(prefix+goal)
+ def test_no_app_postgres_browser_or_oidc_entry_in_tooling_prepare(self):
+  import inspect
+  source=inspect.getsource(m.ph_tooling_prepare)
+  for forbidden in ['utility.execute(', 'ph_tools(', 'hosted_pull(', 'ph_supervise(', 'ph_runtime_env(']:self.assertNotIn(forbidden,source)
+  self.assertIn("env.pop('PLAYWRIGHT_MODULE_PATH',None)",source)
+  fixture=(R/m.SQL_INPUT).read_text();self.assertIn('@EnabledIfEnvironmentVariable(named="CINENEST_STAFF_OIDC_RUN"',fixture)
+  self.assertIn("or ph_tooling():env.pop('CINENEST_STAFF_OIDC_RUN',None)",inspect.getsource(m.ph_stage))
+ def test_tooling_execution_phase_is_denied(self):
+  with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'true'}),patch.object(m,'ph_context'),patch.object(m,'ph_configure'):
+   for args in [['--part1-hosted-execute'],['--part1-hosted-tools'],['--part1-hosted-browser-broker'],['--part1-hosted-inside','execute','/tmp/other']]:
+    with self.assertRaisesRegex(RuntimeError,'Tooling-only phase denied'):m.ph_main(args)
+ def test_http_worker_checkpoint_and_secret_redaction(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'log';p.write_text('PHT_CHECKPOINT=INPUT\nPHT_CHECKPOINT=ISOLATION\nPHT_CHECKPOINT=EXEC_REQUESTED\nHTTP request sent, awaiting response... 429 Too Many Requests\nERROR 403: Forbidden\nAuthorization: Bearer SECRET_MUST_NOT_ESCAPE\n')
+   result=m.ph_failure_diagnostics('backend-toolchain',p,1)
+   self.assertEqual(result['httpStatuses'],[403,429]);self.assertEqual(result['workerCheckpoints'],['INPUT','ISOLATION','EXEC_REQUESTED']);self.assertNotIn('SECRET_MUST',json.dumps(result))
+ def test_tooling_workflow_isolated_and_no_retries(self):
+  import yaml
+  data=yaml.safe_load((R/'.github/workflows/foundation.yml').read_text());j=data['jobs']['part1-tooling-only']
+  self.assertEqual(j['runs-on'],'ubuntu-22.04');self.assertEqual(j['timeout-minutes'],45)
+  self.assertEqual(j['env']['CINENEST_PART1_TOOLING_ONLY'],'true');self.assertEqual(j['env']['CINENEST_PART1_HOSTED_REQUEST'],m.PHT_REQUEST)
+  commands='\n'.join(x.get('run','') for x in j['steps']);self.assertNotIn('entry execute',commands);self.assertNotIn('entry tools',commands);self.assertIn('--retry 0',commands);self.assertNotIn('--retry 3',commands)
+  self.assertTrue(j['steps'][-1]['if']=='always()');self.assertIn('inputs.part1_tooling_only',data['jobs']['verify']['if'])
+ def test_forged_tooling_records_fail_governance(self):
+  import copy
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'))
+  for key,value in [('requestRaw','{}'),('status','UNAPPROVED'),('attemptsConsumed',1),('mode','STAFF')]:
+   record=copy.deepcopy(v['PH_RECORD']);record['toolingAttempt'][key]=value;self.assertTrue(v['PH_errors'](record))
 
 if __name__=='__main__':unittest.main()

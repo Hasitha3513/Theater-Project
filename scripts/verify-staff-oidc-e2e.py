@@ -1301,11 +1301,18 @@ def part1_main(arguments):
 PH_REQUEST='6b8bafba2aeb48640b77f92b1d130d450cd17f526ce7f710b3a4ed713bd0477d'
 PH_BRANCH='codex/part1-staff-hosted-20261209'
 PH_STATE=ROOT/'.cache/part1-staff-hosted-state.json'
+PHT_REQUEST='2e1eaa49fb1bb0929f940e858497820febb7f810968bf452ea65f5c58a3d1e77'
+def ph_tooling():return os.environ.get('CINENEST_PART1_TOOLING_ONLY')=='true'
+def ph_request():return PHT_REQUEST if ph_tooling() else PH_REQUEST
 def ph_admission():
     v=runpy.run_path(str(ROOT/'knowledge/execution/validate_execution.py'))
     if v['PH_errors']():raise RuntimeError('Exact hosted successor source admission unavailable')
     state=v['PH_RECORD']
     if state.get('qualification',{}).get('sourceTests')!='PASS' or state.get('qualification',{}).get('securityReview')!='PASS':raise RuntimeError('Hosted reviewed source qualification incomplete')
+    if ph_tooling():
+        tooling=state.get('toolingAttempt',{})
+        if tooling.get('status')!='READY' or tooling.get('requestSha256')!=PHT_REQUEST or tooling.get('attemptsConsumed')!=0:raise RuntimeError('Tooling-only authority missing or consumed')
+        return state
     fresh=state.get('runtimeAttempt',{})
     if (fresh.get('status')!='READY' or fresh.get('requestSha256')!=PH_REQUEST or fresh.get('attemptsConsumed')!=0 or fresh.get('previousConsumedRunId')!=48343723272):raise RuntimeError('Hosted request consumed; fresh exact authority required')
     return state
@@ -1313,7 +1320,8 @@ def ph_context(env=None,head=None):
     import re
     e=os.environ if env is None else env
     expected=e.get('CINENEST_PART1_EXPECTED_SHA','')
-    fixed={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_ACTOR':'Hasitha3513','GITHUB_TRIGGERING_ACTOR':'Hasitha3513','GITHUB_REF':'refs/heads/'+PH_BRANCH,'CINENEST_PART1_HOSTED_REQUEST':PH_REQUEST}
+    if e.get('CINENEST_PART1_TOOLING_ONLY','false') not in ['true','false']:raise RuntimeError('Unknown tooling mode')
+    fixed={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_ACTOR':'Hasitha3513','GITHUB_TRIGGERING_ACTOR':'Hasitha3513','GITHUB_REF':'refs/heads/'+PH_BRANCH,'CINENEST_PART1_HOSTED_REQUEST':ph_request()}
     if any(e.get(k)!=v for k,v in fixed.items()) or not re.fullmatch('[a-f0-9]{40}',expected) or expected!=e.get('GITHUB_SHA') or not re.fullmatch('[0-9]+',e.get('GITHUB_RUN_ID','')):raise RuntimeError('Exact hosted identity/ref/first-attempt context required')
     if (utility.run(['git','rev-parse','HEAD']) if head is None else head)!=expected:raise RuntimeError('Hosted exact checkout differs')
     return ph_admission()
@@ -1326,7 +1334,7 @@ def ph_state():
     ph_context()
     if PH_STATE.is_symlink() or not PH_STATE.is_file() or PH_STATE.stat().st_uid!=os.getuid() or PH_STATE.stat().st_mode&0o077:raise RuntimeError('Private hosted reservation missing')
     s=json.loads(PH_STATE.read_text())
-    if s.get('requestSha256')!=PH_REQUEST or s.get('runId')!=os.environ['GITHUB_RUN_ID'] or s.get('sha')!=os.environ['GITHUB_SHA']:raise RuntimeError('Hosted reservation mismatch')
+    if s.get('requestSha256')!=ph_request() or s.get('runId')!=os.environ['GITHUB_RUN_ID'] or s.get('sha')!=os.environ['GITHUB_SHA']:raise RuntimeError('Hosted reservation mismatch')
     return s
 def ph_budget(s,reserve=120):
     elapsed=time.time()-s['createdAtEpoch']
@@ -1354,10 +1362,15 @@ def ph_source():
     with opener.open(urllib.request.Request('https://api.github.com/repos/Hasitha3513/Theater-Project',headers=headers),timeout=15) as response:repo=json.load(response)
     if repo.get('private') is not False or repo.get('visibility')!='public':raise RuntimeError('Zero-spending public standard-runner condition failed')
     path=utility.new_evidence();PH_STATE.parent.mkdir(mode=0o700,exist_ok=True)
-    utility.private_json(PH_STATE,{'requestSha256':PH_REQUEST,'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':time.time(),'path':str(path),'consumed':False,'smoke':'NOT_RUN','staff':'NOT_RUN','cleanup':'NOT_RUN','initialImages':{utility.IMAGE:hosted_image_present(utility.IMAGE)}})
+    utility.private_json(PH_STATE,{'requestSha256':ph_request(),'runId':os.environ['GITHUB_RUN_ID'],'sha':os.environ['GITHUB_SHA'],'createdAtEpoch':time.time(),'path':str(path),'consumed':False,'smoke':'NOT_RUN','staff':'NOT_RUN','cleanup':'NOT_RUN','initialImages':{utility.IMAGE:hosted_image_present(utility.IMAGE)}})
     print('PASS distinct hosted reservation; original local session untouched')
 def ph_history(history,run_id,sha):
     rows=history.get('workflow_runs',[])
+    if ph_tooling():
+        ids={48343723272:'81219eaee4f51e338a474bb71e3864d87cdf44e8',48446589825:'00d48f9ac59b042024fb08143c339e95b0cd4d34',int(run_id):sha}
+        if history.get('total_count')!=3 or len(rows)!=3 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Tooling-only attempt already dispatched or history ambiguous')
+        if any(x.get('head_sha')!=ids[x['id']] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!='failure') for x in rows):raise RuntimeError('Tooling-only consumed/current source history differs')
+        return
     if history.get('total_count')!=2 or len(rows)!=2 or {x.get('id') for x in rows}!={48343723272,int(run_id)}:raise RuntimeError('Fresh hosted attempt already dispatched or branch history ambiguous')
     prior=next(x for x in rows if x['id']==48343723272)
     current=next(x for x in rows if x['id']==int(run_id))
@@ -1411,7 +1424,7 @@ def ph_runtime_env():
     env=original_runtime_environment();env.update({k:os.environ[k] for k in PH_PUBLIC if k in os.environ})
     env.update(PLAYWRIGHT_MODULE_PATH=s['playwrightModule'],DOCKER_HOST='unix:///var/run/docker.sock',CINENEST_STAFF_RUNTIME_PASSWORD=__import__('secrets').token_hex(24),CINENEST_STAFF_BROWSER_PLACEMENT='HOSTED_PART1',CINENEST_PART1_HOSTED_REQUEST=PH_REQUEST)
     return env
-PH_PUBLIC=['GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','GITHUB_EVENT_NAME','GITHUB_RUN_ATTEMPT','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR','GITHUB_REF','GITHUB_SHA','GITHUB_RUN_ID','CINENEST_PART1_EXPECTED_SHA','CINENEST_PART1_HOSTED_REQUEST']
+PH_PUBLIC=['GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','GITHUB_EVENT_NAME','GITHUB_RUN_ATTEMPT','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR','GITHUB_REF','GITHUB_SHA','GITHUB_RUN_ID','CINENEST_PART1_EXPECTED_SHA','CINENEST_PART1_HOSTED_REQUEST','CINENEST_PART1_TOOLING_ONLY']
 def ph_configure():
     global hosted_state,native_staff_artifacts,native_staff_tools_path,native_staff_mode,hosted_mode,original_cleanup
     hosted_state=ph_state;native_staff_artifacts=ph_native_artifacts;native_staff_tools_path=lambda s:ph_native_artifacts(s)[0];native_staff_mode=lambda:True;hosted_mode=lambda:True
@@ -1448,7 +1461,8 @@ def ph_stage(name,args,cwd,env,evidence,deadline):
     runtime=name=='postgres-http-chromium';unit=evidence.name+'-worker-'+name
     if not __import__('re').fullmatch('cinenest-customer-credential-[A-Za-z0-9_-]+-worker-[a-z-]+',unit):raise RuntimeError('Unsafe worker unit')
     env=dict(env,MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2',CINENEST_STAFF_OIDC_RUN=str(evidence))
-    if name=='backend-provider-dependencies':env.pop('CINENEST_STAFF_OIDC_RUN',None)
+    if name=='backend-provider-dependencies' or ph_tooling():env.pop('CINENEST_STAFF_OIDC_RUN',None)
+    if ph_tooling() and args[0]=='./mvnw':args=['./mvnw','--settings',str(evidence/'maven-settings.xml'),'--global-settings',str(evidence/'maven-settings.xml'),'--toolchains',str(evidence/'maven-toolchains.xml'),*args[1:]]
     if args[0]=='./mvnw':args=[str(ROOT/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2',*args[1:]]
     else:args=[shutil.which(args[0]),*args[1:]]
     utility.private_json(evidence/'active-worker.json',{'unit':unit})
@@ -1473,7 +1487,7 @@ def ph_stage(name,args,cwd,env,evidence,deadline):
             native_staff_browser_cleanup(evidence)
             try:broker.wait(timeout=20)
             except subprocess.TimeoutExpired:broker.terminate();broker.wait(timeout=10)
-PH_STAGES=['backend-toolchain','frontend-dependencies','backend-dependencies','backend-provider-dependencies','backend-compile','frontend-build','postgres-http-chromium']
+PH_STAGES=['backend-offline-dependencies','backend-offline-provider','backend-toolchain','frontend-dependencies','backend-dependencies','backend-provider-dependencies','backend-compile','frontend-build','postgres-http-chromium']
 def ph_maven_version(text):
     import re
     clean=re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '',text)
@@ -1485,13 +1499,14 @@ def ph_failure_diagnostics(stage,log,code):
     if stage not in PH_STAGES or type(code) is not int or not -255<=code<=255:raise RuntimeError('Unknown hosted failure classification refused')
     result=stage_failure_diagnostics(log,code);result['stage']=stage
     text=log.read_text(errors='replace')[-262144:]
-    result['httpStatuses']=sorted({int(x) for x in re.findall(r'(?i)(?:HTTP/[0-9.]+\s+|status(?: code)?[ :=]+)([45][0-9]{2})\b',text)})
+    result['httpStatuses']=sorted({int(x) for x in re.findall(r'(?i)(?:HTTP/[0-9.]+\s+|status(?: code)?[ :=]+|awaiting response\.\.\.\s*|ERROR )([45][0-9]{2})\b',text)})
     outcomes=re.findall(r'Finished with result: (exit-code|oom-kill|timeout|signal|success)\b',text)
     result['unitResult']=outcomes[-1] if outcomes else 'UNKNOWN'
-    guards={'WORKER_ENVIRONMENT':'Unsafe hosted application environment','WORKER_CGROUP':'Hosted application outside owned bounded worker','WORKER_ISOLATION':'Hosted worker isolation unverified','WORKER_EXECUTABLE':'Hosted worker executable refused','SOURCE_CONTEXT':'Exact hosted identity/ref/first-attempt context required','SOURCE_INTEGRITY':'Exact hosted successor source admission unavailable','SOURCE_CHECKOUT':'Hosted exact checkout differs','RESOURCE_CAPS':'Application limits must be <=3 CPU/7 GiB/1024 tasks with no swap','WRAPPER_FETCH':'Failed to fetch','WRAPPER_HOME':'HOME:','PYTHON_ATTRIBUTE':'AttributeError:','PYTHON_NAME':'NameError:','PYTHON_KEY':'KeyError:','PYTHON_IMPORT':'ModuleNotFoundError:'}
+    guards={'WORKER_ENVIRONMENT':'Unsafe hosted application environment','WORKER_CGROUP':'Hosted application outside owned bounded worker','WORKER_ISOLATION':'Hosted worker isolation unverified','WORKER_EXECUTABLE':'Hosted worker executable refused','SOURCE_CONTEXT':'Exact hosted identity/ref/first-attempt context required','SOURCE_INTEGRITY':'Exact hosted successor source admission unavailable','SOURCE_CHECKOUT':'Hosted exact checkout differs','RESOURCE_CAPS':'Application limits must be <=3 CPU/7 GiB/1024 tasks with no swap','WRAPPER_FETCH':'Failed to fetch','WRAPPER_HOME':'HOME:','PYTHON_ATTRIBUTE':'AttributeError:','PYTHON_NAME':'NameError:','PYTHON_KEY':'KeyError:','PYTHON_IMPORT':'ModuleNotFoundError:','PYTHON_JSON':'JSONDecodeError:','PYTHON_TYPE':'TypeError:','PYTHON_FILE':'FileNotFoundError:','PYTHON_PERMISSION':'PermissionError:','PYTHON_CHILD':'CalledProcessError:','PYTHON_TIMEOUT':'TimeoutExpired:'}
     result['workerFailureCodes']=sorted(key for key,phrase in guards.items() if phrase in text)
     result['workerSourceLines']=[int(x) for x in re.findall(r'verify-staff-oidc-e2e\.py[\"\'], line ([0-9]{1,5})',text)][-8:]
     if result['workerFailureCodes'] and result['classification']=='UNKNOWN':result['classification']='ATTRIBUTED_FIXED_CODES'
+    result['workerCheckpoints']=[x for x in re.findall(r'PHT_CHECKPOINT=([A-Z_]+)',text) if x in ['INPUT','ENVIRONMENT','AUTHORITY','CGROUP','ISOLATION','EXEC_REQUESTED']]
     result['automaticRetry']=False;result['rawTextIncluded']=False
     return result
 def ph_runtime_browser(path,env):
@@ -1541,7 +1556,7 @@ def ph_cleanup():
         if not s.get('initialImages',{}).get(utility.IMAGE,True) and hosted_image_present(utility.IMAGE):PH_ORIGINAL_RUN(['docker','image','rm',utility.IMAGE],timeout=30)
     except Exception as failure:errors.append(type(failure).__name__)
     s['cleanup']='FAIL' if errors else'PASS';ph_save(s)
-    summary={'requestSha256':PH_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'resources':s.get('resources',{}),'sandbox':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':s.get('staff','NOT_RUN'),'diagnostics':staff_result_diagnostics(path),'stageFailures':[json.loads((path/(name+'-failure.json')).read_text()) for name in PH_STAGES if (path/(name+'-failure.json')).is_file()],'cleanup':s['cleanup'],'rawLogsUploaded':False,'production':'NO_GO'}
+    summary={'requestSha256':ph_request(),'runId':s['runId'],'sourceSha':s['sha'],'resources':s.get('resources',{}),'sandbox':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':s.get('staff','NOT_RUN'),'diagnostics':staff_result_diagnostics(path),'stageFailures':[json.loads((path/(name+'-failure.json')).read_text()) for name in PH_STAGES if (path/(name+'-failure.json')).is_file()],'tooling':json.loads((path/'tooling-result.json').read_text()) if (path/'tooling-result.json').is_file() else {'status':'NOT_RUN_OR_FAILED'},'cleanup':s['cleanup'],'rawLogsUploaded':False,'production':'NO_GO'}
     print(json.dumps(summary))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('## Part1 synthetic hosted qualification\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')
@@ -1619,27 +1634,79 @@ def ph_receive(phase):
     if int(cpu[0])/int(cpu[1])!=4 or (slice_root/'memory.max').read_text().strip()!=str(8*1024**3) or (slice_root/'memory.swap.max').read_text().strip()!='0':raise RuntimeError('Actual aggregate task ceilings unverified')
     return ph_main(['--part1-hosted-'+phase])
 def ph_app_env(arguments):
+    print('PHT_CHECKPOINT=INPUT',flush=True)
     raw=sys.stdin.buffer.read(65537)
     if len(raw)>65536:raise RuntimeError('Application environment bound exceeded')
     values=json.loads(raw)
+    if isinstance(values,dict) and values.get('CINENEST_PART1_TOOLING_ONLY')=='true':os.environ['CINENEST_PART1_TOOLING_ONLY']='true'
     base=set('PATH HOME JAVA_HOME LANG LC_ALL DOCKER_HOST NEXT_TELEMETRY_DISABLED CINENEST_BUILD_CPUS UV_THREADPOOL_SIZE RAYON_NUM_THREADS PLAYWRIGHT_MODULE_PATH CINENEST_STAFF_RUNTIME_PASSWORD CINENEST_STAFF_BROWSER_PLACEMENT MAVEN_OPTS CINENEST_STAFF_OIDC_RUN POSTGRES_PASSWORD CINENEST_CUSTOMER_TLS_PASSWORD CINENEST_CUSTOMER_RUN CINENEST_DB_USER CINENEST_NODE CINENEST_CUSTOMER_CONTROL_KEY CINENEST_DB_PASSWORD CINENEST_CUSTOMER_SQL_SHA256 CINENEST_CUSTOMER_TLS_P12 CINENEST_CUSTOMER_CA CINENEST_CUSTOMER_TLS_CERT CINENEST_CUSTOMER_TLS_KEY NODE_EXTRA_CA_CERTS CINENEST_DB_URL CINENEST_STAFF_BROWSER_CONFIG'.split())|set(PH_PUBLIC)
+    if ph_tooling():base|={'MVNW_VERBOSE','MAVEN_SKIP_RC','WGETRC'}
     if not isinstance(values,dict) or any(k not in base or not isinstance(v,str) or '\x00' in v for k,v in values.items()) or values.get('MAVEN_OPTS')!='-Xmx384m -XX:ActiveProcessorCount=2':raise RuntimeError('Unsafe hosted application environment')
+    if ph_tooling():
+        if values.get('MVNW_VERBOSE')!='true' or values.get('MAVEN_SKIP_RC')!='true' or 'CINENEST_STAFF_OIDC_RUN' in values:raise RuntimeError('Tooling-only environment refused')
+        print('PHT_CHECKPOINT=ENVIRONMENT',flush=True)
     os.environ.update(values);ph_context()
+    if ph_tooling():
+        if values.get('WGETRC')!=str(utility.owned_path(ph_state()['path'])/'maven-download.wgetrc'):raise RuntimeError('Tooling-only download configuration refused')
+        print('PHT_CHECKPOINT=AUTHORITY',flush=True)
     group=Path('/proc/self/cgroup').read_text().strip();suffix='/'+ph_slice()+'/'
     if os.getuid()==0 or suffix not in group or not __import__('re').fullmatch(r'cinenest-customer-credential-[A-Za-z0-9_-]+-worker-[a-z-]+\.service',group.rsplit('/',1)[-1]):raise RuntimeError('Hosted application outside owned bounded worker')
+    if ph_tooling():print('PHT_CHECKPOINT=CGROUP',flush=True)
     utility.bounded_group();status=dict(line.split(':',1) for line in Path('/proc/self/status').read_text().splitlines() if ':' in line)
     if status.get('NoNewPrivs','').strip()!='1' or status.get('Seccomp','').strip()!='2' or not __import__('re').fullmatch('0+',status.get('CapEff','').strip()):raise RuntimeError('Hosted worker isolation unverified')
     if not arguments or arguments[0] not in [str(ROOT/'backend/mvnw'),shutil.which('npm')]:raise RuntimeError('Hosted worker executable refused')
+    if ph_tooling():
+        print('PHT_CHECKPOINT=ISOLATION',flush=True)
+        ph_tooling_command(arguments)
+        print('PHT_CHECKPOINT=EXEC_REQUESTED',flush=True)
     os.execvpe(arguments[0],arguments,dict(os.environ))
+def ph_tooling_command(arguments):
+    prefix=[str(ROOT/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2']
+    config=['--settings',str(utility.owned_path(ph_state()['path'])/'maven-settings.xml'),'--global-settings',str(utility.owned_path(ph_state()['path'])/'maven-settings.xml'),'--toolchains',str(utility.owned_path(ph_state()['path'])/'maven-toolchains.xml')]
+    prefix+=config
+    allowed=[['--version'],['-B','test-compile'],['-B','-Dtest=StaffOidcJourneyIT','test'],['-o','-B','test-compile'],['-o','-B','-Dtest=StaffOidcJourneyIT','test']]
+    if arguments[:len(prefix)]!=prefix or arguments[len(prefix):] not in allowed:raise RuntimeError('Tooling-only executable/goal refused')
+def ph_tooling_prepare():
+    import re
+    s=ph_state();path=utility.owned_path(s['path']);s['resources']=ph_resources();ph_save(s)
+    # No browser/native artifacts, PostgreSQL, OIDC, synthetic secrets or application opt-in.
+    env=original_runtime_environment();env.update({k:os.environ[k] for k in PH_PUBLIC if k in os.environ});env.update(MVNW_VERBOSE='true',MAVEN_SKIP_RC='true')
+    env.pop('PLAYWRIGHT_MODULE_PATH',None)
+    home=Path.home()/'.m2';home.mkdir(mode=0o700,exist_ok=True)
+    facts={'settingsPresent':(home/'settings.xml').exists(),'toolchainsPresent':(home/'toolchains.xml').exists(),'repositoryWritable':os.access(home,os.W_OK),'workingDirectoryExists':(ROOT/'backend').is_dir(),'wrapperExecutable':os.access(ROOT/'backend/mvnw',os.X_OK)}
+    print(json.dumps({'toolingConfiguration':facts}),flush=True)
+    if not all(facts[k] for k in ['repositoryWritable','workingDirectoryExists','wrapperExecutable']):raise RuntimeError('Unexpected tooling configuration; no secret/config loading')
+    # Java emits properties to stderr: use a private bounded capture, never dump the environment.
+    process=subprocess.run([str(Path(os.environ['JAVA_HOME'])/'bin/java'),'-XshowSettings:properties','-version'],capture_output=True,text=True,timeout=20,env=env)
+    text=process.stdout+process.stderr
+    if process.returncode or not re.search(r'(?m)^\s*java.runtime.version = 25\.0\.4\.1\+1-LTS\s*$',text) or not re.search(r'(?m)^\s*java.vendor = Eclipse Adoptium\s*$',text):raise RuntimeError('Exact tooling Java runtime rejected')
+    for name,content in [('maven-settings.xml','<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"><interactiveMode>false</interactiveMode></settings>'),('maven-toolchains.xml','<toolchains/>'),('maven-download.wgetrc','tries=1\ntimeout=30\n')]:
+        with os.fdopen(os.open(path/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as file:file.write(content)
+    env['WGETRC']=str(path/'maven-download.wgetrc')
+    deadline=time.monotonic()+min(1200,ph_budget(s,120))
+    for name,args in [('backend-toolchain',['--version']),('backend-dependencies',['-B','test-compile']),('backend-provider-dependencies',['-B','-Dtest=StaffOidcJourneyIT','test']),('backend-offline-dependencies',['-o','-B','test-compile']),('backend-offline-provider',['-o','-B','-Dtest=StaffOidcJourneyIT','test'])]:
+        ph_stage(name,['./mvnw',*args],ROOT/'backend',env,path,deadline)
+        if name=='backend-toolchain':ph_maven_version((path/(name+'.log')).read_text(errors='replace'))
+        print(json.dumps({'toolingStage':name,'status':'PASS'}),flush=True)
+    artifacts={}
+    for suffix in ['org/apache/maven/plugins/maven-surefire-plugin/3.5.6/maven-surefire-plugin-3.5.6.jar','org/apache/maven/surefire/surefire-junit-platform/3.5.6/surefire-junit-platform-3.5.6.jar']:
+        p=home/'repository'/suffix;side=p.with_suffix('.jar.sha1')
+        if not p.is_file() or not side.is_file() or not re.fullmatch('[a-fA-F0-9]{40}',side.read_text().strip()) or hashlib.sha1(p.read_bytes()).hexdigest()!=side.read_text().strip().lower():raise RuntimeError('Required plugin/provider checksum unavailable')
+        artifacts[suffix]=digest(p)
+    result={'status':'PASS','java':'25.0.4.1+1-LTS','maven':'3.9.16','surefire':'3.5.6','provider':'JUnitPlatformProvider','onlineAndOfflineResolution':'PASS','artifactSha256':artifacts,'applicationStarted':False,'postgresStarted':False,'oidcStarted':False,'browserStarted':False}
+    utility.private_json(path/'tooling-result.json',result);print(json.dumps({'toolingResult':result}),flush=True)
+
 def ph_main(args):
     if args and args[0]=='--part1-hosted-app-env':return ph_app_env(args[1:])
     if len(args)==2 and args[0]=='--part1-hosted-entry':return ph_entry(args[1])
     if len(args)==2 and args[0]=='--part1-hosted-receive':return ph_receive(args[1])
     ph_context();ph_configure()
+    if ph_tooling() and args not in [['--part1-hosted-source'],['--part1-hosted-prepare'],['--part1-hosted-cleanup']]:raise RuntimeError('Tooling-only phase denied')
     if args==['--part1-hosted-source']:ph_source();return 0
     if args==['--part1-hosted-tools']:ph_tools();return 0
     if args==['--part1-hosted-cleanup']:ph_cleanup();return 0
     s=ph_state();path=utility.owned_path(s['path']);ph_budget(s)
+    if ph_tooling():return ph_tooling_prepare()
     if s['smoke']!='PASS':raise RuntimeError('Actual hosted sandbox qualification required')
     os.environ['PLAYWRIGHT_MODULE_PATH']=s['playwrightModule'];os.environ['DOCKER_HOST']='unix:///var/run/docker.sock'
     if args==['--part1-hosted-browser-broker']:return ph_browser_broker(path)
