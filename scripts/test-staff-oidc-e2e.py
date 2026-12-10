@@ -12,6 +12,7 @@ def ph_legacy_workflow_projection(value):
  return value
 def reviewed_combined_binding_delta(functions):
     result=dict(functions)
+    if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("    expected_groups=PART1_GROUPS if ph_combined_mode() else GROUPS\n",'').replace('expected_groups','GROUPS')
     if 'tls_readiness' in result:result['tls_readiness']=result['tls_readiness'].replace("pdb_count('tlsConnections',2);",'')
     if 'ph_cleanup' in result:result['ph_cleanup']=result['ph_cleanup'].replace("'database':relay_database_diagnostics(path,s),",'')
     deltas={
@@ -1776,6 +1777,15 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_only_combined_mode_selects_relay_and_cache_writes_are_disabled(self):
   with patch.dict(m.os.environ,{'CINENEST_PART1_HOSTED_REQUEST':'forged'}),patch.object(m.runpy,'run_path',side_effect=AssertionError('No authority read for other modes')):self.assertFalse(m.relay_selected())
   text=(R/'.github/workflows/foundation.yml').read_text().split('\n  part1-staff-hosted:',1)[1].split('\n  part1-tooling-only:',1)[0];self.assertIn('package-manager-cache: false',text);self.assertNotIn('upload-artifact',text)
+ def test_current_thirteen_group_diagnostics_and_legacy_eight_group_contract(self):
+  for combined,expected in [(True,m.PART1_GROUPS),(False,m.GROUPS)]:
+   with tempfile.TemporaryDirectory() as t:
+    root=Path(t);path=root/'evidence';path.mkdir();f=path/'browser-results.json';f.write_text(json.dumps({'status':'PASS','groups':[{'id':x,'status':'PASS'} for x in expected],'private':'synthetic-private'}))
+    with patch.object(m,'ROOT',root),patch.object(m,'ph_combined_mode',return_value=combined):result=m.staff_result_diagnostics(path)
+    self.assertEqual([g['id'] for g in result['groups']],expected);self.assertNotIn('synthetic-private',json.dumps(result))
+    f.write_text(json.dumps({'status':'FAIL','groups':[{'id':'forged','status':'PASS'}],'failedGroup':expected[-1]}))
+    with patch.object(m,'ROOT',root),patch.object(m,'ph_combined_mode',return_value=combined):result=m.staff_result_diagnostics(path)
+    self.assertEqual(result['groups'],[]);self.assertEqual(result['failedGroup'],expected[-1]);self.assertEqual(result['browser'],'FAIL')
  def test_stage_duration_is_bounded_and_original_limits_remain(self):
   import inspect
   text=inspect.getsource(m.ph_stage);self.assertIn("if runtime and ph_combined_mode():remaining=min(remaining,900)",text);self.assertIn('MemoryMax=',text);self.assertIn('IPAddressDeny=any',text)

@@ -111,17 +111,18 @@ def tls_readiness(evidence,deadline):
 
 def staff_result_diagnostics(path):
     import re,xml.etree.ElementTree as ET
+    expected_groups=PART1_GROUPS if ph_combined_mode() else GROUPS
     summary={'browser':'UNKNOWN','groups':[],'junit':'UNKNOWN','rawTextIncluded':False}
     ref=path/'browser-results.json'
     if ref.is_file() and not ref.is_symlink() and ref.stat().st_size<=65536:
         try:
             a=json.loads(ref.read_text());summary['browser']=a.get('status') if a.get('status') in ['PASS','FAIL'] else'UNKNOWN'
             groups=a.get('groups',[])
-            if isinstance(groups,list) and len(groups)<=len(GROUPS):
+            if isinstance(groups,list) and len(groups)<=len(expected_groups):
                 for index,g in enumerate(groups):
-                    if not isinstance(g,dict) or g.get('id')!=GROUPS[index] or g.get('status')!='PASS':break
+                    if not isinstance(g,dict) or g.get('id')!=expected_groups[index] or g.get('status')!='PASS':break
                     summary['groups'].append({'id':g['id'],'status':'PASS'})
-            summary['failedGroup']=a.get('failedGroup') if a.get('failedGroup') in GROUPS+['cleanup'] else'UNKNOWN'
+            summary['failedGroup']=a.get('failedGroup') if a.get('failedGroup') in expected_groups+['cleanup'] else'UNKNOWN'
             operations=['STAFF_FRONTEND_START','PRIVATE_TRUST_PREPARATION','SANDBOXED_BROWSER_LAUNCH','FIRST_BROWSER_CONTEXT','FIRST_HTTPS_NAVIGATION','UNAUTHENTICATED_SESSION_REQUEST']
             summary['operation']=a.get('operation') if a.get('operation') in operations else'UNKNOWN'
             codes=['ERR_CERT_AUTHORITY_INVALID','ERR_CERT_COMMON_NAME_INVALID','ERR_CONNECTION_REFUSED','ERR_NAME_NOT_RESOLVED','ERR_SSL_PROTOCOL_ERROR','SANDBOX_UNAVAILABLE','NAMESPACE_UNAVAILABLE','BROWSER_LAUNCH_FAILED','UNCLASSIFIED']
