@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      part1_db_only:
+        description: Exact-admitted single-use disposable DB endpoint diagnostic; no application
+        type: boolean
+        default: false
       part1_tooling_only:
         description: Single separately admitted Maven tooling diagnostic; no application runtime
         type: boolean
@@ -42,7 +46,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.staff_oidc || inputs.native_staff_smoke || inputs.hosted_containers || inputs.part1_staff_hosted || inputs.part1_tooling_only)) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.staff_oidc || inputs.native_staff_smoke || inputs.hosted_containers || inputs.part1_staff_hosted || inputs.part1_tooling_only || inputs.part1_db_only)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -179,7 +183,7 @@ jobs:
           git diff --check
 
   staff-oidc:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.v42_postgres && !inputs.part1_staff_hosted && !inputs.part1_tooling_only }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.v42_postgres && !inputs.part1_staff_hosted && !inputs.part1_tooling_only && !inputs.part1_db_only }}
     runs-on: ubuntu-22.04
     timeout-minutes: 47
     permissions:
@@ -254,7 +258,7 @@ jobs:
         run: python3 scripts/verify-staff-oidc-e2e.py --hosted-cleanup
 
   staff-native-smoke:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.native_staff_smoke && !inputs.staff_oidc && !inputs.v42_postgres && !inputs.part1_staff_hosted && !inputs.part1_tooling_only }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.native_staff_smoke && !inputs.staff_oidc && !inputs.v42_postgres && !inputs.part1_staff_hosted && !inputs.part1_tooling_only && !inputs.part1_db_only }}
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     permissions:
@@ -289,7 +293,7 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 90s python3 -B scripts/verify-staff-oidc-e2e.py --native-cleanup
 
   hosted-containers:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.hosted_containers && !inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.v42_postgres && !inputs.part1_staff_hosted && !inputs.part1_tooling_only }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.hosted_containers && !inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.v42_postgres && !inputs.part1_staff_hosted && !inputs.part1_tooling_only && !inputs.part1_db_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -375,7 +379,7 @@ jobs:
               print(json.dumps(d,indent=2))
 
   part1-staff-hosted:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.part1_staff_hosted && !inputs.part1_tooling_only && !inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.hosted_containers && !inputs.v42_postgres }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.part1_staff_hosted && !inputs.part1_tooling_only && !inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.hosted_containers && !inputs.v42_postgres && !inputs.part1_db_only }}
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     permissions:
@@ -444,7 +448,7 @@ jobs:
         run: python3 -B scripts/verify-staff-oidc-e2e.py --part1-hosted-entry cleanup
 
   part1-tooling-only:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.part1_tooling_only && !inputs.part1_staff_hosted && !inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.hosted_containers && !inputs.v42_postgres }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.part1_tooling_only && !inputs.part1_staff_hosted && !inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.hosted_containers && !inputs.v42_postgres && !inputs.part1_db_only }}
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     permissions:
@@ -503,5 +507,35 @@ jobs:
       - name: Bounded Maven-only online and offline diagnostics
         run: python3 -B scripts/verify-staff-oidc-e2e.py --part1-hosted-entry prepare
       - name: Always stop owned services and sanitize evidence
+        if: always()
+        run: python3 -B scripts/verify-staff-oidc-e2e.py --part1-hosted-entry cleanup
+
+  part1-db-only:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.part1_db_only && !inputs.part1_staff_hosted && !inputs.part1_tooling_only && !inputs.staff_oidc && !inputs.native_staff_smoke && !inputs.hosted_containers && !inputs.v42_postgres }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: part1-db-only-9475b8ed
+      cancel-in-progress: false
+    env:
+      CINENEST_PART1_DB_ONLY: 'true'
+      CINENEST_PART1_HOSTED_REQUEST: 9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e
+      CINENEST_PART1_EXPECTED_SHA: ${{ inputs.expected_sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ inputs.expected_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact DB-only source and one-use reservation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/verify-staff-oidc-e2e.py --part1-hosted-entry source
+      - name: One disposable database endpoint diagnostic only
+        run: python3 -B scripts/verify-staff-oidc-e2e.py --part1-hosted-entry diagnose
+      - name: Always remove owned database resources and private diagnostics
         if: always()
         run: python3 -B scripts/verify-staff-oidc-e2e.py --part1-hosted-entry cleanup

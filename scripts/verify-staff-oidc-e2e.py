@@ -1303,12 +1303,18 @@ PH_BRANCH='codex/part1-staff-hosted-20261209'
 PH_STATE=ROOT/'.cache/part1-staff-hosted-state.json'
 PHT_REQUEST='d19b159082bda4205a25c4cdd897a03f56f95544034d873a21ece4298f4cf139'
 def ph_tooling():return os.environ.get('CINENEST_PART1_TOOLING_ONLY')=='true'
-def ph_request():return PHT_REQUEST if ph_tooling() else PH_REQUEST
+def ph_request():return PDB_REQUEST if ph_db_only() else PHT_REQUEST if ph_tooling() else PH_REQUEST
 def ph_admission():
     v=runpy.run_path(str(ROOT/'knowledge/execution/validate_execution.py'))
     if v['PH_errors']():raise RuntimeError('Exact hosted successor source admission unavailable')
     state=v['PH_RECORD']
     if state.get('qualification',{}).get('sourceTests')!='PASS' or state.get('qualification',{}).get('securityReview')!='PASS':raise RuntimeError('Hosted reviewed source qualification incomplete')
+    if ph_db_only():
+        db=state.get('databaseEndpointDiagnosticAttempt',{})
+        if db.get('status')!='READY' or db.get('requestSha256')!=PDB_REQUEST or db.get('attemptsConsumed')!=0 or db.get('mode')!='DB_ONLY_NO_APPLICATION':raise RuntimeError('DB-only diagnostic authority missing or consumed')
+        prep=state.get('qualification',{}).get('databaseEndpointDiagnosticPreparation',{})
+        if prep.get('result')!='PASS' or prep.get('securityReview')!='PASS':raise RuntimeError('DB-only source preparation unqualified')
+        return state
     if ph_tooling():
         tooling=state.get('correctedToolingVerificationAttempt',{})
         if tooling.get('status')!='READY' or tooling.get('requestSha256')!=PHT_REQUEST or tooling.get('attemptsConsumed')!=0:raise RuntimeError('Tooling-only authority missing or consumed')
@@ -1322,7 +1328,7 @@ def ph_context(env=None,head=None):
     import re
     e=os.environ if env is None else env
     expected=e.get('CINENEST_PART1_EXPECTED_SHA','')
-    if e.get('CINENEST_PART1_TOOLING_ONLY','false') not in ['true','false']:raise RuntimeError('Unknown tooling mode')
+    if any(e.get(k,'false') not in ['true','false'] for k in ['CINENEST_PART1_TOOLING_ONLY','CINENEST_PART1_DB_ONLY']) or (e.get('CINENEST_PART1_TOOLING_ONLY')=='true' and e.get('CINENEST_PART1_DB_ONLY')=='true'):raise RuntimeError('Unknown or conflicting hosted mode')
     fixed={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_ACTOR':'Hasitha3513','GITHUB_TRIGGERING_ACTOR':'Hasitha3513','GITHUB_REF':'refs/heads/'+PH_BRANCH,'CINENEST_PART1_HOSTED_REQUEST':ph_request()}
     if any(e.get(k)!=v for k,v in fixed.items()) or not re.fullmatch('[a-f0-9]{40}',expected) or expected!=e.get('GITHUB_SHA') or not re.fullmatch('[0-9]+',e.get('GITHUB_RUN_ID','')):raise RuntimeError('Exact hosted identity/ref/first-attempt context required')
     if (utility.run(['git','rev-parse','HEAD']) if head is None else head)!=expected:raise RuntimeError('Hosted exact checkout differs')
@@ -1341,7 +1347,7 @@ def ph_state():
 def ph_budget(s,reserve=120):
     elapsed=time.time()-s['createdAtEpoch']
     if elapsed<0:raise RuntimeError('Hosted clock/state moved into future')
-    remaining=2700-elapsed
+    remaining=(1200 if ph_db_only() else 2700)-elapsed
     if remaining<=reserve:raise RuntimeError('Hosted total duration/cleanup reserve exhausted')
     return remaining-reserve
 def ph_source():
@@ -1368,6 +1374,11 @@ def ph_source():
     print('PASS distinct hosted reservation; original local session untouched')
 def ph_history(history,run_id,sha):
     rows=history.get('workflow_runs',[])
+    if ph_db_only():
+        ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),int(run_id):(sha,None)}
+        if history.get('total_count')!=7 or len(rows)!=7 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('DB diagnostic already dispatched or history ambiguous')
+        if any(x.get('head_sha')!=ids[x['id']][0] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!=ids[x['id']][1]) for x in rows):raise RuntimeError('DB diagnostic consumed/current source history differs')
+        return
     if ph_tooling():
         ids={48343723272:'81219eaee4f51e338a474bb71e3864d87cdf44e8',48446589825:'00d48f9ac59b042024fb08143c339e95b0cd4d34',48459225727:'19978cd07e3f072e65476e709d5dc5e786a995b3',int(run_id):sha}
         if history.get('total_count')!=4 or len(rows)!=4 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Tooling-only attempt already dispatched or history ambiguous')
@@ -1425,7 +1436,7 @@ def ph_runtime_env():
     env=original_runtime_environment();env.update({k:os.environ[k] for k in PH_PUBLIC if k in os.environ})
     env.update(PLAYWRIGHT_MODULE_PATH=s['playwrightModule'],DOCKER_HOST='unix:///var/run/docker.sock',CINENEST_STAFF_RUNTIME_PASSWORD=__import__('secrets').token_hex(24),CINENEST_STAFF_BROWSER_PLACEMENT='HOSTED_PART1',CINENEST_PART1_HOSTED_REQUEST=PH_REQUEST)
     return env
-PH_PUBLIC=['GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','GITHUB_EVENT_NAME','GITHUB_RUN_ATTEMPT','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR','GITHUB_REF','GITHUB_SHA','GITHUB_RUN_ID','CINENEST_PART1_EXPECTED_SHA','CINENEST_PART1_HOSTED_REQUEST','CINENEST_PART1_TOOLING_ONLY']
+PH_PUBLIC=['GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','GITHUB_EVENT_NAME','GITHUB_RUN_ATTEMPT','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR','GITHUB_REF','GITHUB_SHA','GITHUB_RUN_ID','CINENEST_PART1_EXPECTED_SHA','CINENEST_PART1_HOSTED_REQUEST','CINENEST_PART1_TOOLING_ONLY','CINENEST_PART1_DB_ONLY']
 def ph_configure():
     global hosted_state,native_staff_artifacts,native_staff_tools_path,native_staff_mode,hosted_mode,original_cleanup
     hosted_state=ph_state;native_staff_artifacts=ph_native_artifacts;native_staff_tools_path=lambda s:ph_native_artifacts(s)[0];native_staff_mode=lambda:True;hosted_mode=lambda:True
@@ -1649,7 +1660,10 @@ def ph_entry(phase):
     allowed=PH_PUBLIC+['PATH','HOME','JAVA_HOME','ImageOS','ImageVersion','GITHUB_STEP_SUMMARY']
     values={k:os.environ[k] for k in allowed if k in os.environ}
     if phase=='source':values['GH_TOKEN']=os.environ.get('GH_TOKEN','')
-    seconds=2700 if not PH_STATE.exists() else max(1,int(ph_budget(ph_state(),0)))
+    seconds=(1200 if ph_db_only() else 2700) if not PH_STATE.exists() else max(1,int(ph_budget(ph_state(),0)))
+    if ph_db_only() and phase=='cleanup' and PH_STATE.exists():
+        prior=ph_state()
+        if prior.get('dbStartedEpoch') is not None:seconds=max(1,min(seconds,int(600-(time.time()-prior['dbStartedEpoch']))))
     args=['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--wait','--pipe','--collect','--slice='+ph_slice(),'--unit='+unit,'--working-directory='+str(ROOT),'--property=CPUQuota=50%','--property=MemoryMax=1G','--property=MemorySwapMax=0','--property=TasksMax=256','--property=RuntimeMaxSec='+str(seconds),'--property=TimeoutStopSec=30','--property=KillMode=control-group']
     args+=unit_environment({k:values[k] for k in ['PATH','HOME','JAVA_HOME'] if k in values})
     args += [sys.executable,str(Path(__file__).resolve()),'--part1-hosted-receive',phase]
@@ -1741,7 +1755,9 @@ def ph_main(args):
     if args and args[0]=='--part1-hosted-app-env':return ph_app_env(args[1:])
     if len(args)==2 and args[0]=='--part1-hosted-entry':return ph_entry(args[1])
     if len(args)==2 and args[0]=='--part1-hosted-receive':return ph_receive(args[1])
-    ph_context();ph_configure()
+    ph_context()
+    if ph_db_only():return pdb_main(args)
+    ph_configure()
     if ph_tooling() and args not in [['--part1-hosted-source'],['--part1-hosted-prepare'],['--part1-hosted-cleanup']]:raise RuntimeError('Tooling-only phase denied')
     if args==['--part1-hosted-source']:ph_source();return 0
     if args==['--part1-hosted-tools']:ph_tools();return 0
@@ -1772,6 +1788,182 @@ def ph_main(args):
         else:utility.execute(path,str(path/'sql-approved.json'))
         return 0
     raise RuntimeError('Unknown hosted successor mode refused')
+
+# Separately admitted DB-only controller. Never calls application execute or SQL fixtures.
+PDB_REQUEST='9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e'
+def ph_db_only():return os.environ.get('CINENEST_PART1_DB_ONLY')=='true'
+def pdb_count(key,maximum):
+    s=ph_state();counts=s.setdefault('dbCounts',{});value=counts.get(key,0)
+    if type(value) is not int or not 0<=value<maximum:raise RuntimeError('DB diagnostic operation limit exhausted')
+    counts[key]=value+1;ph_save(s)
+def pdb_run(args,timeout=15,**kwargs):
+    s=ph_state();remaining=ph_budget(s,120)
+    if s.get('dbStartedEpoch') is not None:remaining=min(remaining,600-(time.time()-s['dbStartedEpoch'])-120)
+    if remaining<=0:raise RuntimeError('DB diagnostic cleanup reserve exhausted')
+    return PH_ORIGINAL_RUN(args,timeout=max(1,min(timeout,int(remaining))),**kwargs)
+def pdb_projection():
+    return '{"Id":{{json .Id}},"Name":{{json .Name}},"Config":{"Image":{{json .Config.Image}},"Labels":{{json .Config.Labels}},"ExposedPorts":{{json .Config.ExposedPorts}}},"State":{"Status":{{json .State.Status}},"Running":{{json .State.Running}},"ExitCode":{{json .State.ExitCode}},"OOMKilled":{{json .State.OOMKilled}},"Dead":{{json .State.Dead}},"Restarting":{{json .State.Restarting}},"HealthStatus":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}}},"HostConfig":{"NanoCpus":{{json .HostConfig.NanoCpus}},"Memory":{{json .HostConfig.Memory}},"MemorySwap":{{json .HostConfig.MemorySwap}},"PidsLimit":{{json .HostConfig.PidsLimit}},"ShmSize":{{json .HostConfig.ShmSize}},"Tmpfs":{{json .HostConfig.Tmpfs}},"CgroupParent":{{json .HostConfig.CgroupParent}},"Privileged":{{json .HostConfig.Privileged}},"RestartPolicy":{{json .HostConfig.RestartPolicy}},"NetworkMode":{{json .HostConfig.NetworkMode}},"PortBindings":{{json .HostConfig.PortBindings}}},"NetworkSettings":{"SandboxID":{{json .NetworkSettings.SandboxID}},"Ports":{{json .NetworkSettings.Ports}},"Networks":{{json .NetworkSettings.Networks}}}'
+def pdb_container(path,cleanup=False):
+    pdb_count('containerInspections',3);owner=json.loads((path/'ownership.json').read_text())
+    data=json.loads((pdb_cleanup_run if cleanup else pdb_run)(['docker','container','inspect',owner['name'],'--format',pdb_projection()]))
+    if data.get('Name')!='/'+owner['name'] or data.get('Config',{}).get('Labels',{}).get(utility.LABEL)!=owner['owner']:raise RuntimeError('DB diagnostic foreign container refused')
+    s=ph_state()
+    if s.get('dbContainerId') and s['dbContainerId']!=data.get('Id'):raise RuntimeError('DB diagnostic container identity drift')
+    return data
+def pdb_network(path,cleanup=False):
+    pdb_count('networkInspections',2);ref=json.loads((path/'isolated-network.json').read_text());owner=json.loads((path/'ownership.json').read_text())
+    data=json.loads((pdb_cleanup_run if cleanup else pdb_run)(['docker','network','inspect',ref['id']]))[0]
+    if data.get('Id')!=ref['id'] or data.get('Name')!=owner['name']+'-isolated' or data.get('Internal') is not True or data.get('Driver')!='bridge' or data.get('Labels',{}).get('cinenest.part1-network-owner')!=owner['owner']:raise RuntimeError('DB diagnostic network isolation or ownership differs')
+    return data
+def pdb_version(raw):
+    import re
+    d=json.loads(raw);out={}
+    for side in ['Client','Server']:
+        row=d.get(side,{});v=row.get('Version','');a=row.get('Arch','');api=row.get('ApiVersion','')
+        if not re.fullmatch(r'[0-9]+(?:\.[0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?',v) or a not in ['amd64','x86_64'] or not re.fullmatch(r'[0-9]+\.[0-9]+',api):raise RuntimeError('DB diagnostic Docker identity unavailable')
+        out[side.lower()]={'version':v,'architecture':a,'apiVersion':api}
+    return out
+def pdb_log_codes(text):
+    # Fixed classes only; raw startup output, including arbitrary exception text, never leaves custody.
+    rules={'TLS_INPUT_MISSING':lambda t:'/run/input-tls/' in t and any(x in t for x in ['cannot stat','can\'t stat','No such file']), 'TLS_INPUT_PERMISSION':lambda t:'/run/input-tls/' in t and 'Permission denied' in t,'TLS_PRIVATE_KEY_PERMISSIONS':lambda t:'private key file' in t and ('permissions' in t or 'could not load' in t),'PGDATA_PERMISSION':lambda t:'Permission denied' in t and any(x in t for x in ['initdb','/var/lib/postgresql']),'POSTGRES_READY':lambda t:'database system is ready to accept connections' in t,'POSTGRES_FATAL':lambda t:'FATAL:' in t,'POSTGRES_PANIC':lambda t:'PANIC:' in t}
+    return sorted(k for k,f in rules.items() if f(text))
+def pdb_logs(path,identifier):
+    import select
+    pdb_count('containerLogReads',1);target=path/'db-startup-private.log';fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    chunks=[];size=0;deadline=time.monotonic()+10
+    proc=subprocess.Popen(['docker','logs','--tail','80',identifier],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=utility.local_docker_environment(original_runtime_environment()))
+    try:
+        while time.monotonic()<deadline and size<65536:
+            ready,_,_=select.select([proc.stdout],[],[],max(0,deadline-time.monotonic()))
+            if not ready:break
+            block=os.read(proc.stdout.fileno(),min(4096,65536-size))
+            if not block:break
+            os.write(fd,block);chunks.append(block);size+=len(block)
+    finally:
+        os.close(fd)
+        if proc.poll() is None:proc.terminate()
+        try:proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=3)
+        proc.stdout.close()
+    return {'classes':pdb_log_codes(b''.join(chunks).decode(errors='replace')),'boundedBytes':size,'rawTextIncluded':False}
+PDB_ENTRY=('mkdir -p /tmp/cinenest-tls && cp /run/input-tls/ca.crt /run/input-tls/server.crt '
+ '/run/input-tls/server.key /tmp/cinenest-tls/ && chown -R postgres:postgres /tmp/cinenest-tls '
+ '&& chmod 600 /tmp/cinenest-tls/server.key && exec docker-entrypoint.sh postgres '
+ '-c ssl=on -c ssl_cert_file=/tmp/cinenest-tls/server.crt '
+ '-c ssl_key_file=/tmp/cinenest-tls/server.key -c ssl_ca_file=/tmp/cinenest-tls/ca.crt')
+def pdb_command(path,tls,owner):
+    # Retain the sole container until explicit cleanup so an early exit cannot erase its diagnostics.
+    return ['docker','run','--pull=never','--detach','--name',owner['name'],'--label',utility.LABEL+'='+owner['owner'],'--cpus=1','--memory=1g','--memory-swap=1g','--pids-limit=128','--shm-size=16m','--tmpfs','/var/lib/postgresql:rw,size=496m','--tmpfs','/tmp:rw,size=32m','--mount','type=bind,source='+str(tls)+',target=/run/input-tls,readonly','--publish','127.0.0.1::5432','--env','POSTGRES_DB=cinenest_test','--env','POSTGRES_USER=cinenest_test','--env','POSTGRES_PASSWORD','--entrypoint','sh',utility.IMAGE,'-ec',PDB_ENTRY]
+def pdb_snapshot(container,network):
+    PH_CONTAINER_LIMITS(container)
+    if container['HostConfig'].get('CgroupParent')!=ph_slice() or container['HostConfig'].get('Privileged') is not False or container['HostConfig'].get('RestartPolicy',{}).get('Name') not in ['','no']:raise RuntimeError('DB diagnostic container security differs')
+    if set(container['NetworkSettings']['Networks'])!={network['Name']}:raise RuntimeError('DB diagnostic additional network refused')
+    d=ph_database_endpoint_diagnostics(container,network);options=network.get('Options') or {}
+    d['gatewayMode']=options.get('com.docker.network.bridge.gateway_mode_ipv4') if options.get('com.docker.network.bridge.gateway_mode_ipv4') in ['nat','routed','nat-unprotected','isolated'] else 'DEFAULT_OR_UNKNOWN'
+    d['postgresExposed']=isinstance(container['Config'].get('ExposedPorts'),dict) and '5432/tcp' in container['Config']['ExposedPorts'];d['topology']='HOST_TO_CONTAINER_LOOPBACK_PUBLISHED_PORT'
+    d['healthStatus']=container['State'].get('HealthStatus') if container['State'].get('HealthStatus') in ['healthy','unhealthy','starting'] else 'NONE_OR_UNKNOWN'
+    d['networkModeIsOwnedInternal']=container['HostConfig'].get('NetworkMode')==network['Name'];d['networkNamespacePresent']=__import__('re').fullmatch('[a-f0-9]{64}',container['NetworkSettings'].get('SandboxID','')) is not None
+    return d
+def pdb_tls(port,ca,hostname):
+    import socket,ssl,struct
+    context=ssl.create_default_context(cafile=str(ca));context.minimum_version=ssl.TLSVersion.TLSv1_2
+    try:
+        with socket.create_connection(('127.0.0.1',port),timeout=3) as plain:
+            plain.sendall(struct.pack('!II',8,80877103))
+            if plain.recv(1)!=b'S':return 'FAIL_TLS_NOT_SUPPORTED'
+            with context.wrap_socket(plain,server_hostname=hostname) as secure:return 'PASS' if secure.version() in ['TLSv1.2','TLSv1.3'] else 'FAIL_PROTOCOL'
+    except ssl.SSLCertVerificationError:return 'CERTIFICATE_REJECTED'
+    except (OSError,ssl.SSLError):return 'FAIL_CONNECTION'
+def pdb_diagnose():
+    import platform,secrets
+    s=ph_state();path=utility.owned_path(s['path']);ph_budget(s,600)
+    if s.get('dbConsumed'):raise RuntimeError('DB diagnostic consumed; no restart')
+    s['resources']=ph_resources()
+    if platform.machine()!='x86_64' or not shutil.which('openssl') or not shutil.which('docker'):raise RuntimeError('DB diagnostic existing tools unavailable')
+    utility.local_docker_environment();s['dockerVersion']=pdb_version(pdb_run(['docker','version','--format','{{json .}}']))
+    ph_save(s);hosted_pull(utility.IMAGE,time.monotonic()+min(180,ph_budget(s,600)))
+    s=ph_state();s['dbImageAcquired']=True;ph_save(s)
+    s=ph_state();s.update(dbConsumed=True,dbStartedEpoch=time.time(),dbCounts={});ph_save(s)
+    env=original_runtime_environment();env.update(POSTGRES_PASSWORD=secrets.token_hex(24),CINENEST_CUSTOMER_TLS_PASSWORD=secrets.token_hex(24))
+    tls=certificates(path,env);owner=json.loads((path/'ownership.json').read_text())
+    s=ph_state();s['dbCreationReserved']=True;ph_save(s)
+    identifier=ph_run(pdb_command(path,tls,owner),env=env,timeout=min(30,int(ph_budget(s))))
+    if not __import__('re').fullmatch('[a-f0-9]{64}',identifier):raise RuntimeError('DB diagnostic container creation response invalid')
+    s=ph_state();s['dbContainerId']=identifier;ph_save(s);network=pdb_network(path);snapshots=[];current=None
+    for delay in [0,2]:
+        if delay:time.sleep(delay)
+        current=pdb_container(path);snapshots.append(pdb_snapshot(current,network))
+        s=ph_state();s['dbSnapshots']=snapshots;ph_save(s)
+    logs=pdb_logs(path,identifier);s=ph_state();s['dbStartup']=logs;ph_save(s)
+    latest=snapshots[-1];readiness='NOT_RUN';tls_result='NOT_RUN';bad_host='NOT_RUN'
+    if latest['containerRunning'] and latest['actualLoopbackBindingValid']:
+        for _ in range(10):
+            pdb_count('readinessProbes',10)
+            probe=subprocess.run(['docker','exec',identifier,'pg_isready','-h','127.0.0.1','-U','cinenest_test'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=3,env=utility.local_docker_environment(env))
+            if probe.returncode==0:readiness='PASS';break
+            readiness='FAIL';time.sleep(.5)
+        if readiness=='PASS':
+            port=int(current['NetworkSettings']['Ports']['5432/tcp'][0]['HostPort'])
+            s=ph_state();s['dbHostPort']=port;ph_save(s)
+            pdb_count('tlsConnections',2);tls_result=pdb_tls(port,tls/'ca.crt','localhost')
+            pdb_count('tlsConnections',2);bad_host=pdb_tls(port,tls/'ca.crt','unapproved.invalid')
+    cause='UNKNOWN'
+    if latest['oomKilled']:cause='VERIFIED_CONTAINER_OOM'
+    elif not latest['containerRunning'] and 'TLS_INPUT_MISSING' in logs['classes']:cause='VERIFIED_TLS_INPUT_FILES_MISSING_DURING_CONTAINER_ENTRYPOINT'
+    elif not latest['containerRunning'] and 'TLS_INPUT_PERMISSION' in logs['classes']:cause='VERIFIED_TLS_INPUT_PERMISSION_FAILURE'
+    elif not latest['containerRunning'] and 'TLS_PRIVATE_KEY_PERMISSIONS' in logs['classes']:cause='VERIFIED_POSTGRES_TLS_KEY_PERMISSION_FAILURE'
+    s=ph_state();s['dbResult']={'diagnostic':'PASS_EVIDENCE_CAPTURED','cause':cause,'containerStartup':'PASS' if latest['containerRunning'] else 'FAIL','postgresReadiness':readiness,'endpointDiscovery':'PASS' if latest['actualLoopbackBindingValid'] else 'FAIL','tls':tls_result,'invalidHostname':bad_host,'staff':'NOT_RUN','applicationStarted':False,'sqlExecuted':False};ph_save(s)
+    print(json.dumps({'databaseDiagnostic':s['dbResult']}),flush=True)
+def pdb_cleanup_run(args,timeout=15):
+    state=ph_state();remaining=ph_budget(state,0)
+    if state.get('dbStartedEpoch') is not None:remaining=min(remaining,600-(time.time()-state['dbStartedEpoch']))
+    if remaining<=0:raise RuntimeError('DB diagnostic runtime/cleanup deadline exhausted')
+    return PH_ORIGINAL_RUN(args,timeout=max(1,min(timeout,int(remaining))))
+def pdb_cleanup():
+    if not PH_STATE.exists():print('NOT_RUN no DB diagnostic reservation');return
+    s=ph_state();path=utility.owned_path(s['path']);errors=[];owner=json.loads((path/'ownership.json').read_text())
+    if s.get('dbCleanupComplete') is True and s.get('cleanup')=='PASS':print('PASS DB-only cleanup already verified; no repeated provider operations');return
+    try:
+        if s.get('dbCreationReserved'):
+            current=pdb_container(path,cleanup=True);identifier=current['Id']
+            if current.get('State',{}).get('Running'):pdb_cleanup_run(['docker','stop','--time','5',identifier],timeout=15)
+            pdb_cleanup_run(['docker','rm',identifier],timeout=15)
+            if pdb_cleanup_run(['docker','ps','-aq','--no-trunc','--filter','id='+identifier],timeout=10):raise RuntimeError('DB diagnostic container cleanup unverified')
+        ref=path/'isolated-network.json'
+        if ref.exists():
+            network=pdb_network(path,cleanup=True)
+            if network.get('Containers'):raise RuntimeError('DB diagnostic foreign network occupants')
+            pdb_cleanup_run(['docker','network','rm',network['Id']],timeout=15)
+            if pdb_cleanup_run(['docker','network','ls','-q','--filter','id='+network['Id']],timeout=10):raise RuntimeError('DB diagnostic network cleanup unverified')
+            ref.unlink()
+        port=s.get('dbHostPort')
+        if port and pdb_cleanup_run(['ss','-H','-ltn','sport','=',':'+str(port)],timeout=10):raise RuntimeError('DB diagnostic port still open')
+    except Exception as failure:errors.append(type(failure).__name__)
+    try:
+        for name in ['tls','db-startup-private.log']:
+            p=path/name
+            if p.is_symlink() or (p.exists() and p.stat().st_uid!=os.getuid()):raise RuntimeError('DB diagnostic cleanup ownership differs')
+            if p.is_dir():shutil.rmtree(p)
+            elif p.exists():p.unlink()
+        if s.get('dbImageAcquired') and not s.get('initialImages',{}).get(utility.IMAGE,True) and hosted_image_present(utility.IMAGE):pdb_cleanup_run(['docker','image','rm',utility.IMAGE],timeout=30)
+    except Exception as failure:errors.append(type(failure).__name__)
+    s=ph_state();s['cleanup']='FAIL' if errors else 'PASS';s['dbCleanupComplete']=not errors;ph_save(s)
+    summary={'requestSha256':PDB_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'image':utility.IMAGE,'resources':s.get('resources',{}),'dockerVersion':s.get('dockerVersion',{}),'snapshots':s.get('dbSnapshots',[]),'startup':s.get('dbStartup',{}),'result':s.get('dbResult',{'diagnostic':'FAIL_STOPPED','cause':'UNKNOWN'}),'counts':s.get('dbCounts',{}),'cleanup':s['cleanup'],'cleanupFailureClasses':sorted(set(errors)),'rawLogsUploaded':False,'staff':'NOT_RUN','applicationStarted':False,'production':'NO_GO'}
+    print(json.dumps({'databaseOnlySummary':summary}),flush=True)
+    if os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:out.write('### DB-only diagnostic\n\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')
+    if errors:raise RuntimeError('DB diagnostic cleanup failed')
+def pdb_main(args):
+    if args not in [['--part1-hosted-source'],['--part1-hosted-diagnose'],['--part1-hosted-cleanup']]:raise RuntimeError('DB-only authority cannot execute application/tooling/browser phase')
+    try:
+        if args==['--part1-hosted-source']:ph_source();return 0
+        if args==['--part1-hosted-diagnose']:pdb_diagnose();return 0
+        pdb_cleanup();return 0
+    except Exception as failure:
+        kind=type(failure).__name__;kind=kind if kind in ['RuntimeError','ValueError','KeyError','TypeError','CalledProcessError','TimeoutExpired','OSError','FileExistsError','FileNotFoundError','PermissionError','JSONDecodeError'] else 'UNKNOWN_EXCEPTION'
+        if PH_STATE.exists():
+            state=ph_state();state['dbFailureClass']=kind;ph_save(state)
+        print(json.dumps({'databaseDiagnosticFailure':{'phase':args[0],'classification':kind,'rawTextIncluded':False,'automaticRetry':False}}),flush=True);return 1
 
 if __name__=='__main__':
     arguments=sys.argv[1:]

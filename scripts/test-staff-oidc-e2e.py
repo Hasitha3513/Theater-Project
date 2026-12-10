@@ -1076,7 +1076,7 @@ class StaffAfterToolingGuards(unittest.TestCase):
   old=subprocess.check_output(['git','show','7ad6f7ff95868dab2c1f5ce4d44fde75c87d7abd:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);current=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
   def functions(text):return {n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,ast.FunctionDef)}
   a,b=functions(old),functions(current)
-  for name in a.keys()-{'ph_admission','ph_history','unit_environment','ph_container_limits'}:self.assertEqual(a[name],b[name],name)
+  for name in a.keys()-{'ph_request','ph_admission','ph_context','ph_budget','ph_history','ph_entry','ph_main','unit_environment','ph_container_limits'}:self.assertEqual(a[name],b[name],name)
 
 class HostedImageContextRegression(unittest.TestCase):
  def test_actual_image_context_survives_supervisor_allowlist(self):
@@ -1119,7 +1119,7 @@ class ImageVerificationAdmissionGuards(unittest.TestCase):
   old=subprocess.check_output(['git','show','3c78cc66650a6ae1f3088518129a28346dd745d5:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);current=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
   def functions(t):return {n.name:ast.get_source_segment(t,n) for n in ast.parse(t).body if isinstance(n,ast.FunctionDef)}
   a,b=functions(old),functions(current)
-  for name in a.keys()-{'ph_admission','ph_history','ph_container_limits'}:self.assertEqual(a[name],b[name],name)
+  for name in a.keys()-{'ph_request','ph_admission','ph_context','ph_budget','ph_history','ph_entry','ph_main','ph_container_limits'}:self.assertEqual(a[name],b[name],name)
 
 class DatabaseEndpointDiagnosticsControls(unittest.TestCase):
  def sample(self):return {'State':{'Status':'running','Running':True,'ExitCode':0},'HostConfig':{'PortBindings':{'5432/tcp':[{'HostIp':'127.0.0.1','HostPort':''}]}},'NetworkSettings':{'Ports':{'5432/tcp':[{'HostIp':'127.0.0.1','HostPort':'32123'}]}}}
@@ -1145,5 +1145,158 @@ class DatabaseEndpointDiagnosticsControls(unittest.TestCase):
   node=next(n for n in ast.parse(old).body if isinstance(n,ast.FunctionDef) and n.name=='ph_container_limits');before=ast.get_source_segment(old,node)
   import inspect
   after=inspect.getsource(m.ph_container_limits);self.assertEqual(after.split('    diagnostic=')[0].rstrip(),before.rstrip());self.assertIn("utility.private_json(path/'postgres-http-chromium-failure.json',diagnostic)",after);self.assertIn("raise RuntimeError('Hosted database loopback endpoint unavailable')",after)
+
+class DatabaseOnlyAdmissionControls(unittest.TestCase):
+ def test_db_only_exact_owner_and_preserved_consumed_slots(self):
+  import copy,runpy
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];slot=state['databaseEndpointDiagnosticAttempt']
+  self.assertEqual(slot['requestSha256'],m.PDB_REQUEST);self.assertEqual(slot['ownerApproval'],'APPROVED')
+  for k in ['runtimeAttempt','toolingAttempt','correctedToolingVerificationAttempt','staffE2EAfterToolingAttempt','staffImageContextVerificationAttempt']:self.assertEqual(state[k]['status'],'CLOSED_CONSUMED')
+  good=copy.deepcopy(state);good['databaseEndpointDiagnosticAttempt'].update(status='READY',attemptsConsumed=0);good['qualification']['databaseEndpointDiagnosticPreparation']={'result':'PASS','securityReview':'PASS'}
+  with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':good}):self.assertEqual(m.ph_admission(),good)
+ def test_db_missing_changed_consumed_or_unqualified_authority_refused(self):
+  import copy,runpy
+  state=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))['PH_RECORD']
+  for field,value in [('status','REQUESTED'),('requestSha256','0'*64),('attemptsConsumed',1),('mode','STAFF')]:
+   bad=copy.deepcopy(state);bad['databaseEndpointDiagnosticAttempt'][field]=value
+   with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':bad}),self.assertRaises(RuntimeError):m.ph_admission()
+  bad=copy.deepcopy(state);bad['qualification']['databaseEndpointDiagnosticPreparation']={'result':'PASS','securityReview':'FAIL'}
+  with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':bad}),self.assertRaises(RuntimeError):m.ph_admission()
+ def test_db_mode_cannot_launch_staff_tooling_browser_or_sql(self):
+  with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m,'ph_context'),patch.object(m,'ph_configure') as app,patch.object(m.utility,'execute') as execute:
+   for args in [['--part1-hosted-tools'],['--part1-hosted-prepare'],['--part1-hosted-execute'],['--part1-hosted-browser-broker'],['--part1-hosted-inside','execute','/tmp/x']]:
+    with self.assertRaises(RuntimeError):m.ph_main(args)
+   app.assert_not_called();execute.assert_not_called()
+ def test_default_and_conflicting_modes_fail_closed(self):
+  with patch.dict(m.os.environ,{},clear=True):self.assertFalse(m.ph_db_only());self.assertEqual(m.ph_request(),m.PH_REQUEST)
+  e=Part1HostedSuccessorGuards().good();e.update(CINENEST_PART1_DB_ONLY='true',CINENEST_PART1_TOOLING_ONLY='true')
+  with self.assertRaises(RuntimeError):m.ph_context(e,'a'*40)
+ def test_db_budget_is_tighter_and_cleanup_remains_available(self):
+  state={'createdAtEpoch':0,'dbStartedEpoch':0}
+  with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.time,'time',return_value=500),patch.object(m,'ph_state',return_value=state),patch.object(m,'PH_ORIGINAL_RUN',return_value='ok'):
+   self.assertEqual(m.ph_budget(state),580)
+   with self.assertRaises(RuntimeError):m.pdb_run(['docker','version'])
+   self.assertEqual(m.pdb_cleanup_run(['docker','ps']), 'ok')
+ def test_exact_seventh_dispatch_history_and_replay_refusal(self):
+  old=[(48343723272,'81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),(48446589825,'00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),(48459225727,'19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),(48464582666,'3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),(48473392685,'2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),(48478963143,'7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),(12345,'a'*40,None)]
+  rows=[{'id':i,'head_sha':h,'conclusion':c,'head_branch':m.PH_BRANCH} for i,h,c in old]
+  with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}):
+   m.ph_history({'total_count':7,'workflow_runs':rows},'12345','a'*40)
+   for bad in [rows[:-1],rows+rows[-1:],rows[:-1]+[dict(rows[-1],head_sha='b'*40)]]:
+    with self.assertRaises(RuntimeError):m.ph_history({'total_count':len(bad),'workflow_runs':bad},'12345','a'*40)
+ def test_operation_limits_are_durable_and_no_fourth_inspection(self):
+  state={'dbCounts':{}}
+  with patch.object(m,'ph_state',return_value=state),patch.object(m,'ph_save'):
+   for _ in range(3):m.pdb_count('containerInspections',3)
+   with self.assertRaises(RuntimeError):m.pdb_count('containerInspections',3)
+   self.assertEqual(state['dbCounts']['containerInspections'],3)
+ def test_original_entrypoint_and_resource_contract_retained(self):
+  import ast
+  tree=ast.parse((R/'scripts/verify-customer-credential.py').read_text());execute=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='execute')
+  entry=next(n for n in ast.walk(execute) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='entry' for t in n.targets));self.assertEqual(m.PDB_ENTRY,ast.literal_eval(entry.value))
+  cmd=m.pdb_command(Path('/tmp/owned'),Path('/tmp/owned/tls'),{'name':'owned','owner':'synthetic'})
+  for value in ['--pull=never','--cpus=1','--memory=1g','--memory-swap=1g','--pids-limit=128','--shm-size=16m','127.0.0.1::5432',m.utility.IMAGE]:self.assertIn(value,cmd)
+  self.assertNotIn('--privileged',cmd);self.assertNotIn('--rm',cmd);self.assertNotIn('synthetic-password',str(cmd))
+ def test_projection_and_log_filter_never_publish_secrets(self):
+  for value in ['.Config.Env','.State.Error','.State.Health.Log']:self.assertNotIn(value,m.pdb_projection())
+  self.assertEqual(m.pdb_log_codes('private-secret-token arbitrary exception'),[])
+  self.assertEqual(m.pdb_log_codes("cp: cannot stat '/run/input-tls/server.key': No such file private-secret"),['TLS_INPUT_MISSING'])
+  self.assertNotIn('private-secret',json.dumps(m.pdb_log_codes('FATAL: private-secret')))
+ def test_docker_version_requires_actual_numeric_identity(self):
+  good={k:{'Version':'29.1.0','Arch':'amd64','ApiVersion':'1.52'} for k in ['Client','Server']}
+  self.assertEqual(m.pdb_version(json.dumps(good))['server']['version'],'29.1.0')
+  good['Server']['Version']='secret'
+  with self.assertRaises(RuntimeError):m.pdb_version(json.dumps(good))
+ def test_failure_output_is_sanitized_and_nonzero(self):
+  import io,contextlib
+  out=io.StringIO()
+  with patch.object(m,'pdb_diagnose',side_effect=RuntimeError('private-secret')),patch.object(m,'PH_STATE',Path('/missing/cinenest-db-state')),contextlib.redirect_stdout(out):self.assertEqual(m.pdb_main(['--part1-hosted-diagnose']),1)
+  self.assertNotIn('private-secret',out.getvalue());self.assertIn('RuntimeError',out.getvalue())
+ def test_reviewed_staff_execution_functions_unchanged(self):
+  import ast,subprocess
+  old=subprocess.check_output(['git','show','f156ada9219027517d9b99a4e8a7b6cbe0aa41d0:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);new=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
+  def fs(t):return {n.name:ast.get_source_segment(t,n) for n in ast.parse(t).body if isinstance(n,ast.FunctionDef)}
+  a,b=fs(old),fs(new)
+  for name in a.keys()-{'ph_request','ph_admission','ph_context','ph_budget','ph_history','ph_entry','ph_main'}:self.assertEqual(a[name],b[name],name)
+
+class DatabaseOnlyIntegrationControls(unittest.TestCase):
+ def fixture(self,path):
+  owner={'owner':'o','name':'owned'};(path/'ownership.json').write_text(json.dumps(owner));(path/'state.json').write_text('{}')
+  network={'Id':'n'*64,'Name':'owned-isolated','Internal':True,'Driver':'bridge','Labels':{'cinenest.part1-network-owner':'o'},'Containers':{}}
+  container={'Id':'c'*64,'Name':'/owned','Config':{'Image':m.utility.IMAGE,'Labels':{m.utility.LABEL:'o'},'ExposedPorts':{'5432/tcp':{}}},'State':{'Status':'running','Running':True,'ExitCode':0,'HealthStatus':None},'HostConfig':{'NanoCpus':10**9,'Memory':2**30,'MemorySwap':2**30,'PidsLimit':128,'ShmSize':16*1024**2,'Tmpfs':{'/var/lib/postgresql':'rw,size=496m'},'CgroupParent':'cinenest-part1-12345.slice','Privileged':False,'RestartPolicy':{'Name':'no'},'NetworkMode':'owned-isolated','PortBindings':{'5432/tcp':[{'HostIp':'127.0.0.1','HostPort':''}]}},'NetworkSettings':{'Ports':{'5432/tcp':[{'HostIp':'127.0.0.1','HostPort':'32123'}]},'Networks':{'owned-isolated':{}},'SandboxID':'a'*64}}
+  state={'requestSha256':m.PDB_REQUEST,'createdAtEpoch':m.time.time(),'path':str(path),'runId':'12345','sha':'a'*40,'dbCounts':{},'initialImages':{m.utility.IMAGE:True}}
+  return state,network,container
+ def run_fixture(self,path,failed=False):
+  import contextlib,io
+  state,network,container=self.fixture(path)
+  if failed:container['State'].update(Status='exited',Running=False,ExitCode=1);container['NetworkSettings']['Ports']={}
+  def run(args,**kw):
+   if args[:2]==['docker','version']:return json.dumps({k:{'Version':'29.1.0','Arch':'amd64','ApiVersion':'1.52'} for k in ['Client','Server']})
+   if args[:3]==['docker','network','inspect']:return json.dumps([network])
+   if args[:3]==['docker','container','inspect']:return json.dumps(container)
+   raise AssertionError('Unadmitted diagnostic command')
+  def create(args,**kw):(path/'isolated-network.json').write_text(json.dumps({'id':network['Id']}));return container['Id']
+  def certs(p,env):(p/'tls').mkdir();return p/'tls'
+  def logs(p,identifier):m.pdb_count('containerLogReads',1);return {'classes':['TLS_INPUT_MISSING'] if failed else ['POSTGRES_READY'],'boundedBytes':0,'rawTextIncluded':False}
+  with contextlib.ExitStack() as stack:
+   for name,value in [('ph_state',state),('ph_resources',{'memAvailableKiB':9000000}),('hosted_pull','sha256:fixture')]:stack.enter_context(patch.object(m,name,return_value=value))
+   stack.enter_context(patch.object(m,'ph_save',side_effect=lambda d:state.update(d)));stack.enter_context(patch.object(m.utility,'owned_path',return_value=path));stack.enter_context(patch.object(m,'pdb_run',side_effect=run));stack.enter_context(patch.object(m,'ph_run',side_effect=create));stack.enter_context(patch.object(m,'certificates',side_effect=certs));stack.enter_context(patch.object(m,'pdb_logs',side_effect=logs));stack.enter_context(patch.object(m.time,'sleep'))
+   stack.enter_context(patch.dict(m.os.environ,{'GITHUB_RUN_ID':'12345','CINENEST_PART1_DB_ONLY':'true'}));probe=stack.enter_context(patch.object(m.subprocess,'run',return_value=type('Probe',(),{'returncode':0})()));tls=stack.enter_context(patch.object(m,'pdb_tls',side_effect=['PASS','CERTIFICATE_REJECTED']));app=stack.enter_context(patch.object(m.utility,'execute'));stack.enter_context(contextlib.redirect_stdout(io.StringIO()));m.pdb_diagnose();app.assert_not_called()
+   if failed:probe.assert_not_called();tls.assert_not_called()
+  return state
+ def test_successful_db_only_flow_has_no_application_or_sql(self):
+  with tempfile.TemporaryDirectory() as t:
+   s=self.run_fixture(Path(t));self.assertEqual(s['dbResult']['endpointDiscovery'],'PASS');self.assertEqual(s['dbResult']['tls'],'PASS');self.assertEqual(s['dbResult']['invalidHostname'],'CERTIFICATE_REJECTED');self.assertFalse(s['dbResult']['sqlExecuted']);self.assertEqual(s['dbCounts']['containerInspections'],2);self.assertEqual(s['dbCounts']['tlsConnections'],2)
+ def test_failed_startup_retains_actual_state_and_fixed_cause_no_tls_or_app(self):
+  with tempfile.TemporaryDirectory() as t:
+   s=self.run_fixture(Path(t),True);self.assertEqual(s['dbResult']['containerStartup'],'FAIL');self.assertEqual(s['dbResult']['cause'],'VERIFIED_TLS_INPUT_FILES_MISSING_DURING_CONTAINER_ENTRYPOINT');self.assertEqual(s['dbResult']['endpointDiscovery'],'FAIL');self.assertEqual(s['dbResult']['staff'],'NOT_RUN')
+ def test_cleanup_is_owned_bounded_and_idempotent(self):
+  import contextlib,io
+  with tempfile.TemporaryDirectory() as t:
+   path=Path(t);state,network,container=self.fixture(path);(path/'isolated-network.json').write_text(json.dumps({'id':network['Id']}));(path/'tls').mkdir();(path/'db-startup-private.log').write_text('synthetic-private')
+   state.update(dbConsumed=True,dbCreationReserved=True,dbContainerId=container['Id'],dbCounts={'containerInspections':2,'networkInspections':1})
+   def command(args,**kw):
+    if args[:3]==['docker','container','inspect']:return json.dumps(container)
+    if args[:3]==['docker','network','inspect']:return json.dumps([network])
+    return ''
+   with patch.object(m,'PH_STATE',path/'state.json'),patch.object(m,'ph_state',return_value=state),patch.object(m,'ph_save',side_effect=lambda d:state.update(d)),patch.object(m.utility,'owned_path',return_value=path),patch.object(m,'pdb_cleanup_run',side_effect=command) as calls,patch.dict(m.os.environ,{'GITHUB_STEP_SUMMARY':''}),contextlib.redirect_stdout(io.StringIO()):
+    m.pdb_cleanup();n=calls.call_count;m.pdb_cleanup();self.assertEqual(calls.call_count,n)
+   self.assertEqual(state['cleanup'],'PASS');self.assertEqual(state['dbCounts']['containerInspections'],3);self.assertEqual(state['dbCounts']['networkInspections'],2);self.assertFalse((path/'tls').exists());self.assertFalse((path/'db-startup-private.log').exists())
+ def test_workflow_has_no_application_dependency_or_artifact_steps(self):
+  import yaml
+  workflow=yaml.safe_load((R/'.github/workflows/foundation.yml').read_text());job=workflow['jobs']['part1-db-only'];self.assertEqual(job['timeout-minutes'],20);self.assertEqual(job['runs-on'],'ubuntu-22.04');self.assertEqual(job['permissions'],{'contents':'read','actions':'read'})
+  commands=[step['run'] for step in job['steps'] if 'run' in step];self.assertEqual(len(commands),3)
+  for command,phase in zip(commands,['source','diagnose','cleanup']):self.assertEqual(command,'python3 -B scripts/verify-staff-oidc-e2e.py --part1-hosted-entry '+phase)
+  self.assertEqual(job['steps'][-1]['if'],'always()')
+  for name,other in workflow['jobs'].items():
+   if name!='part1-db-only':self.assertIn('inputs.part1_db_only',other['if'])
+
+class DatabaseOnlySecurityControls(unittest.TestCase):
+ def test_startup_log_read_is_byte_bounded_private_and_sanitized(self):
+  import subprocess,stat
+  real=m.subprocess.Popen
+  def synthetic(args,**kw):return real([__import__('sys').executable,'-c',"import os;os.write(1,b'database system is ready to accept connections synthetic-private '+b'x'*70000)"],stdout=kw['stdout'],stderr=kw['stderr'])
+  with tempfile.TemporaryDirectory() as t,patch.object(m.subprocess,'Popen',side_effect=synthetic),patch.object(m,'pdb_count') as count:
+   path=Path(t);result=m.pdb_logs(path,'c'*64);self.assertLessEqual(result['boundedBytes'],65536);self.assertEqual(stat.S_IMODE((path/'db-startup-private.log').stat().st_mode),0o600);self.assertLessEqual((path/'db-startup-private.log').stat().st_size,65536);self.assertNotIn('synthetic-private',json.dumps(result));count.assert_called_once_with('containerLogReads',1)
+ def test_foreign_cleanup_never_stops_or_removes_resources(self):
+  import io,contextlib
+  with tempfile.TemporaryDirectory() as t:
+   path=Path(t);state,network,container=DatabaseOnlyIntegrationControls().fixture(path);container['Config']['Labels'][m.utility.LABEL]='foreign';state.update(dbCreationReserved=True,dbContainerId=container['Id'])
+   with patch.object(m,'PH_STATE',path/'state.json'),patch.object(m,'ph_state',return_value=state),patch.object(m,'ph_save'),patch.object(m.utility,'owned_path',return_value=path),patch.object(m,'pdb_cleanup_run',return_value=json.dumps(container)) as calls,contextlib.redirect_stdout(io.StringIO()),self.assertRaises(RuntimeError):m.pdb_cleanup()
+   self.assertEqual(state['cleanup'],'FAIL');self.assertEqual(calls.call_count,1);self.assertEqual(calls.call_args.args[0][:3],['docker','container','inspect'])
+ def test_tls_certificate_rejection_has_no_plaintext_or_validation_fallback(self):
+  import ssl,struct
+  class Plain:
+   def __enter__(self):return self
+   def __exit__(self,*args):pass
+   def sendall(self,data):self.sent=data
+   def recv(self,n):return b'S'
+  class Context:
+   check_hostname=True;verify_mode=ssl.CERT_REQUIRED
+   def wrap_socket(self,*args,**kwargs):raise ssl.SSLCertVerificationError('synthetic-private')
+  plain=Plain();context=Context()
+  with patch('socket.create_connection',return_value=plain),patch('ssl.create_default_context',return_value=context) as factory:
+   self.assertEqual(m.pdb_tls(32123,Path('/tmp/synthetic-ca'),'bad.invalid'),'CERTIFICATE_REJECTED')
+  self.assertTrue(context.check_hostname);self.assertEqual(context.verify_mode,ssl.CERT_REQUIRED);self.assertEqual(plain.sent,struct.pack('!II',8,80877103));factory.assert_called_once_with(cafile='/tmp/synthetic-ca')
 
 if __name__=='__main__':unittest.main()
