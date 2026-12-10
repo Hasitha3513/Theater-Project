@@ -927,8 +927,11 @@ class ToolingOnlyGuards(unittest.TestCase):
  def test_authority_separate_from_consumed_staff(self):
   with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'true'}):
    self.assertEqual(m.ph_request(),m.PHT_REQUEST)
-   record=m.ph_admission();self.assertEqual(record['toolingAttempt']['attemptsConsumed'],1);self.assertEqual(record['correctedToolingVerificationAttempt']['attemptsConsumed'],0)
    import copy
+   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));record=v['PH_RECORD'];self.assertEqual(record['toolingAttempt']['attemptsConsumed'],1);self.assertEqual(record['correctedToolingVerificationAttempt']['attemptsConsumed'],1)
+   with self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
+   ready=copy.deepcopy(record);ready['correctedToolingVerificationAttempt'].update(status='READY',attemptsConsumed=0)
+   with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':ready}):self.assertEqual(m.ph_admission(),ready)
    missing=copy.deepcopy(record);missing.pop('correctedToolingVerificationAttempt')
    with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':missing}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
   with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'false'}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
@@ -1026,11 +1029,11 @@ class CorrectedToolingVerificationGuards(unittest.TestCase):
  def test_exact_new_request_keeps_all_consumed_authorities_closed(self):
   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));s=v['PH_RECORD'];q=json.loads(s['correctedToolingVerificationAttempt']['requestRaw'])
   self.assertEqual(q['baselineCommit'],'09506e73814f0dd024750dfe72aadb4f94655596');self.assertEqual(q['previousConsumedRunIds'],[48343723272,48446589825,48459225727]);self.assertEqual(q['attempts'],1);self.assertEqual(q['retries'],0)
-  self.assertEqual(s['runtimeAttempt']['status'],'CLOSED_CONSUMED');self.assertEqual(s['toolingAttempt']['status'],'CLOSED_CONSUMED');self.assertEqual(s['correctedToolingVerificationAttempt']['status'],'READY')
+  self.assertEqual(s['runtimeAttempt']['status'],'CLOSED_CONSUMED');self.assertEqual(s['toolingAttempt']['status'],'CLOSED_CONSUMED');self.assertEqual(s['correctedToolingVerificationAttempt']['status'],'CLOSED_CONSUMED')
  def test_missing_changed_expanded_or_consumed_verification_refused(self):
   import copy
   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('status','UNAPPROVED'),('requestRaw','{}'),('requestSha256','0'*64),('attemptsConsumed',1),('mode','STAFF')]:
+  for key,value in [('status','UNAPPROVED'),('requestRaw','{}'),('requestSha256','0'*64),('attemptsConsumed',0),('mode','STAFF')]:
    record=copy.deepcopy(v['PH_RECORD']);record['correctedToolingVerificationAttempt'][key]=value;self.assertTrue(v['PH_errors'](record))
  def test_corrected_execution_code_identical_to_reviewed_baseline(self):
   import ast,subprocess

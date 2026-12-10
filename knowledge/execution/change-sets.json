@@ -25740,7 +25740,7 @@
       "frontend/tests/staff-oidc-e2e.mjs": "9ba5707f06c900828c77579e194c1dd910fdd04ebca98e782663e880b98fdcae",
       "backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java": "45a86367972e55cc54fb736294e8d8a3b09f4856db202ab8635e178fb6d77ac4",
       "scripts/verify-staff-oidc-e2e.py": "75c230fdd89589f23b09f67216876771e3e087b1e5e762d7adaeb0dcb298cd41",
-      "scripts/test-staff-oidc-e2e.py": "75729eecf66347282a0861b18a2c8162dd8bb4d5917d0150528f38151ea3e5fc",
+      "scripts/test-staff-oidc-e2e.py": "a845aa5f641fefbc592362b84aae91ee0ff7b4883e4e5e5c2e1e665a6278a627",
       "backend/src/main/java/com/cinenest/booking/internal/RoomBlocks.java": "1e0974225fc775b14f869ab2299c77c5e63b59af0caf5b81af450aea1306abd4",
       ".github/workflows/foundation.yml": "e33a85e83c7bbb5e2040eb350ad6c3fd78765e97dbc169944a8cbe8761cc3b6e"
     },
@@ -26014,8 +26014,30 @@
         "result": "PASS",
         "reusedHistoricalTempControls": 57,
         "executionFunctionsIdenticalTo": "09506e73814f0dd024750dfe72aadb4f94655596",
-        "runtime": "NOT_DISPATCHED",
+        "runtime": "PASS_CLOSED_CONSUMED",
         "securityReview": "PASS_BINDING_ONLY_DELTA_NO_APP_DB_OIDC_BROWSER_AUTHORITY"
+      },
+      "correctedToolingVerificationRun": {
+        "id": 48464582666,
+        "sha": "3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53",
+        "status": "PASS",
+        "attemptsConsumed": 1,
+        "java": "25.0.4.1+1-LTS",
+        "maven": "3.9.16",
+        "surefire": "3.5.6",
+        "provider": "JUnitPlatformProvider",
+        "onlineAndOfflineResolution": "PASS",
+        "artifactSha256": {
+          "org/apache/maven/plugins/maven-surefire-plugin/3.5.6/maven-surefire-plugin-3.5.6.jar": "5fea3d2f0ad1d790717d66aa31d995c22ca528612316f8380d67c40367af3464",
+          "org/apache/maven/surefire/surefire-junit-platform/3.5.6/surefire-junit-platform-3.5.6.jar": "ed116a2be618e0d4f69b0d463a1f45e4a8561a17300722c662c3e746931a6553"
+        },
+        "staff": "NOT_RUN",
+        "junitSkipped": 1,
+        "applicationStarted": false,
+        "postgresStarted": false,
+        "oidcStarted": false,
+        "browserStarted": false,
+        "cleanup": "PASS"
       }
     },
     "review": "Existing114-file reading/visual coverage reconciled:98byte-identical ledger matches;7direct-text gaps freshlyread;SmartCinema14slides visuallyreviewed;8changedrecords reconciled against reviewed predecessor and boundedapproveddelta. Testinfrastructureonly; no productionbehavior change.",
@@ -26056,10 +26078,10 @@
       "mode": "TOOLING_ONLY_NO_APPLICATION"
     },
     "correctedToolingVerificationAttempt": {
-      "status": "READY",
+      "status": "CLOSED_CONSUMED",
       "requestSha256": "d19b159082bda4205a25c4cdd897a03f56f95544034d873a21ece4298f4cf139",
       "requestRaw": "{\n  \"id\": \"CN-PART1-CORRECTED-TOOLING-VERIFICATION-20261210\",\n  \"owner\": \"Hasitha3513\",\n  \"status\": \"OWNER_APPROVED\",\n  \"evidence\": \"Explicit Owner PHASE2 authorization: ONE fresh corrected tooling-only verification, existing READY/source/security/zero-spending conditions; no application/PostgreSQL/OIDC/browser execution.\",\n  \"repository\": \"Hasitha3513/Theater-Project\",\n  \"sourceScope\": [\n    \"frontend/tests/staff-oidc-e2e.mjs\",\n    \"backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java\",\n    \"scripts/verify-staff-oidc-e2e.py\",\n    \"scripts/test-staff-oidc-e2e.py\",\n    \"knowledge/PROGRESS.md\",\n    \"knowledge/execution/status.json\",\n    \"knowledge/execution/change-sets.json\",\n    \"knowledge/execution/validate_execution.py\",\n    \"knowledge/manifest.json\",\n    \"backend/src/main/java/com/cinenest/booking/internal/RoomBlocks.java\",\n    \".github/workflows/foundation.yml\"\n  ],\n  \"baselineCommit\": \"09506e73814f0dd024750dfe72aadb4f94655596\",\n  \"baselineSha256\": {\n    \"frontend/tests/staff-oidc-e2e.mjs\": \"9ba5707f06c900828c77579e194c1dd910fdd04ebca98e782663e880b98fdcae\",\n    \"backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java\": \"45a86367972e55cc54fb736294e8d8a3b09f4856db202ab8635e178fb6d77ac4\",\n    \"scripts/verify-staff-oidc-e2e.py\": \"797303a4d3dd9a7428cdd683ead21b19a5206bd4adc4c1d7c6d604fb152f35f6\",\n    \"scripts/test-staff-oidc-e2e.py\": \"2f5789b3bacada65fdcd777118f6601b3ef921d5647c660620b5096b39d93610\",\n    \"knowledge/PROGRESS.md\": \"44107f1e6be4c6692851527c724313a2d1ff0e605a5a4a49ee098e870b89d7df\",\n    \"knowledge/execution/status.json\": \"fdee665964e8bfc16a63f9132b96889e1a7c12826be1b4a71e6e0212edaf43cc\",\n    \"knowledge/execution/change-sets.json\": \"9b9b3efea1054d0e9204e8ac35f2fbfdfd11bd3a6ebc0014f31bee530078587f\",\n    \"knowledge/execution/validate_execution.py\": \"55c8a777a0b6c6882a7e1d058a58ed3509d5140e54db6696719b627415d5a35f\",\n    \"knowledge/manifest.json\": \"1fdc48f56e880927972bd99364be38993b72194c9a79eb408a9d5b173183afe9\",\n    \"backend/src/main/java/com/cinenest/booking/internal/RoomBlocks.java\": \"1e0974225fc775b14f869ab2299c77c5e63b59af0caf5b81af450aea1306abd4\",\n    \".github/workflows/foundation.yml\": \"f8c63a5e33a20c9af60e77b027d5176ecb70139543c343a1fe02d6e71caad381\"\n  },\n  \"sourceAdmissionSha256\": \"4c7b5017e5f8537dba38e400f7d79f3c6cf8444c6173496ef0e7ba1b56fd3104\",\n  \"environment\": {\n    \"runnerLabel\": \"ubuntu-22.04\",\n    \"architecture\": \"x64\",\n    \"runnerImageVersion\": \"MUST_CAPTURE_FROM_ACTUAL_RUN_NOT_PINNED_BY_LABEL\",\n    \"actualAvailableMemoryMinimumBytes\": 8589934592,\n    \"aggregateCpuMaximum\": 4,\n    \"aggregateMemoryMaximumBytes\": 8589934592,\n    \"maximumTotalSecondsIncludingPreparation\": 2700,\n    \"maximumRuntimeCleanupSeconds\": 1800,\n    \"cleanupReserveSeconds\": 120,\n    \"sessions\": 1,\n    \"attempts\": 1,\n    \"automaticRestart\": false,\n    \"preflight\": \"One authorized hosted session including environment/sandbox preflight; stop before application/DB if any gate fails. No automatic second attempt.\"\n  },\n  \"financial\": {\n    \"maximumAdditionalSpendingUSD\": 0,\n    \"repositoryMustRemainPublic\": true,\n    \"standardRunnerOnly\": true,\n    \"largerRunner\": false,\n    \"artifactUploads\": false,\n    \"cacheWrites\": false,\n    \"evidence\": \"Sanitized bounded job summary/logs only; no credential/body output. Stop if billing conditions differ.\",\n    \"basis\": \"https://docs.github.com/en/actions/concepts/billing-and-usage\"\n  },\n  \"attempts\": 1,\n  \"retries\": 0,\n  \"prohibited\": [\n    \"Staff/application startup\",\n    \"PostgreSQL startup\",\n    \"synthetic OIDC startup\",\n    \"browser E2E\",\n    \"production credentials\",\n    \"paid cloud operations\",\n    \"local session consumption\",\n    \"consumed attempt reuse\"\n  ],\n  \"commands\": [\n    \"pinned Maven --version through actual bounded worker\",\n    \"current-source Maven test-compile\",\n    \"Surefire/JUnit provider warm-up with integration opt-in absent\",\n    \"offline test-compile and provider resolution\"\n  ],\n  \"diagnostics\": \"Fixed stage/error class/checkpoint/HTTP status/source line and non-sensitive tool versions only; raw logs private, never uploaded; no token/credential/environment value dumps.\",\n  \"cleanupReserveSeconds\": 120,\n  \"previousConsumedRunIds\": [\n    48343723272,\n    48446589825,\n    48459225727\n  ],\n  \"localSession\": \"PRESERVE_UNUSED\",\n  \"acceptance\": \"PASS only if exact toolchain, online+offline compiler/dependency/provider checks complete; no Staff qualification implied\",\n  \"rollback\": \"Stop owned workers, preserve sanitized evidence; no second dispatch; retain all historical sessions and unrelated data.\",\n  \"evidenceAttachment\": \"/home/hasitha-wijerathna/.codex/attachments/1ff1f866-96da-42ec-9b46-fad5bb994add/Pasted text.txt\",\n  \"evidenceAttachmentSha256\": \"a3293c7de59094e7e8eae23d990a403161a954a60094ca21dbf8ea567284b4e0\",\n  \"correction\": \"Preserve exact reviewed private0700 shell/Maven/Surefire temporary-directory implementation; only fresh request/source/replay bindings and affected control/evidence updates allowed within eleven paths.\"\n}\n",
-      "attemptsConsumed": 0,
+      "attemptsConsumed": 1,
       "mode": "TOOLING_ONLY_NO_APPLICATION",
       "previousToolingRunId": 48459225727
     }
