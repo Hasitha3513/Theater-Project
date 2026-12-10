@@ -1310,7 +1310,7 @@ def ph_admission():
     state=v['PH_RECORD']
     if state.get('qualification',{}).get('sourceTests')!='PASS' or state.get('qualification',{}).get('securityReview')!='PASS':raise RuntimeError('Hosted reviewed source qualification incomplete')
     if ph_db_only():
-        db=state.get('databaseEndpointDiagnosticAttempt',{})
+        db=state.get('databaseEndpointSuccessorAttempt',{})
         if db.get('status')!='READY' or db.get('requestSha256')!=PDB_REQUEST or db.get('attemptsConsumed')!=0 or db.get('mode')!='DB_ONLY_NO_APPLICATION':raise RuntimeError('DB-only diagnostic authority missing or consumed')
         prep=state.get('qualification',{}).get('databaseEndpointDiagnosticPreparation',{})
         if prep.get('result')!='PASS' or prep.get('securityReview')!='PASS':raise RuntimeError('DB-only source preparation unqualified')
@@ -1375,8 +1375,8 @@ def ph_source():
 def ph_history(history,run_id,sha):
     rows=history.get('workflow_runs',[])
     if ph_db_only():
-        ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),int(run_id):(sha,None)}
-        if history.get('total_count')!=7 or len(rows)!=7 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('DB diagnostic already dispatched or history ambiguous')
+        ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),int(run_id):(sha,None)}
+        if history.get('total_count')!=8 or len(rows)!=8 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('DB diagnostic already dispatched or history ambiguous')
         if any(x.get('head_sha')!=ids[x['id']][0] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!=ids[x['id']][1]) for x in rows):raise RuntimeError('DB diagnostic consumed/current source history differs')
         return
     if ph_tooling():
@@ -1791,7 +1791,7 @@ def ph_main(args):
     raise RuntimeError('Unknown hosted successor mode refused')
 
 # Separately admitted DB-only controller. Never calls application execute or SQL fixtures.
-PDB_REQUEST='9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e'
+PDB_REQUEST='e2534f6fb75aaaa79b77f36c2b171506312bd1e192f8921bbd3fad83e0286810'
 def ph_db_only():return os.environ.get('CINENEST_PART1_DB_ONLY')=='true'
 def pdb_count(key,maximum):
     s=ph_state();counts=s.setdefault('dbCounts',{});value=counts.get(key,0)

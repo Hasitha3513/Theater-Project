@@ -1149,16 +1149,16 @@ class DatabaseEndpointDiagnosticsControls(unittest.TestCase):
 class DatabaseOnlyAdmissionControls(unittest.TestCase):
  def test_db_only_exact_owner_and_preserved_consumed_slots(self):
   import copy,runpy
-  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];slot=state['databaseEndpointDiagnosticAttempt']
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];slot=state['databaseEndpointSuccessorAttempt']
   self.assertEqual(slot['requestSha256'],m.PDB_REQUEST);self.assertEqual(slot['ownerApproval'],'APPROVED')
-  for k in ['runtimeAttempt','toolingAttempt','correctedToolingVerificationAttempt','staffE2EAfterToolingAttempt','staffImageContextVerificationAttempt']:self.assertEqual(state[k]['status'],'CLOSED_CONSUMED')
-  good=copy.deepcopy(state);good['databaseEndpointDiagnosticAttempt'].update(status='READY',attemptsConsumed=0);good['qualification']['databaseEndpointDiagnosticPreparation']={'result':'PASS','securityReview':'PASS'}
+  for k in ['runtimeAttempt','toolingAttempt','correctedToolingVerificationAttempt','staffE2EAfterToolingAttempt','staffImageContextVerificationAttempt','databaseEndpointDiagnosticAttempt']:self.assertEqual(state[k]['status'],'CLOSED_CONSUMED')
+  good=copy.deepcopy(state);good['databaseEndpointSuccessorAttempt'].update(status='READY',attemptsConsumed=0);good['qualification']['databaseEndpointDiagnosticPreparation']={'result':'PASS','securityReview':'PASS'}
   with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':good}):self.assertEqual(m.ph_admission(),good)
  def test_db_missing_changed_consumed_or_unqualified_authority_refused(self):
   import copy,runpy
   state=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))['PH_RECORD']
   for field,value in [('status','REQUESTED'),('requestSha256','0'*64),('attemptsConsumed',1),('mode','STAFF')]:
-   bad=copy.deepcopy(state);bad['databaseEndpointDiagnosticAttempt'][field]=value
+   bad=copy.deepcopy(state);bad['databaseEndpointSuccessorAttempt'][field]=value
    with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':bad}),self.assertRaises(RuntimeError):m.ph_admission()
   bad=copy.deepcopy(state);bad['qualification']['databaseEndpointDiagnosticPreparation']={'result':'PASS','securityReview':'FAIL'}
   with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':bad}),self.assertRaises(RuntimeError):m.ph_admission()
@@ -1178,10 +1178,10 @@ class DatabaseOnlyAdmissionControls(unittest.TestCase):
    with self.assertRaises(RuntimeError):m.pdb_run(['docker','version'])
    self.assertEqual(m.pdb_cleanup_run(['docker','ps']), 'ok')
  def test_exact_seventh_dispatch_history_and_replay_refusal(self):
-  old=[(48343723272,'81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),(48446589825,'00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),(48459225727,'19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),(48464582666,'3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),(48473392685,'2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),(48478963143,'7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),(12345,'a'*40,None)]
+  old=[(48343723272,'81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),(48446589825,'00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),(48459225727,'19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),(48464582666,'3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),(48473392685,'2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),(48478963143,'7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),(48486981713,'cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),(12345,'a'*40,None)]
   rows=[{'id':i,'head_sha':h,'conclusion':c,'head_branch':m.PH_BRANCH} for i,h,c in old]
   with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}):
-   m.ph_history({'total_count':7,'workflow_runs':rows},'12345','a'*40)
+   m.ph_history({'total_count':8,'workflow_runs':rows},'12345','a'*40)
    for bad in [rows[:-1],rows+rows[-1:],rows[:-1]+[dict(rows[-1],head_sha='b'*40)]]:
     with self.assertRaises(RuntimeError):m.ph_history({'total_count':len(bad),'workflow_runs':bad},'12345','a'*40)
  def test_operation_limits_are_durable_and_no_fourth_inspection(self):
@@ -1346,5 +1346,25 @@ class DatabaseOnlyFailureCodeControls(unittest.TestCase):
   self.assertEqual(m.pdb_failure_code(RuntimeError('DB diagnostic network isolation or ownership differs')),'NETWORK_ISOLATION')
   self.assertEqual(m.pdb_failure_code(RuntimeError('private-secret')),'UNCLASSIFIED_SAFE_STOP')
   self.assertNotIn('private-secret',m.pdb_failure_code(RuntimeError('private-secret')))
+
+class DatabaseOnlyBindingSuccessorControls(unittest.TestCase):
+ def test_all_diagnostic_and_routing_functions_unchanged(self):
+  import ast,subprocess
+  old=subprocess.check_output(['git','show','dba72f3ba5f535fba2ea740f2565f762be194127:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);new=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
+  def functions(t):return {n.name:ast.get_source_segment(t,n) for n in ast.parse(t).body if isinstance(n,ast.FunctionDef)}
+  a,b=functions(old),functions(new)
+  self.assertEqual(set(a),set(b))
+  for name in a.keys()-{'ph_admission','ph_history'}:self.assertEqual(a[name],b[name],name)
+ def test_workflow_changes_only_request_and_concurrency_binding(self):
+  import subprocess
+  old=subprocess.check_output(['git','show','dba72f3ba5f535fba2ea740f2565f762be194127:.github/workflows/foundation.yml'],cwd=R,text=True);new=(R/'.github/workflows/foundation.yml').read_text()
+  normalized=new.replace(m.PDB_REQUEST,'9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e').replace('part1-db-only-e2534f6f','part1-db-only-9475b8ed');self.assertEqual(old,normalized)
+ def test_successor_integrity_and_predecessor_rearming_rejected(self):
+  import copy,runpy
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];self.assertEqual(state['databaseEndpointSuccessorAttempt']['requestSha256'],m.PDB_REQUEST);self.assertEqual(state['databaseEndpointDiagnosticAttempt']['status'],'CLOSED_CONSUMED')
+  for field,value in [('status','UNAPPROVED'),('requestRaw','{}'),('requestSha256','0'*64),('ownerApproval','REQUESTED'),('ownerEvidenceSha256','0'*64),('mode','STAFF')]:
+   bad=copy.deepcopy(state);bad['databaseEndpointSuccessorAttempt'][field]=value
+   with self.subTest(field=field):self.assertTrue(v['PH_errors'](bad))
+  bad=copy.deepcopy(state);bad['databaseEndpointDiagnosticAttempt'].update(status='READY',attemptsConsumed=0);self.assertTrue(v['PH_errors'](bad))
 
 if __name__=='__main__':unittest.main()

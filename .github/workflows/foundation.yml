@@ -518,11 +518,11 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: part1-db-only-9475b8ed
+      group: part1-db-only-e2534f6f
       cancel-in-progress: false
     env:
       CINENEST_PART1_DB_ONLY: 'true'
-      CINENEST_PART1_HOSTED_REQUEST: 9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e
+      CINENEST_PART1_HOSTED_REQUEST: e2534f6fb75aaaa79b77f36c2b171506312bd1e192f8921bbd3fad83e0286810
       CINENEST_PART1_EXPECTED_SHA: ${{ inputs.expected_sha }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
