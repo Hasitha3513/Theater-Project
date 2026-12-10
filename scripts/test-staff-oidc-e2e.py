@@ -927,16 +927,16 @@ class ToolingOnlyGuards(unittest.TestCase):
  def test_authority_separate_from_consumed_staff(self):
   with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'true'}):
    self.assertEqual(m.ph_request(),m.PHT_REQUEST)
-   with self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
+   record=m.ph_admission();self.assertEqual(record['toolingAttempt']['attemptsConsumed'],1);self.assertEqual(record['correctedToolingVerificationAttempt']['attemptsConsumed'],0)
    import copy
-   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));ready=copy.deepcopy(v['PH_RECORD']);self.assertEqual(ready['toolingAttempt']['attemptsConsumed'],1);ready['toolingAttempt'].update(status='READY',attemptsConsumed=0)
-   with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':ready}):self.assertEqual(m.ph_admission(),ready)
+   missing=copy.deepcopy(record);missing.pop('correctedToolingVerificationAttempt')
+   with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':missing}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
   with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'false'}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
  def test_tooling_history_cannot_rearm_prior_attempts(self):
-  rows=[{'id':48343723272,'head_sha':'81219eaee4f51e338a474bb71e3864d87cdf44e8','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':48446589825,'head_sha':'00d48f9ac59b042024fb08143c339e95b0cd4d34','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':12345,'head_sha':'a'*40,'head_branch':m.PH_BRANCH}]
+  rows=[{'id':48343723272,'head_sha':'81219eaee4f51e338a474bb71e3864d87cdf44e8','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':48446589825,'head_sha':'00d48f9ac59b042024fb08143c339e95b0cd4d34','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':48459225727,'head_sha':'19978cd07e3f072e65476e709d5dc5e786a995b3','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':12345,'head_sha':'a'*40,'head_branch':m.PH_BRANCH}]
   with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'true'}):
-   m.ph_history({'total_count':3,'workflow_runs':rows},'12345','a'*40)
-   for h in [{'total_count':2,'workflow_runs':rows[:2]},{'total_count':4,'workflow_runs':rows+rows[-1:]}]:
+   m.ph_history({'total_count':4,'workflow_runs':rows},'12345','a'*40)
+   for h in [{'total_count':3,'workflow_runs':rows[:3]},{'total_count':5,'workflow_runs':rows+rows[-1:]}]:
     with self.assertRaises(RuntimeError):m.ph_history(h,'12345','a'*40)
  def test_maven_commands_cannot_start_services(self):
   p=Path('/tmp/cinenest-customer-credential-synthetic');prefix=[str(R/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),m.ph_maven_options(p/'tmp')[1],'--settings',str(p/'maven-settings.xml'),'--global-settings',str(p/'maven-settings.xml'),'--toolchains',str(p/'maven-toolchains.xml')]
@@ -1021,5 +1021,23 @@ class HostedTempDirectoryRegression(unittest.TestCase):
    p=Path(t)/'log';p.write_text('mktemp: Read-only file system\ncannot create temp dir\nSECRET_MUST_NOT_ESCAPE\n')
    result=m.ph_failure_diagnostics('backend-toolchain',p,1)
    self.assertEqual(result['classification'],'ATTRIBUTED_FIXED_CODES');self.assertEqual(result['events'][0]['codes'],['FILESYSTEM_READ_ONLY']);self.assertEqual(result['events'][1]['codes'],['WRAPPER_TEMP_CREATION']);self.assertNotIn('SECRET_MUST',json.dumps(result))
+
+class CorrectedToolingVerificationGuards(unittest.TestCase):
+ def test_exact_new_request_keeps_all_consumed_authorities_closed(self):
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));s=v['PH_RECORD'];q=json.loads(s['correctedToolingVerificationAttempt']['requestRaw'])
+  self.assertEqual(q['baselineCommit'],'09506e73814f0dd024750dfe72aadb4f94655596');self.assertEqual(q['previousConsumedRunIds'],[48343723272,48446589825,48459225727]);self.assertEqual(q['attempts'],1);self.assertEqual(q['retries'],0)
+  self.assertEqual(s['runtimeAttempt']['status'],'CLOSED_CONSUMED');self.assertEqual(s['toolingAttempt']['status'],'CLOSED_CONSUMED');self.assertEqual(s['correctedToolingVerificationAttempt']['status'],'READY')
+ def test_missing_changed_expanded_or_consumed_verification_refused(self):
+  import copy
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'))
+  for key,value in [('status','UNAPPROVED'),('requestRaw','{}'),('requestSha256','0'*64),('attemptsConsumed',1),('mode','STAFF')]:
+   record=copy.deepcopy(v['PH_RECORD']);record['correctedToolingVerificationAttempt'][key]=value;self.assertTrue(v['PH_errors'](record))
+ def test_corrected_execution_code_identical_to_reviewed_baseline(self):
+  import ast,subprocess
+  old=subprocess.check_output(['git','show','09506e73814f0dd024750dfe72aadb4f94655596:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);current=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
+  def functions(text):return {n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,ast.FunctionDef)}
+  a,b=functions(old),functions(current)
+  for name in ['ph_scratch','ph_maven_options','ph_verify_temporary_environment','ph_stage','ph_app_env','ph_tooling_command','ph_tooling_prepare','ph_failure_diagnostics','ph_cleanup']:
+   with self.subTest(name=name):self.assertEqual(a[name],b[name])
 
 if __name__=='__main__':unittest.main()

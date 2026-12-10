@@ -1301,7 +1301,7 @@ def part1_main(arguments):
 PH_REQUEST='6b8bafba2aeb48640b77f92b1d130d450cd17f526ce7f710b3a4ed713bd0477d'
 PH_BRANCH='codex/part1-staff-hosted-20261209'
 PH_STATE=ROOT/'.cache/part1-staff-hosted-state.json'
-PHT_REQUEST='2e1eaa49fb1bb0929f940e858497820febb7f810968bf452ea65f5c58a3d1e77'
+PHT_REQUEST='d19b159082bda4205a25c4cdd897a03f56f95544034d873a21ece4298f4cf139'
 def ph_tooling():return os.environ.get('CINENEST_PART1_TOOLING_ONLY')=='true'
 def ph_request():return PHT_REQUEST if ph_tooling() else PH_REQUEST
 def ph_admission():
@@ -1310,7 +1310,7 @@ def ph_admission():
     state=v['PH_RECORD']
     if state.get('qualification',{}).get('sourceTests')!='PASS' or state.get('qualification',{}).get('securityReview')!='PASS':raise RuntimeError('Hosted reviewed source qualification incomplete')
     if ph_tooling():
-        tooling=state.get('toolingAttempt',{})
+        tooling=state.get('correctedToolingVerificationAttempt',{})
         if tooling.get('status')!='READY' or tooling.get('requestSha256')!=PHT_REQUEST or tooling.get('attemptsConsumed')!=0:raise RuntimeError('Tooling-only authority missing or consumed')
         return state
     fresh=state.get('runtimeAttempt',{})
@@ -1367,8 +1367,8 @@ def ph_source():
 def ph_history(history,run_id,sha):
     rows=history.get('workflow_runs',[])
     if ph_tooling():
-        ids={48343723272:'81219eaee4f51e338a474bb71e3864d87cdf44e8',48446589825:'00d48f9ac59b042024fb08143c339e95b0cd4d34',int(run_id):sha}
-        if history.get('total_count')!=3 or len(rows)!=3 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Tooling-only attempt already dispatched or history ambiguous')
+        ids={48343723272:'81219eaee4f51e338a474bb71e3864d87cdf44e8',48446589825:'00d48f9ac59b042024fb08143c339e95b0cd4d34',48459225727:'19978cd07e3f072e65476e709d5dc5e786a995b3',int(run_id):sha}
+        if history.get('total_count')!=4 or len(rows)!=4 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Tooling-only attempt already dispatched or history ambiguous')
         if any(x.get('head_sha')!=ids[x['id']] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!='failure') for x in rows):raise RuntimeError('Tooling-only consumed/current source history differs')
         return
     if history.get('total_count')!=2 or len(rows)!=2 or {x.get('id') for x in rows}!={48343723272,int(run_id)}:raise RuntimeError('Fresh hosted attempt already dispatched or branch history ambiguous')
