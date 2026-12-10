@@ -885,9 +885,9 @@ class FreshHostedAttemptControls(unittest.TestCase):
   self.assertEqual(record['qualification']['hostedRun']['hostedAttemptsConsumed'],1)
   self.assertNotEqual(record['runtimeAttempt']['requestSha256'],m.PH_REQUEST)
   self.assertEqual(record['runtimeAttempt']['attemptsConsumed'],1)
-  self.assertEqual(m.ph_admission(),record)
+  with self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
   import copy
-  ready=copy.deepcopy(record)
+  ready=copy.deepcopy(record);ready['staffE2EAfterToolingAttempt'].update(status='READY',attemptsConsumed=0)
   with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':ready}):self.assertEqual(m.ph_admission(),ready)
  def test_missing_altered_and_consumed_fresh_authority_rejected(self):
   import copy
@@ -934,7 +934,7 @@ class ToolingOnlyGuards(unittest.TestCase):
    with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':ready}):self.assertEqual(m.ph_admission(),ready)
    missing=copy.deepcopy(record);missing.pop('correctedToolingVerificationAttempt')
    with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':missing}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
-  with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'false'}):self.assertEqual(m.ph_admission(),record)
+  with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'false'}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
   closed=copy.deepcopy(record);closed['staffE2EAfterToolingAttempt'].update(status='CLOSED_CONSUMED',attemptsConsumed=1)
   with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'false'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':closed}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
  def test_tooling_history_cannot_rearm_prior_attempts(self):
@@ -1050,12 +1050,15 @@ class StaffAfterToolingGuards(unittest.TestCase):
   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));s=v['PH_RECORD']
   self.assertEqual(s['staffE2EAfterToolingAttempt']['requestSha256'],m.PH_REQUEST)
   self.assertEqual(s['staffE2EAfterToolingAttempt']['ownerApproval'],'APPROVED')
-  self.assertEqual(m.ph_admission(),s)
+  self.assertEqual(s['staffE2EAfterToolingAttempt']['status'],'CLOSED_CONSUMED')
+  with self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
+  ready=__import__('copy').deepcopy(s);ready['staffE2EAfterToolingAttempt'].update(status='READY',attemptsConsumed=0)
+  with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':ready}):self.assertEqual(m.ph_admission(),ready)
   for key in ['runtimeAttempt','toolingAttempt','correctedToolingVerificationAttempt']:self.assertEqual(s[key]['status'],'CLOSED_CONSUMED')
  def test_missing_altered_consumed_and_unqualified_authority_rejected(self):
   import copy
   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('status','BLOCKED'),('attemptsConsumed',1),('requestSha256','0'*64),('requestRaw','{}'),('ownerApproval','REQUESTED'),('ownerEvidenceSha256','0'*64),('qualifiedToolingRunId',0),('mode','TOOLING')]:
+  for key,value in [('status','BLOCKED'),('attemptsConsumed',0),('requestSha256','0'*64),('requestRaw','{}'),('ownerApproval','REQUESTED'),('ownerEvidenceSha256','0'*64),('qualifiedToolingRunId',0),('mode','TOOLING')]:
    bad=copy.deepcopy(v['PH_RECORD']);bad['staffE2EAfterToolingAttempt'][key]=value
    with self.subTest(key=key):self.assertTrue(v['PH_errors'](bad))
   bad=copy.deepcopy(v['PH_RECORD']);bad.pop('staffE2EAfterToolingAttempt')
@@ -1070,6 +1073,25 @@ class StaffAfterToolingGuards(unittest.TestCase):
   old=subprocess.check_output(['git','show','7ad6f7ff95868dab2c1f5ce4d44fde75c87d7abd:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);current=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
   def functions(text):return {n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,ast.FunctionDef)}
   a,b=functions(old),functions(current)
-  for name in a.keys()-{'ph_admission','ph_history'}:self.assertEqual(a[name],b[name],name)
+  for name in a.keys()-{'ph_admission','ph_history','unit_environment'}:self.assertEqual(a[name],b[name],name)
+
+class HostedImageContextRegression(unittest.TestCase):
+ def test_actual_image_context_survives_supervisor_allowlist(self):
+  import inspect
+  source=inspect.getsource(m.ph_supervise)
+  self.assertIn("'ImageOS','ImageVersion'",source)
+  values={'ImageOS':'ubuntu22','ImageVersion':'20261207.385.1','GH_TOKEN':'secret','Authorization':'secret','ImageOs':'forged','UNKNOWN_MIXED':'unapproved'}
+  result=m.unit_environment(values)
+  self.assertEqual(result,['--setenv=ImageOS=ubuntu22','--setenv=ImageVersion=20261207.385.1'])
+  copied={x[len('--setenv='):].split('=',1)[0]:x.split('=',2)[2] for x in result}
+  facts={'memAvailableKiB':9000000,'apparmor':'Y'}
+  with patch.dict(m.os.environ,copied,clear=True),patch.object(m,'native_resource_gate',return_value=facts.copy()):self.assertEqual(m.ph_resources()['imageOS'],'ubuntu22')
+ def test_missing_wrong_image_and_disabled_apparmor_still_fail(self):
+  for values,apparmor in [({},'Y'),({'ImageOS':'ubuntu24'},'Y'),({'ImageOS':'ubuntu22'},'N')]:
+   with patch.dict(m.os.environ,values,clear=True),patch.object(m,'native_resource_gate',return_value={'memAvailableKiB':9000000,'apparmor':apparmor}),self.assertRaises(RuntimeError):m.ph_resources()
+ def test_missing_image_reproduces_pre_fix_filter(self):
+  import re
+  old={k:v for k,v in {'ImageOS':'ubuntu22','ImageVersion':'20261207.385.1'}.items() if re.fullmatch('[A-Z][A-Z0-9_]*',k)}
+  self.assertEqual(old,{})
 
 if __name__=='__main__':unittest.main()

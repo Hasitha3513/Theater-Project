@@ -248,9 +248,9 @@ HOSTED_PACKAGES={
  'playwright-core':('https://registry.npmjs.org/playwright-core/-/playwright-core-1.62.1.tgz','sha512-wPYSwEBJY9GHraISXqyqtx0na0LpO3XEX7jNDhntbex7tzUS7kLnZsOlFruFJB4Hi/rhDMjXGqHewDZ68nYZVw==')}
 
 def unit_environment(env):
-    public=set(HOSTED_PUBLIC_ENV+['PATH','HOME','JAVA_HOME','PLAYWRIGHT_MODULE_PATH','DOCKER_HOST'])
+    public=set(HOSTED_PUBLIC_ENV+['PATH','HOME','JAVA_HOME','PLAYWRIGHT_MODULE_PATH','DOCKER_HOST','ImageOS','ImageVersion'])
     # sudo secure_path must not replace the pinned Node PATH. Secret values stay out of argv.
-    return ['--setenv='+k+'='+v for k,v in env.items() if k in public and __import__('re').fullmatch('[A-Z][A-Z0-9_]*',k)]
+    return ['--setenv='+k+'='+v for k,v in env.items() if k in public and __import__('re').fullmatch('(?:[A-Z][A-Z0-9_]*|ImageOS|ImageVersion)',k)]
 
 def hosted_mode():return os.environ.get('CINENEST_STAFF_HOSTED')=='true'
 
