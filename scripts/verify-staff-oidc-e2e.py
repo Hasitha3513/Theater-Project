@@ -150,7 +150,7 @@ def staff_result_diagnostics(path):
 def stage_failure_diagnostics(log,code):
     # Fixed categories only: no raw build lines, URLs, environment values or paths.
     text=log.read_text(errors='replace')[-262144:]
-    patterns={'MAVEN_DISTRIBUTION_FETCH':'Failed to fetch','MAVEN_DISTRIBUTION_CHECKSUM':'SHA-256 validation failed','JAVA_HOME_INVALID':'JAVA_HOME is not defined correctly','JAVA_NOT_FOUND':'java/javac command does not exist','DEPENDENCY_RESOLUTION':'DependencyResolutionException','PLUGIN_RESOLUTION':'PluginResolutionException','MAVEN_EXECUTION':'MojoExecutionException','TEST_FAILURE':'MojoFailureException','COMPILATION':'COMPILATION ERROR','COMPILER_MISSING':'No compiler is provided','PERMISSION_DENIED':'Permission denied','SYSTEMD_UNIT_FAILURE':'Failed to start transient service unit','SYSTEMD_ACCESS_DENIED':'Access denied','OUT_OF_MEMORY':'OutOfMemoryError','CONNECTION_TIMEOUT':'Connection timed out','NAME_RESOLUTION':'Could not resolve host','ARTIFACT_TRANSFER':'Could not transfer artifact','NO_TESTS':'No tests were executed','MAVEN_WRAPPER_CHECKSUM':'distributionSha256Sum','MAVEN_POM':'Non-resolvable parent POM','UNSUPPORTED_JAVA':'invalid target release','NETWORK_UNREACHABLE':'Network is unreachable'}
+    patterns={'MAVEN_DISTRIBUTION_FETCH':'Failed to fetch','MAVEN_DISTRIBUTION_CHECKSUM':'SHA-256 validation failed','JAVA_HOME_INVALID':'JAVA_HOME is not defined correctly','JAVA_NOT_FOUND':'java/javac command does not exist','DEPENDENCY_RESOLUTION':'DependencyResolutionException','PLUGIN_RESOLUTION':'PluginResolutionException','MAVEN_EXECUTION':'MojoExecutionException','TEST_FAILURE':'MojoFailureException','COMPILATION':'COMPILATION ERROR','COMPILER_MISSING':'No compiler is provided','PERMISSION_DENIED':'Permission denied','SYSTEMD_UNIT_FAILURE':'Failed to start transient service unit','SYSTEMD_ACCESS_DENIED':'Access denied','OUT_OF_MEMORY':'OutOfMemoryError','CONNECTION_TIMEOUT':'Connection timed out','NAME_RESOLUTION':'Could not resolve host','ARTIFACT_TRANSFER':'Could not transfer artifact','NO_TESTS':'No tests were executed','MAVEN_WRAPPER_CHECKSUM':'distributionSha256Sum','MAVEN_POM':'Non-resolvable parent POM','UNSUPPORTED_JAVA':'invalid target release','NETWORK_UNREACHABLE':'Network is unreachable','FILESYSTEM_READ_ONLY':'Read-only file system','WRAPPER_TEMP_CREATION':'cannot create temp dir'}
     events=[]
     for number,line in enumerate(text.splitlines(),1):
         codes=[key for key,value in patterns.items() if value in line]
@@ -1450,6 +1450,18 @@ def ph_reports(started):
     report=ET.parse(p).getroot();counts={n:int(report.attrib[n]) for n in ['tests','failures','errors','skipped']}
     if report.attrib.get('name')!='com.cinenest.StaffOidcJourneyIT' or counts['tests']<1 or any(counts[n] for n in ['failures','errors','skipped']) or len(report.findall('testcase'))!=counts['tests']:raise RuntimeError('Hosted Staff report incomplete')
     return {'StaffOidcJourneyIT':counts}
+def ph_scratch(path):
+    path=utility.owned_path(path);scratch=path/'tmp'
+    if scratch.is_symlink():raise RuntimeError('Hosted temporary-directory symlink refused')
+    scratch.mkdir(mode=0o700,exist_ok=True)
+    if not scratch.is_dir() or scratch.stat().st_uid!=os.getuid() or scratch.stat().st_mode&0o077:raise RuntimeError('Private owned hosted temporary directory required')
+    return scratch
+def ph_maven_options(scratch):
+    return ('-Xmx384m -XX:ActiveProcessorCount=2 -Djava.io.tmpdir='+str(scratch),'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2 -Djava.io.tmpdir='+str(scratch))
+def ph_verify_temporary_environment(path,values):
+    scratch=ph_scratch(path)
+    if values.get('TMPDIR')!=str(scratch) or values.get('MAVEN_OPTS')!=ph_maven_options(scratch)[0]:raise RuntimeError('Hosted temporary-directory or Maven options binding mismatch')
+    return scratch
 def ph_stage(name,args,cwd,env,evidence,deadline):
     # Original stage already enforces separate capped native browser and worker units.
     # Add strict worker egress/filesystem/privilege restrictions without changing tests.
@@ -1460,10 +1472,11 @@ def ph_stage(name,args,cwd,env,evidence,deadline):
     if remaining<=0:raise RuntimeError('Hosted stage time exhausted')
     runtime=name=='postgres-http-chromium';unit=evidence.name+'-worker-'+name
     if not __import__('re').fullmatch('cinenest-customer-credential-[A-Za-z0-9_-]+-worker-[a-z-]+',unit):raise RuntimeError('Unsafe worker unit')
-    env=dict(env,MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2',CINENEST_STAFF_OIDC_RUN=str(evidence))
+    scratch=ph_scratch(evidence);maven_options,arg_line=ph_maven_options(scratch)
+    env=dict(env,TMPDIR=str(scratch),MAVEN_OPTS=maven_options,CINENEST_STAFF_OIDC_RUN=str(evidence))
     if name=='backend-provider-dependencies' or ph_tooling():env.pop('CINENEST_STAFF_OIDC_RUN',None)
     if ph_tooling() and args[0]=='./mvnw':args=['./mvnw','--settings',str(evidence/'maven-settings.xml'),'--global-settings',str(evidence/'maven-settings.xml'),'--toolchains',str(evidence/'maven-toolchains.xml'),*args[1:]]
-    if args[0]=='./mvnw':args=[str(ROOT/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2',*args[1:]]
+    if args[0]=='./mvnw':args=[str(ROOT/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),arg_line,*args[1:]]
     else:args=[shutil.which(args[0]),*args[1:]]
     utility.private_json(evidence/'active-worker.json',{'unit':unit})
     command=['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--property=SupplementaryGroups=docker','--wait','--pipe','--collect','--slice='+ph_slice(),'--unit='+unit,'--working-directory='+str(cwd),'--property=CPUQuota='+('50%' if runtime else'150%'),'--property=MemoryMax='+('3G' if runtime else'5G'),'--property=MemorySwapMax=0','--property=TasksMax=768','--property=RuntimeMaxSec='+str(remaining),'--property=TimeoutStopSec=10','--property=KillMode=control-group','--property=NoNewPrivileges=yes','--property=CapabilityBoundingSet=','--property=SystemCallFilter=~@keyring @reboot @swap','--property=ProtectSystem=strict','--property=ReadWritePaths='+(' '.join([str(ROOT/'backend/target'),str(ROOT/'frontend/.next')]) if runtime else str(ROOT))+' '+str(evidence)+' '+str(Path.home()/'.m2')]
@@ -1550,6 +1563,11 @@ def ph_cleanup():
         for suffix in ['execute','prepare']:
             subprocess.run(['sudo','-n','systemctl','stop',path.name+'-'+suffix],capture_output=True,timeout=20)
         native_staff_browser_cleanup(path);cleanup(path)
+        scratch=path/'tmp'
+        if scratch.is_symlink():raise RuntimeError('Hosted scratch cleanup symlink refused')
+        if scratch.exists():
+            if not scratch.is_dir() or scratch.stat().st_uid!=os.getuid() or scratch.stat().st_mode&0o077:raise RuntimeError('Hosted scratch cleanup ownership refused')
+            shutil.rmtree(scratch)
         tools=path/'tools-stage'
         if tools.exists():shutil.rmtree(tools)
         if (path/'tls').exists():shutil.rmtree(path/'tls')
@@ -1639,13 +1657,14 @@ def ph_app_env(arguments):
     if len(raw)>65536:raise RuntimeError('Application environment bound exceeded')
     values=json.loads(raw)
     if isinstance(values,dict) and values.get('CINENEST_PART1_TOOLING_ONLY')=='true':os.environ['CINENEST_PART1_TOOLING_ONLY']='true'
-    base=set('PATH HOME JAVA_HOME LANG LC_ALL DOCKER_HOST NEXT_TELEMETRY_DISABLED CINENEST_BUILD_CPUS UV_THREADPOOL_SIZE RAYON_NUM_THREADS PLAYWRIGHT_MODULE_PATH CINENEST_STAFF_RUNTIME_PASSWORD CINENEST_STAFF_BROWSER_PLACEMENT MAVEN_OPTS CINENEST_STAFF_OIDC_RUN POSTGRES_PASSWORD CINENEST_CUSTOMER_TLS_PASSWORD CINENEST_CUSTOMER_RUN CINENEST_DB_USER CINENEST_NODE CINENEST_CUSTOMER_CONTROL_KEY CINENEST_DB_PASSWORD CINENEST_CUSTOMER_SQL_SHA256 CINENEST_CUSTOMER_TLS_P12 CINENEST_CUSTOMER_CA CINENEST_CUSTOMER_TLS_CERT CINENEST_CUSTOMER_TLS_KEY NODE_EXTRA_CA_CERTS CINENEST_DB_URL CINENEST_STAFF_BROWSER_CONFIG'.split())|set(PH_PUBLIC)
+    base=set('PATH HOME TMPDIR JAVA_HOME LANG LC_ALL DOCKER_HOST NEXT_TELEMETRY_DISABLED CINENEST_BUILD_CPUS UV_THREADPOOL_SIZE RAYON_NUM_THREADS PLAYWRIGHT_MODULE_PATH CINENEST_STAFF_RUNTIME_PASSWORD CINENEST_STAFF_BROWSER_PLACEMENT MAVEN_OPTS CINENEST_STAFF_OIDC_RUN POSTGRES_PASSWORD CINENEST_CUSTOMER_TLS_PASSWORD CINENEST_CUSTOMER_RUN CINENEST_DB_USER CINENEST_NODE CINENEST_CUSTOMER_CONTROL_KEY CINENEST_DB_PASSWORD CINENEST_CUSTOMER_SQL_SHA256 CINENEST_CUSTOMER_TLS_P12 CINENEST_CUSTOMER_CA CINENEST_CUSTOMER_TLS_CERT CINENEST_CUSTOMER_TLS_KEY NODE_EXTRA_CA_CERTS CINENEST_DB_URL CINENEST_STAFF_BROWSER_CONFIG'.split())|set(PH_PUBLIC)
     if ph_tooling():base|={'MVNW_VERBOSE','MAVEN_SKIP_RC','WGETRC'}
-    if not isinstance(values,dict) or any(k not in base or not isinstance(v,str) or '\x00' in v for k,v in values.items()) or values.get('MAVEN_OPTS')!='-Xmx384m -XX:ActiveProcessorCount=2':raise RuntimeError('Unsafe hosted application environment')
+    if not isinstance(values,dict) or any(k not in base or not isinstance(v,str) or '\x00' in v for k,v in values.items()):raise RuntimeError('Unsafe hosted application environment')
     if ph_tooling():
         if values.get('MVNW_VERBOSE')!='true' or values.get('MAVEN_SKIP_RC')!='true' or 'CINENEST_STAFF_OIDC_RUN' in values:raise RuntimeError('Tooling-only environment refused')
         print('PHT_CHECKPOINT=ENVIRONMENT',flush=True)
     os.environ.update(values);ph_context()
+    ph_verify_temporary_environment(utility.owned_path(ph_state()['path']),values)
     if ph_tooling():
         if values.get('WGETRC')!=str(utility.owned_path(ph_state()['path'])/'maven-download.wgetrc'):raise RuntimeError('Tooling-only download configuration refused')
         print('PHT_CHECKPOINT=AUTHORITY',flush=True)
@@ -1661,7 +1680,7 @@ def ph_app_env(arguments):
         print('PHT_CHECKPOINT=EXEC_REQUESTED',flush=True)
     os.execvpe(arguments[0],arguments,dict(os.environ))
 def ph_tooling_command(arguments):
-    prefix=[str(ROOT/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2']
+    prefix=[str(ROOT/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),ph_maven_options(utility.owned_path(ph_state()['path'])/'tmp')[1]]
     config=['--settings',str(utility.owned_path(ph_state()['path'])/'maven-settings.xml'),'--global-settings',str(utility.owned_path(ph_state()['path'])/'maven-settings.xml'),'--toolchains',str(utility.owned_path(ph_state()['path'])/'maven-toolchains.xml')]
     prefix+=config
     allowed=[['--version'],['-B','test-compile'],['-B','-Dtest=StaffOidcJourneyIT','test'],['-o','-B','test-compile'],['-o','-B','-Dtest=StaffOidcJourneyIT','test']]

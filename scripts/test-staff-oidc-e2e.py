@@ -927,7 +927,10 @@ class ToolingOnlyGuards(unittest.TestCase):
  def test_authority_separate_from_consumed_staff(self):
   with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'true'}):
    self.assertEqual(m.ph_request(),m.PHT_REQUEST)
-   self.assertEqual(m.ph_admission()['toolingAttempt']['attemptsConsumed'],0)
+   with self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
+   import copy
+   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));ready=copy.deepcopy(v['PH_RECORD']);self.assertEqual(ready['toolingAttempt']['attemptsConsumed'],1);ready['toolingAttempt'].update(status='READY',attemptsConsumed=0)
+   with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':ready}):self.assertEqual(m.ph_admission(),ready)
   with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'false'}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
  def test_tooling_history_cannot_rearm_prior_attempts(self):
   rows=[{'id':48343723272,'head_sha':'81219eaee4f51e338a474bb71e3864d87cdf44e8','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':48446589825,'head_sha':'00d48f9ac59b042024fb08143c339e95b0cd4d34','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':12345,'head_sha':'a'*40,'head_branch':m.PH_BRANCH}]
@@ -936,7 +939,7 @@ class ToolingOnlyGuards(unittest.TestCase):
    for h in [{'total_count':2,'workflow_runs':rows[:2]},{'total_count':4,'workflow_runs':rows+rows[-1:]}]:
     with self.assertRaises(RuntimeError):m.ph_history(h,'12345','a'*40)
  def test_maven_commands_cannot_start_services(self):
-  p=Path('/tmp/cinenest-customer-credential-synthetic');prefix=[str(R/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2','--settings',str(p/'maven-settings.xml'),'--global-settings',str(p/'maven-settings.xml'),'--toolchains',str(p/'maven-toolchains.xml')]
+  p=Path('/tmp/cinenest-customer-credential-synthetic');prefix=[str(R/'backend/mvnw'),'--strict-checksums','-Dmaven.repo.local='+str(Path.home()/'.m2/repository'),m.ph_maven_options(p/'tmp')[1],'--settings',str(p/'maven-settings.xml'),'--global-settings',str(p/'maven-settings.xml'),'--toolchains',str(p/'maven-toolchains.xml')]
   with patch.object(m,'ph_state',return_value={'path':str(p)}),patch.object(m.utility,'owned_path',return_value=p):
    for goal in [['--version'],['-B','test-compile'],['-B','-Dtest=StaffOidcJourneyIT','test'],['-o','-B','test-compile'],['-o','-B','-Dtest=StaffOidcJourneyIT','test']]:m.ph_tooling_command(prefix+goal)
    for goal in [['spring-boot:run'],['flyway:migrate'],['-DCINENEST_STAFF_OIDC_RUN=true','test'],['test'],['clean'],['--version','arbitrary']]:
@@ -967,7 +970,56 @@ class ToolingOnlyGuards(unittest.TestCase):
  def test_forged_tooling_records_fail_governance(self):
   import copy
   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('requestRaw','{}'),('status','UNAPPROVED'),('attemptsConsumed',1),('mode','STAFF')]:
+  for key,value in [('requestRaw','{}'),('status','UNAPPROVED'),('attemptsConsumed',0),('mode','STAFF')]:
    record=copy.deepcopy(v['PH_RECORD']);record['toolingAttempt'][key]=value;self.assertTrue(v['PH_errors'](record))
+
+class HostedTempDirectoryRegression(unittest.TestCase):
+ def test_cold_wrapper_readonly_temp_failure_and_owned_temp_recovery(self):
+  import shutil,zipfile,hashlib,os,subprocess
+  with tempfile.TemporaryDirectory(prefix='cinenest-wrapper-repro-') as t:
+   p=Path(t);project=p/'project';(project/'.mvn/wrapper').mkdir(parents=True);wrapper=project/'mvnw';shutil.copyfile(R/'backend/mvnw',wrapper);wrapper.chmod(0o700)
+   archive=p/'synthetic-distribution.zip'
+   with zipfile.ZipFile(archive,'w') as z:
+    info=zipfile.ZipInfo('apache-maven-3.9.16/bin/mvn');info.external_attr=0o100755<<16;z.writestr(info,'#!/bin/sh\nprintf "SYNTHETIC_TARGET_REACHED\\n"\n')
+   props=project/'.mvn/wrapper/maven-wrapper.properties';url='https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.zip'
+   def configuration(h):props.write_text('distributionUrl='+url+'\ndistributionSha256Sum='+h+'\n')
+   configuration(hashlib.sha256(archive.read_bytes()).hexdigest())
+   bins=p/'bin';bins.mkdir()
+   for name,text in [('mktemp','#!/bin/sh\nif [ -z "${TMPDIR-}" ]; then echo "mktemp: Read-only file system" >&2; exit 1; fi\nexec /usr/bin/mktemp "$@"\n'),('wget','#!/bin/sh\nwhile [ "$#" -gt 0 ]; do if [ "$1" = -O ]; then shift; exec /bin/cp "$SYNTHETIC_ARCHIVE" "$1"; fi; shift; done\nexit 1\n')]:
+    f=bins/name;f.write_text(text);f.chmod(0o700)
+   home=p/'home';home.mkdir();env={'HOME':str(home),'PATH':str(bins)+':/usr/bin:/bin','MVNW_VERBOSE':'true','SYNTHETIC_ARCHIVE':str(archive)}
+   old=subprocess.run([str(wrapper),'--version'],env=env,cwd=project,capture_output=True,text=True,timeout=15)
+   self.assertEqual(old.returncode,1);self.assertIn('cannot create temp dir',old.stderr);self.assertNotIn('SYNTHETIC_TARGET_REACHED',old.stdout)
+   scratch=p/'scratch';scratch.mkdir(mode=0o700);env['TMPDIR']=str(scratch)
+   fixed=subprocess.run([str(wrapper),'--version'],env=env,cwd=project,capture_output=True,text=True,timeout=15)
+   self.assertEqual(fixed.returncode,0,fixed.stderr);self.assertIn('SYNTHETIC_TARGET_REACHED',fixed.stdout)
+   other=p/'other-home';other.mkdir();env['HOME']=str(other);configuration('0'*64)
+   tampered=subprocess.run([str(wrapper),'--version'],env=env,cwd=project,capture_output=True,text=True,timeout=15)
+   self.assertEqual(tampered.returncode,1);self.assertIn('Failed to validate Maven distribution SHA-256',tampered.stdout+tampered.stderr)
+ def test_private_scratch_rejects_symlinks_and_unsafe_permissions(self):
+  import os
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)
+   with patch.object(m.utility,'owned_path',return_value=p):
+    scratch=m.ph_scratch(p);self.assertEqual(scratch.stat().st_mode&0o777,0o700)
+    good={'TMPDIR':str(scratch),'MAVEN_OPTS':m.ph_maven_options(scratch)[0]};self.assertEqual(m.ph_verify_temporary_environment(p,good),scratch)
+    for values in [dict(good,TMPDIR='/tmp'),dict(good,MAVEN_OPTS='-javaagent:unapproved'),{}]:
+     with self.assertRaises(RuntimeError):m.ph_verify_temporary_environment(p,values)
+    scratch.chmod(0o755)
+    with self.assertRaises(RuntimeError):m.ph_scratch(p)
+    scratch.rmdir();scratch.symlink_to(p,target_is_directory=True)
+    with self.assertRaises(RuntimeError):m.ph_scratch(p)
+ def test_temp_binding_preserves_jvm_and_filesystem_limits(self):
+  import inspect
+  scratch=Path('/tmp/cinenest-customer-credential-synthetic/tmp');opts,argline=m.ph_maven_options(scratch)
+  self.assertEqual(opts,'-Xmx384m -XX:ActiveProcessorCount=2 -Djava.io.tmpdir='+str(scratch))
+  self.assertEqual(argline,'-DargLine=-Xmx1024m -XX:ActiveProcessorCount=2 -Djava.io.tmpdir='+str(scratch))
+  source=inspect.getsource(m.ph_stage);self.assertIn('ProtectSystem=strict',source);self.assertNotIn('PrivateTmp=',source);self.assertNotIn('ReadWritePaths=/tmp',source);self.assertIn('TMPDIR=str(scratch)',source)
+  child=inspect.getsource(m.ph_app_env);self.assertIn('ph_verify_temporary_environment',child);guard=inspect.getsource(m.ph_verify_temporary_environment);self.assertIn("values.get('TMPDIR')!=str(scratch)",guard);self.assertIn("values.get('MAVEN_OPTS')!=ph_maven_options(scratch)[0]",guard)
+ def test_readonly_wrapper_failure_is_distinguishable_and_redacted(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'log';p.write_text('mktemp: Read-only file system\ncannot create temp dir\nSECRET_MUST_NOT_ESCAPE\n')
+   result=m.ph_failure_diagnostics('backend-toolchain',p,1)
+   self.assertEqual(result['classification'],'ATTRIBUTED_FIXED_CODES');self.assertEqual(result['events'][0]['codes'],['FILESYSTEM_READ_ONLY']);self.assertEqual(result['events'][1]['codes'],['WRAPPER_TEMP_CREATION']);self.assertNotIn('SECRET_MUST',json.dumps(result))
 
 if __name__=='__main__':unittest.main()
