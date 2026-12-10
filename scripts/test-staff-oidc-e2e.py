@@ -1149,16 +1149,16 @@ class DatabaseEndpointDiagnosticsControls(unittest.TestCase):
 class DatabaseOnlyAdmissionControls(unittest.TestCase):
  def test_db_only_exact_owner_and_preserved_consumed_slots(self):
   import copy,runpy
-  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];slot=state['databaseEndpointSuccessorAttempt']
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];slot=state['databaseProjectionVerificationAttempt']
   self.assertEqual(slot['requestSha256'],m.PDB_REQUEST);self.assertEqual(slot['ownerApproval'],'APPROVED')
-  for k in ['runtimeAttempt','toolingAttempt','correctedToolingVerificationAttempt','staffE2EAfterToolingAttempt','staffImageContextVerificationAttempt','databaseEndpointDiagnosticAttempt']:self.assertEqual(state[k]['status'],'CLOSED_CONSUMED')
-  good=copy.deepcopy(state);good['databaseEndpointSuccessorAttempt'].update(status='READY',attemptsConsumed=0);good['qualification']['databaseEndpointDiagnosticPreparation']={'result':'PASS','securityReview':'PASS'}
+  for k in ['runtimeAttempt','toolingAttempt','correctedToolingVerificationAttempt','staffE2EAfterToolingAttempt','staffImageContextVerificationAttempt','databaseEndpointDiagnosticAttempt','databaseEndpointSuccessorAttempt']:self.assertEqual(state[k]['status'],'CLOSED_CONSUMED')
+  good=copy.deepcopy(state);good['databaseProjectionVerificationAttempt'].update(status='READY',attemptsConsumed=0);good['qualification']['databaseEndpointDiagnosticPreparation']={'result':'PASS','securityReview':'PASS'}
   with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':good}):self.assertEqual(m.ph_admission(),good)
  def test_db_missing_changed_consumed_or_unqualified_authority_refused(self):
   import copy,runpy
   state=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))['PH_RECORD']
   for field,value in [('status','REQUESTED'),('requestSha256','0'*64),('attemptsConsumed',1),('mode','STAFF')]:
-   bad=copy.deepcopy(state);bad['databaseEndpointSuccessorAttempt'][field]=value
+   bad=copy.deepcopy(state);bad['databaseProjectionVerificationAttempt'][field]=value
    with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':bad}),self.assertRaises(RuntimeError):m.ph_admission()
   bad=copy.deepcopy(state);bad['qualification']['databaseEndpointDiagnosticPreparation']={'result':'PASS','securityReview':'FAIL'}
   with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':bad}),self.assertRaises(RuntimeError):m.ph_admission()
@@ -1177,11 +1177,11 @@ class DatabaseOnlyAdmissionControls(unittest.TestCase):
    self.assertEqual(m.ph_budget(state),580)
    with self.assertRaises(RuntimeError):m.pdb_run(['docker','version'])
    self.assertEqual(m.pdb_cleanup_run(['docker','ps']), 'ok')
- def test_exact_seventh_dispatch_history_and_replay_refusal(self):
-  old=[(48343723272,'81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),(48446589825,'00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),(48459225727,'19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),(48464582666,'3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),(48473392685,'2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),(48478963143,'7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),(48486981713,'cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),(12345,'a'*40,None)]
+ def test_exact_ninth_dispatch_history_and_replay_refusal(self):
+  old=[(48343723272,'81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),(48446589825,'00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),(48459225727,'19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),(48464582666,'3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),(48473392685,'2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),(48478963143,'7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),(48486981713,'cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),(48495930579,'e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),(12345,'a'*40,None)]
   rows=[{'id':i,'head_sha':h,'conclusion':c,'head_branch':m.PH_BRANCH} for i,h,c in old]
   with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}):
-   m.ph_history({'total_count':8,'workflow_runs':rows},'12345','a'*40)
+   m.ph_history({'total_count':9,'workflow_runs':rows},'12345','a'*40)
    for bad in [rows[:-1],rows+rows[-1:],rows[:-1]+[dict(rows[-1],head_sha='b'*40)]]:
     with self.assertRaises(RuntimeError):m.ph_history({'total_count':len(bad),'workflow_runs':bad},'12345','a'*40)
  def test_operation_limits_are_durable_and_no_fourth_inspection(self):
@@ -1246,7 +1246,7 @@ class DatabaseOnlyIntegrationControls(unittest.TestCase):
   return state
  def test_successful_db_only_flow_has_no_application_or_sql(self):
   with tempfile.TemporaryDirectory() as t:
-   s=self.run_fixture(Path(t));self.assertEqual(s['dbResult']['endpointDiscovery'],'PASS');self.assertEqual(s['dbResult']['tls'],'PASS');self.assertEqual(s['dbResult']['invalidHostname'],'CERTIFICATE_REJECTED');self.assertFalse(s['dbResult']['sqlExecuted']);self.assertEqual(s['dbCounts']['containerInspections'],2);self.assertEqual(s['dbCounts']['tlsConnections'],2)
+   s=self.run_fixture(Path(t));self.assertEqual(s['dbResult']['endpointDiscovery'],'PASS');self.assertEqual(s['dbResult']['tls'],'PASS');self.assertEqual(s['dbResult']['invalidHostname'],'CERTIFICATE_REJECTED');self.assertFalse(s['dbResult']['sqlExecuted']);self.assertEqual(s['dbCounts']['containerInspections'],2);self.assertEqual(s['dbCounts']['tlsConnections'],2);self.assertEqual(s['dbContainerId'],'c'*64);self.assertEqual(s['dbNetworkId'],'n'*64)
  def test_failed_startup_retains_actual_state_and_fixed_cause_no_tls_or_app(self):
   with tempfile.TemporaryDirectory() as t:
    s=self.run_fixture(Path(t),True);self.assertEqual(s['dbResult']['containerStartup'],'FAIL');self.assertEqual(s['dbResult']['cause'],'VERIFIED_TLS_INPUT_FILES_MISSING_DURING_CONTAINER_ENTRYPOINT');self.assertEqual(s['dbResult']['endpointDiscovery'],'FAIL');self.assertEqual(s['dbResult']['staff'],'NOT_RUN')
@@ -1354,16 +1354,17 @@ class DatabaseOnlyBindingSuccessorControls(unittest.TestCase):
   def functions(t):return {n.name:ast.get_source_segment(t,n) for n in ast.parse(t).body if isinstance(n,ast.FunctionDef)}
   a,b=functions(old),functions(new)
   self.assertEqual(set(a),set(b))
+  b['pdb_diagnose']=b['pdb_diagnose'].replace("s=ph_state();s['dbNetworkId']=network['Id'];ph_save(s);pdb_stage('CONTAINER_SNAPSHOT')","pdb_stage('CONTAINER_SNAPSHOT')")
   for name in a.keys()-{'ph_admission','ph_history','pdb_projection','pdb_container','pdb_snapshot','pdb_failure_code','pdb_main','pdb_cleanup'}:self.assertEqual(a[name],b[name],name)
  def test_workflow_changes_only_request_and_concurrency_binding(self):
   import subprocess
   old=subprocess.check_output(['git','show','dba72f3ba5f535fba2ea740f2565f762be194127:.github/workflows/foundation.yml'],cwd=R,text=True);new=(R/'.github/workflows/foundation.yml').read_text()
-  normalized=new.replace('          python3 -B scripts/test-staff-oidc-e2e.py DockerProjectionOfflineControls\n','').replace(m.PDB_REQUEST,'9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e').replace('part1-db-only-e2534f6f','part1-db-only-9475b8ed');self.assertEqual(old,normalized)
+  normalized=new.replace('          python3 -B scripts/test-staff-oidc-e2e.py DockerProjectionOfflineControls\n','').replace(m.PDB_REQUEST,'9475b8edf005c91159e421ef2aeb6e0ad1ac897652bde31e5bb262e90e5d418e').replace('part1-db-only-b6b77251','part1-db-only-9475b8ed');self.assertEqual(old,normalized)
  def test_successor_integrity_and_predecessor_rearming_rejected(self):
   import copy,runpy
-  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];self.assertEqual(state['databaseEndpointSuccessorAttempt']['requestSha256'],m.PDB_REQUEST);self.assertEqual(state['databaseEndpointDiagnosticAttempt']['status'],'CLOSED_CONSUMED')
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];self.assertEqual(state['databaseProjectionVerificationAttempt']['requestSha256'],m.PDB_REQUEST);self.assertEqual(state['databaseEndpointDiagnosticAttempt']['status'],'CLOSED_CONSUMED')
   for field,value in [('status','UNAPPROVED'),('requestRaw','{}'),('requestSha256','0'*64),('ownerApproval','REQUESTED'),('ownerEvidenceSha256','0'*64),('mode','STAFF')]:
-   bad=copy.deepcopy(state);bad['databaseEndpointSuccessorAttempt'][field]=value
+   bad=copy.deepcopy(state);bad['databaseProjectionVerificationAttempt'][field]=value
    with self.subTest(field=field):self.assertTrue(v['PH_errors'](bad))
   bad=copy.deepcopy(state);bad['databaseEndpointDiagnosticAttempt'].update(status='READY',attemptsConsumed=0);self.assertTrue(v['PH_errors'](bad))
 
@@ -1436,5 +1437,17 @@ class DockerProjectionCleanupRegressionControls(unittest.TestCase):
   import subprocess
   error=subprocess.CalledProcessError(1,['docker','container','inspect'],stderr='template parsing error: map has no entry for key "Health" synthetic-private')
   code=m.pdb_failure_code(error);self.assertEqual(code,'INSPECT_OPTIONAL_HEALTH_TEMPLATE');self.assertNotIn('synthetic-private',code)
+
+
+class DatabaseProjectionVerificationControls(unittest.TestCase):
+ def test_previous_cleanup_containment_is_mandatory(self):
+  import copy,runpy
+  state=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))['PH_RECORD']
+  for field,value in [('containment','UNKNOWN'),('classification','CLEANUP_VERIFIED'),('historicalCleanup','PASS')]:
+   bad=copy.deepcopy(state);bad['qualification']['previousCleanupReconciliation'][field]=value
+   with patch.dict(m.os.environ,{'CINENEST_PART1_DB_ONLY':'true'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':bad}),self.assertRaises(RuntimeError):m.ph_admission()
+ def test_old_successor_cannot_be_rearmed(self):
+  import copy,runpy
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));bad=copy.deepcopy(v['PH_RECORD']);bad['databaseEndpointSuccessorAttempt'].update(status='READY',attemptsConsumed=0);self.assertTrue(v['PH_errors'](bad))
 
 if __name__=='__main__':unittest.main()

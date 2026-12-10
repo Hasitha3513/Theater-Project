@@ -1310,10 +1310,12 @@ def ph_admission():
     state=v['PH_RECORD']
     if state.get('qualification',{}).get('sourceTests')!='PASS' or state.get('qualification',{}).get('securityReview')!='PASS':raise RuntimeError('Hosted reviewed source qualification incomplete')
     if ph_db_only():
-        db=state.get('databaseEndpointSuccessorAttempt',{})
+        db=state.get('databaseProjectionVerificationAttempt',{})
         if db.get('status')!='READY' or db.get('requestSha256')!=PDB_REQUEST or db.get('attemptsConsumed')!=0 or db.get('mode')!='DB_ONLY_NO_APPLICATION':raise RuntimeError('DB-only diagnostic authority missing or consumed')
         prep=state.get('qualification',{}).get('databaseEndpointDiagnosticPreparation',{})
         if prep.get('result')!='PASS' or prep.get('securityReview')!='PASS':raise RuntimeError('DB-only source preparation unqualified')
+        prior=state.get('qualification',{}).get('previousCleanupReconciliation',{})
+        if prior.get('classification')!='CLEANUP_NOT_VERIFIABLE' or prior.get('containment')!='PASS_JOB_LOCAL_EPHEMERAL_VM_PROVIDER_DECOMMISSION_POLICY' or prior.get('historicalCleanup')!='FAIL':raise RuntimeError('Previous DB cleanup containment unavailable')
         return state
     if ph_tooling():
         tooling=state.get('correctedToolingVerificationAttempt',{})
@@ -1375,8 +1377,8 @@ def ph_source():
 def ph_history(history,run_id,sha):
     rows=history.get('workflow_runs',[])
     if ph_db_only():
-        ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),int(run_id):(sha,None)}
-        if history.get('total_count')!=8 or len(rows)!=8 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('DB diagnostic already dispatched or history ambiguous')
+        ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),int(run_id):(sha,None)}
+        if history.get('total_count')!=9 or len(rows)!=9 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('DB diagnostic already dispatched or history ambiguous')
         if any(x.get('head_sha')!=ids[x['id']][0] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!=ids[x['id']][1]) for x in rows):raise RuntimeError('DB diagnostic consumed/current source history differs')
         return
     if ph_tooling():
@@ -1791,7 +1793,7 @@ def ph_main(args):
     raise RuntimeError('Unknown hosted successor mode refused')
 
 # Separately admitted DB-only controller. Never calls application execute or SQL fixtures.
-PDB_REQUEST='e2534f6fb75aaaa79b77f36c2b171506312bd1e192f8921bbd3fad83e0286810'
+PDB_REQUEST='b6b77251ca142882e418a9a64e5db065e4df9f42004bb95f17fec46087aa9566'
 def ph_db_only():return os.environ.get('CINENEST_PART1_DB_ONLY')=='true'
 def pdb_count(key,maximum):
     s=ph_state();counts=s.setdefault('dbCounts',{});value=counts.get(key,0)
@@ -1919,7 +1921,7 @@ def pdb_diagnose():
     identifier=ph_run(pdb_command(path,tls,owner),env=env,timeout=min(30,int(ph_budget(s))))
     if not __import__('re').fullmatch('[a-f0-9]{64}',identifier):raise RuntimeError('DB diagnostic container creation response invalid')
     s=ph_state();s['dbContainerId']=identifier;ph_save(s);pdb_stage('NETWORK_SNAPSHOT');network=pdb_network(path);snapshots=[];current=None
-    pdb_stage('CONTAINER_SNAPSHOT')
+    s=ph_state();s['dbNetworkId']=network['Id'];ph_save(s);pdb_stage('CONTAINER_SNAPSHOT')
     for delay in [0,2]:
         if delay:time.sleep(delay)
         current=pdb_container(path);snapshots.append(pdb_snapshot(current,network))
@@ -1963,6 +1965,7 @@ def pdb_cleanup():
         ref=path/'isolated-network.json'
         if ref.exists():
             network=pdb_network(path,cleanup=True)
+            s=ph_state();s['dbNetworkId']=network['Id'];ph_save(s)
             if network.get('Containers'):raise RuntimeError('DB diagnostic foreign network occupants')
             pdb_cleanup_run(['docker','network','rm',network['Id']],timeout=15)
             if pdb_cleanup_run(['docker','network','ls','-q','--filter','id='+network['Id']],timeout=10):raise RuntimeError('DB diagnostic network cleanup unverified')
@@ -1979,7 +1982,7 @@ def pdb_cleanup():
         if s.get('dbImageAcquired') and not s.get('initialImages',{}).get(utility.IMAGE,True) and hosted_image_present(utility.IMAGE):pdb_cleanup_run(['docker','image','rm',utility.IMAGE],timeout=30)
     except Exception as failure:errors.append(type(failure).__name__)
     s=ph_state();s['cleanup']='FAIL' if errors else 'PASS';s['dbCleanupComplete']=not errors;ph_save(s)
-    summary={'requestSha256':PDB_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'image':utility.IMAGE,'resources':s.get('resources',{}),'dockerVersion':s.get('dockerVersion',{}),'snapshots':s.get('dbSnapshots',[]),'startup':s.get('dbStartup',{}),'result':s.get('dbResult',{'diagnostic':'FAIL_STOPPED','cause':'UNKNOWN'}),'counts':s.get('dbCounts',{}),'failureStage':s.get('dbStage') if s.get('dbStage') in PDB_STAGES else 'UNKNOWN','failureCode':s.get('dbFailureCode','NONE'),'failureClass':s.get('dbFailureClass','NONE'),'failureExitCode':s.get('dbFailureExitCode','UNKNOWN'),'cleanup':s['cleanup'],'cleanupFailureClasses':sorted(set(errors)),'rawLogsUploaded':False,'staff':'NOT_RUN','applicationStarted':False,'production':'NO_GO'}
+    summary={'requestSha256':PDB_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'image':utility.IMAGE,'resources':s.get('resources',{}),'dockerVersion':s.get('dockerVersion',{}),'snapshots':s.get('dbSnapshots',[]),'startup':s.get('dbStartup',{}),'result':s.get('dbResult',{'diagnostic':'FAIL_STOPPED','cause':'UNKNOWN'}),'counts':s.get('dbCounts',{}),'failureStage':s.get('dbStage') if s.get('dbStage') in PDB_STAGES else 'UNKNOWN','failureCode':s.get('dbFailureCode','NONE'),'failureClass':s.get('dbFailureClass','NONE'),'failureExitCode':s.get('dbFailureExitCode','UNKNOWN'),'cleanup':s['cleanup'],'cleanupFailureClasses':sorted(set(errors)),'ownedContainerId':s.get('dbContainerId') if __import__('re').fullmatch('[a-f0-9]{64}',s.get('dbContainerId','')) else 'NOT_CAPTURED','ownedNetworkId':s.get('dbNetworkId') if __import__('re').fullmatch('[a-f0-9]{64}',s.get('dbNetworkId','')) else 'NOT_CAPTURED','rawLogsUploaded':False,'staff':'NOT_RUN','applicationStarted':False,'production':'NO_GO'}
     print(json.dumps({'databaseOnlySummary':summary}),flush=True)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:out.write('### DB-only diagnostic\n\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')
