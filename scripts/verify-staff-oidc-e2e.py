@@ -5,7 +5,7 @@ sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1]
 REQUEST='3f7e57d16593cf5efbe6c92d62c5bfdbf6d7cdb867cfe2231311e82fe47e944e'
 HELPER=ROOT/'scripts/verify-customer-credential.py'
-HELPER_SHA='2d370b366653f6f3d806a81017054c860e43e35af0e36fda1e95a4070dc1b798'
+HELPER_SHA='2c5a745dc3cd7be3aee1028aaf7a245425fa1d9f06c3812de020557f257bea34'
 SQL_INPUT='backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java'
 GROUPS=['configured-realm-and-unauthenticated-denial','native-login-pkce-session-fixation','session-csrf-and-ui-logout','oidc-negative-protocol-and-customer-denial','callback-replay-denial','venue-scope-and-revoked-grant','session-expiry-and-credential-revocation','customer-host-isolation-and-no-secret-storage']
 def digest(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -81,6 +81,15 @@ def certificates(path,env):
 
 def tls_readiness(evidence,deadline):
     import socket,ssl,struct
+    if PH_ACTIVE_RELAY is not None:
+        PH_ACTIVE_RELAY.authorize(evidence)
+        config=json.loads((evidence/'database-ownership.json').read_text());port=int(config['port'])
+        if config.get('transport')!='EXPLICIT_TEST_ADAPTER' or not 1<=port<=65535:raise RuntimeError('Relay TLS endpoint evidence differs')
+        valid=pdb_tls(port,evidence/'tls/ca.crt','localhost')
+        if valid!='PASS':raise RuntimeError('Relay TLS validation failed')
+        invalid=pdb_tls(port,evidence/'tls/ca.crt','unapproved.invalid')
+        if valid!='PASS' or invalid!='CERTIFICATE_REJECTED':raise RuntimeError('Relay TLS or hostname negative control failed')
+        utility.private_json(evidence/'tls-readiness.json',{'status':'PASS','certificateAndHostnameVerified':True,'invalidHostnameRejected':True,'sqlExecuted':False,'plaintextFallback':False,'automaticRetry':False});return
     config=json.loads((evidence/'database-ownership.json').read_text());port=int(config['port'])
     if not 1<=port<=65535:raise RuntimeError('Owned database port invalid')
     trust=ssl.create_default_context(cafile=str(evidence/'tls/ca.crt'))
@@ -1588,7 +1597,7 @@ def ph_cleanup():
         if not s.get('initialImages',{}).get(utility.IMAGE,True) and hosted_image_present(utility.IMAGE):PH_ORIGINAL_RUN(['docker','image','rm',utility.IMAGE],timeout=30)
     except Exception as failure:errors.append(type(failure).__name__)
     s['cleanup']='FAIL' if errors else'PASS';ph_save(s)
-    summary={'requestSha256':ph_request(),'runId':s['runId'],'sourceSha':s['sha'],'resources':s.get('resources',{}),'sandbox':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':s.get('staff','NOT_RUN'),'diagnostics':staff_result_diagnostics(path),'stageFailures':[json.loads((path/(name+'-failure.json')).read_text()) for name in PH_STAGES if (path/(name+'-failure.json')).is_file()],'tooling':json.loads((path/'tooling-result.json').read_text()) if (path/'tooling-result.json').is_file() else {'status':'NOT_RUN_OR_FAILED'},'cleanup':s['cleanup'],'rawLogsUploaded':False,'production':'NO_GO'}
+    summary={'requestSha256':ph_request(),'runId':s['runId'],'sourceSha':s['sha'],'resources':s.get('resources',{}),'sandbox':s.get('smokeResult',{'status':'NOT_RUN'}),'staff':s.get('staff','NOT_RUN'),'diagnostics':staff_result_diagnostics(path),'stageFailures':[json.loads((path/(name+'-failure.json')).read_text()) for name in PH_STAGES if (path/(name+'-failure.json')).is_file()],'tooling':json.loads((path/'tooling-result.json').read_text()) if (path/'tooling-result.json').is_file() else {'status':'NOT_RUN_OR_FAILED'},'cleanup':s['cleanup'],'rawLogsUploaded':False,'relay':relay_diagnostics(path),'production':'NO_GO'}
     print(json.dumps(summary))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('## Part1 synthetic hosted qualification\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')
@@ -1635,12 +1644,16 @@ def ph_container_limits(container):
     path=utility.owned_path(ph_state()['path']);ref=json.loads((path/'isolated-network.json').read_text())
     info=json.loads(PH_ORIGINAL_RUN(['docker','network','inspect',ref['id']]))[0]
     if info.get('Internal') is not True or info.get('Name')!=ref['name'] or info.get('Labels',{}).get('cinenest.part1-network-owner')!=ref['owner'] or set(container['NetworkSettings']['Networks'])!={ref['name']}:raise RuntimeError('Postgres egress isolation unverified')
+    if PH_ACTIVE_RELAY is not None:
+        PH_ACTIVE_RELAY.authorize(path);PH_ACTIVE_RELAY.network=info
+        relay_validate_target(container,info,json.loads((path/'ownership.json').read_text()),ref)
+        return
     diagnostic=ph_database_endpoint_diagnostics(container,info)
     if diagnostic['failureCodes']:
         utility.private_json(path/'postgres-http-chromium-failure.json',diagnostic)
         raise RuntimeError('Hosted database loopback endpoint unavailable')
 def ph_cleanup_resources(path):
-    path=utility.owned_path(path);ref=path/'isolated-network.json'
+    path=utility.owned_path(path);relay_stop(path);ref=path/'isolated-network.json'
     if ref.exists():
         if ref.is_symlink():raise RuntimeError('Unsafe network cleanup reference')
         net=json.loads(ref.read_text());owner=json.loads((path/'ownership.json').read_text())
@@ -1755,6 +1768,7 @@ def ph_tooling_prepare():
     utility.private_json(path/'tooling-result.json',result);print(json.dumps({'toolingResult':result}),flush=True)
 
 def ph_main(args):
+    if args==['--part1-hosted-relay-child']:return relay_child_entry()
     if args and args[0]=='--part1-hosted-app-env':return ph_app_env(args[1:])
     if len(args)==2 and args[0]=='--part1-hosted-entry':return ph_entry(args[1])
     if len(args)==2 and args[0]=='--part1-hosted-receive':return ph_receive(args[1])
@@ -1788,6 +1802,7 @@ def ph_main(args):
         return 0
     if len(args)==3 and args[0]=='--part1-hosted-inside' and args[1] in ['prepare','execute'] and args[2]==str(path):
         if args[1]=='prepare':ph_prepare_inside(path)
+        elif relay_selected():relay_execute(path,str(path/'sql-approved.json'))
         else:utility.execute(path,str(path/'sql-approved.json'))
         return 0
     raise RuntimeError('Unknown hosted successor mode refused')
@@ -1898,6 +1913,8 @@ def pdb_failure_code(failure):
     if type(failure) is RuntimeError:
         for text,code in known.items():
             if failure.args==(text,):return code
+    relay_code=relay_failure_code(failure)
+    if relay_code!='RELAY_UNCLASSIFIED_SAFE_STOP':return relay_code
     if isinstance(failure,subprocess.TimeoutExpired):return 'COMMAND_TIMEOUT'
     if isinstance(failure,subprocess.CalledProcessError):
         error=failure.stderr[-65536:] if isinstance(failure.stderr,str) else ''
@@ -1908,6 +1925,8 @@ def pdb_failure_code(failure):
 def pdb_diagnose():
     import platform,secrets
     s=ph_state();path=utility.owned_path(s['path']);ph_budget(s,600)
+    adapter=HostedRelayTransport() if relay_selected() else None
+    if adapter is not None:adapter.authorize(path)
     if s.get('dbConsumed'):raise RuntimeError('DB diagnostic consumed; no restart')
     pdb_stage('RESOURCE_PREFLIGHT');s=ph_state();s['resources']=ph_resources();ph_save(s)
     if platform.machine()!='x86_64' or not shutil.which('openssl') or not shutil.which('docker'):raise RuntimeError('DB diagnostic existing tools unavailable')
@@ -1918,8 +1937,11 @@ def pdb_diagnose():
     env=original_runtime_environment();env.update(POSTGRES_PASSWORD=secrets.token_hex(24),CINENEST_CUSTOMER_TLS_PASSWORD=secrets.token_hex(24))
     pdb_stage('TLS_CREATION');tls=certificates(path,env);owner=json.loads((path/'ownership.json').read_text())
     pdb_stage('CONTAINER_CREATION');s=ph_state();s['dbCreationReserved']=True;ph_save(s)
-    identifier=ph_run(pdb_command(path,tls,owner),env=env,timeout=min(30,int(ph_budget(s))))
+    command=pdb_command(path,tls,owner)
+    if adapter is not None:command=adapter.creation_command(command)
+    identifier=ph_run(command,env=env,timeout=min(30,int(ph_budget(s))))
     if not __import__('re').fullmatch('[a-f0-9]{64}',identifier):raise RuntimeError('DB diagnostic container creation response invalid')
+    if adapter is not None:adapter.container_created(path,identifier)
     s=ph_state();s['dbContainerId']=identifier;ph_save(s);pdb_stage('NETWORK_SNAPSHOT');network=pdb_network(path);snapshots=[];current=None
     s=ph_state();s['dbNetworkId']=network['Id'];ph_save(s);pdb_stage('CONTAINER_SNAPSHOT')
     for delay in [0,2]:
@@ -1928,17 +1950,23 @@ def pdb_diagnose():
         s=ph_state();s['dbSnapshots']=snapshots;ph_save(s)
     pdb_stage('STARTUP_LOG');logs=pdb_logs(path,identifier);s=ph_state();s['dbStartup']=logs;ph_save(s)
     latest=snapshots[-1];readiness='NOT_RUN';tls_result='NOT_RUN';bad_host='NOT_RUN'
-    if latest['containerRunning'] and latest['actualLoopbackBindingValid']:
+    if latest['containerRunning'] and (latest['actualLoopbackBindingValid'] or adapter is not None):
         pdb_stage('READINESS')
         for _ in range(10):
             pdb_count('readinessProbes',10)
             probe=subprocess.run(['docker','exec',identifier,'pg_isready','-h','127.0.0.1','-U','cinenest_test'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=3,env=utility.local_docker_environment(env))
-            if probe.returncode==0:readiness='PASS';break
+            if probe.returncode==0:
+                readiness='PASS'
+                state=ph_state();state['relayContainerId']=identifier;state['relayDatabaseReady']='PASS';ph_save(state);break
             readiness='FAIL';time.sleep(.5)
         if readiness=='PASS':
-            port=int(current['NetworkSettings']['Ports']['5432/tcp'][0]['HostPort'])
+            if adapter is not None:
+                adapter.network=network
+                port=int(adapter.endpoint(path,current,env,time.monotonic()+min(480,ph_budget(ph_state()))))
+            else:port=int(current['NetworkSettings']['Ports']['5432/tcp'][0]['HostPort'])
             s=ph_state();s['dbHostPort']=port;ph_save(s)
             pdb_stage('TLS');pdb_count('tlsConnections',2);tls_result=pdb_tls(port,tls/'ca.crt','localhost')
+            if adapter is not None and tls_result!='PASS':raise RuntimeError('Relay TLS validation failed')
             pdb_count('tlsConnections',2);bad_host=pdb_tls(port,tls/'ca.crt','unapproved.invalid')
     cause='UNKNOWN'
     if latest['oomKilled']:cause='VERIFIED_CONTAINER_OOM'
@@ -1946,6 +1974,9 @@ def pdb_diagnose():
     elif not latest['containerRunning'] and 'TLS_INPUT_PERMISSION' in logs['classes']:cause='VERIFIED_TLS_INPUT_PERMISSION_FAILURE'
     elif not latest['containerRunning'] and 'TLS_PRIVATE_KEY_PERMISSIONS' in logs['classes']:cause='VERIFIED_POSTGRES_TLS_KEY_PERMISSION_FAILURE'
     pdb_stage('RESULT');s=ph_state();s['dbResult']={'diagnostic':'PASS_EVIDENCE_CAPTURED','cause':cause,'containerStartup':'PASS' if latest['containerRunning'] else 'FAIL','postgresReadiness':readiness,'endpointDiscovery':'PASS' if latest['actualLoopbackBindingValid'] else 'FAIL','tls':tls_result,'invalidHostname':bad_host,'staff':'NOT_RUN','applicationStarted':False,'sqlExecuted':False};ph_save(s)
+    if adapter is not None:
+        s['dbResult'].update(transport='OWNED_LOOPBACK_RELAY',endpointDiscovery='PASS' if tls_result=='PASS' else 'FAIL',containerRunning='PASS' if latest['containerRunning'] else 'FAIL',databaseReady=readiness,transportReady='PASS' if tls_result=='PASS' else 'FAIL',jdbcConnection='NOT_RUN_NO_SQL_OR_JDBC_AUTHORITY_IN_DB_ONLY_MODE')
+        ph_save(s)
     print(json.dumps({'databaseDiagnostic':s['dbResult']}),flush=True)
 def pdb_cleanup_run(args,timeout=15):
     state=ph_state();remaining=ph_budget(state,0)
@@ -1957,6 +1988,7 @@ def pdb_cleanup():
     s=ph_state();path=utility.owned_path(s['path']);errors=[];owner=json.loads((path/'ownership.json').read_text())
     if s.get('dbCleanupComplete') is True and s.get('cleanup')=='PASS':print('PASS DB-only cleanup already verified; no repeated provider operations');return
     try:
+        relay_stop(path)
         if s.get('dbCreationReserved'):
             current=pdb_container(path,cleanup=True);identifier=current['Id']
             if current.get('State',{}).get('Running'):pdb_cleanup_run(['docker','stop','--time','5',identifier],timeout=15)
@@ -1982,7 +2014,7 @@ def pdb_cleanup():
         if s.get('dbImageAcquired') and not s.get('initialImages',{}).get(utility.IMAGE,True) and hosted_image_present(utility.IMAGE):pdb_cleanup_run(['docker','image','rm',utility.IMAGE],timeout=30)
     except Exception as failure:errors.append(type(failure).__name__)
     s=ph_state();s['cleanup']='FAIL' if errors else 'PASS';s['dbCleanupComplete']=not errors;ph_save(s)
-    summary={'requestSha256':PDB_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'image':utility.IMAGE,'resources':s.get('resources',{}),'dockerVersion':s.get('dockerVersion',{}),'snapshots':s.get('dbSnapshots',[]),'startup':s.get('dbStartup',{}),'result':s.get('dbResult',{'diagnostic':'FAIL_STOPPED','cause':'UNKNOWN'}),'counts':s.get('dbCounts',{}),'failureStage':s.get('dbStage') if s.get('dbStage') in PDB_STAGES else 'UNKNOWN','failureCode':s.get('dbFailureCode','NONE'),'failureClass':s.get('dbFailureClass','NONE'),'failureExitCode':s.get('dbFailureExitCode','UNKNOWN'),'cleanup':s['cleanup'],'cleanupFailureClasses':sorted(set(errors)),'ownedContainerId':s.get('dbContainerId') if __import__('re').fullmatch('[a-f0-9]{64}',s.get('dbContainerId','')) else 'NOT_CAPTURED','ownedNetworkId':s.get('dbNetworkId') if __import__('re').fullmatch('[a-f0-9]{64}',s.get('dbNetworkId','')) else 'NOT_CAPTURED','rawLogsUploaded':False,'staff':'NOT_RUN','applicationStarted':False,'production':'NO_GO'}
+    summary={'requestSha256':PDB_REQUEST,'runId':s['runId'],'sourceSha':s['sha'],'image':utility.IMAGE,'resources':s.get('resources',{}),'dockerVersion':s.get('dockerVersion',{}),'snapshots':s.get('dbSnapshots',[]),'startup':s.get('dbStartup',{}),'result':s.get('dbResult',{'diagnostic':'FAIL_STOPPED','cause':'UNKNOWN'}),'counts':s.get('dbCounts',{}),'failureStage':s.get('dbStage') if s.get('dbStage') in PDB_STAGES else 'UNKNOWN','failureCode':s.get('dbFailureCode','NONE'),'failureClass':s.get('dbFailureClass','NONE'),'failureExitCode':s.get('dbFailureExitCode','UNKNOWN'),'cleanup':s['cleanup'],'cleanupFailureClasses':sorted(set(errors)),'ownedContainerId':s.get('dbContainerId') if __import__('re').fullmatch('[a-f0-9]{64}',s.get('dbContainerId','')) else 'NOT_CAPTURED','ownedNetworkId':s.get('dbNetworkId') if __import__('re').fullmatch('[a-f0-9]{64}',s.get('dbNetworkId','')) else 'NOT_CAPTURED','rawLogsUploaded':False,'relay':relay_diagnostics(path),'staff':'NOT_RUN','applicationStarted':False,'production':'NO_GO'}
     print(json.dumps({'databaseOnlySummary':summary}),flush=True)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:out.write('### DB-only diagnostic\n\n```json\n'+json.dumps(summary,indent=2)+'\n```\n')
@@ -1998,6 +2030,421 @@ def pdb_main(args):
         if PH_STATE.exists():
             state=ph_state();state['dbFailureClass']=kind;state['dbFailureCode']=pdb_failure_code(failure);state['dbFailureExitCode']=failure.returncode if isinstance(failure,subprocess.CalledProcessError) and type(failure.returncode) is int and 0<=failure.returncode<=255 else 'UNKNOWN';ph_save(state)
         print(json.dumps({'databaseDiagnosticFailure':{'phase':args[0],'classification':kind,'code':pdb_failure_code(failure),'rawTextIncluded':False,'automaticRetry':False}}),flush=True);return 1
+
+# Source fragment installed only in the admitted qualification helper.
+RELAY_SOURCE_REQUEST='4429db50f699bbdd782598def7e7dc83f23f547726804ab1cac8225c1265b663'
+RELAY_BUFFER=65536
+PH_ACTIVE_RELAY=None
+
+def relay_selected():
+    v=runpy.run_path(str(ROOT/'knowledge/execution/validate_execution.py'))
+    guard=v.get('TRANSPORT_runtime_errors')
+    if guard is None or guard():return False
+    relay_authority();return True
+
+def relay_execute(path,reference):
+    global PH_ACTIVE_RELAY
+    if PH_ACTIVE_RELAY is not None:raise RuntimeError('Relay adapter already active')
+    adapter=HostedRelayTransport();PH_ACTIVE_RELAY=adapter
+    try:return utility.execute(path,reference,transport=adapter)
+    finally:PH_ACTIVE_RELAY=None
+
+
+RELAY_RUNTIME_REQUEST=None
+RELAY_RUNTIME_OWNER_EVIDENCE=None
+
+def relay_read_record():
+    # Parse only the inert canonical record, never execute/compile the historical validator.
+    import ast
+    record=None;expected=None
+    with (ROOT/'knowledge/execution/validate_execution.py').open() as source:
+        for line in source:
+            if line.startswith('PH_RECORD=json.loads('):record=json.loads(ast.literal_eval(line[len('PH_RECORD=json.loads('):].rstrip()[:-1]))
+            elif line.startswith('PH_RECORD_SHA='):expected=ast.literal_eval(line.split('=',1)[1])
+    if not isinstance(record,dict) or hashlib.sha256(json.dumps(record,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=expected:raise RuntimeError('Relay canonical source record integrity mismatch')
+    return record
+
+def relay_child_authority():
+    if RELAY_RUNTIME_REQUEST is None or RELAY_RUNTIME_OWNER_EVIDENCE is None:raise RuntimeError('Separate verified relay runtime admission missing')
+    # A local flag/dictionary cannot change these source-bound approved-request anchors.
+    record=relay_read_record();source=record.get('transportSourceAuthority',{});approved=record.get('transportExecutionAttempt',{})
+    if source.get('status')!='APPROVED' or source.get('requestSha256')!=RELAY_SOURCE_REQUEST or source.get('ownerEvidenceSha256')!='ac58c3447276a80c5e4558851e0af93f3fb3a2a661f8e6fd82d989f91d20c417' or digest_bytes(source.get('requestRaw','').encode())!=RELAY_SOURCE_REQUEST:raise RuntimeError('Relay genuine source evidence mismatch')
+    if approved.get('status')!='READY' or approved.get('attemptsConsumed')!=0 or approved.get('ownerApproval')!='APPROVED' or approved.get('requestSha256')!=RELAY_RUNTIME_REQUEST or digest_bytes(approved.get('requestRaw','').encode())!=RELAY_RUNTIME_REQUEST or approved.get('ownerEvidenceSha256')!=RELAY_RUNTIME_OWNER_EVIDENCE or approved.get('mode') not in ['DB_TRANSPORT_ONLY','STAFF_SYNTHETIC_WITH_TRANSPORT']:raise RuntimeError('Relay genuine execution evidence mismatch')
+    fixed={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_ACTOR':'Hasitha3513','GITHUB_TRIGGERING_ACTOR':'Hasitha3513','GITHUB_REF':'refs/heads/'+PH_BRANCH,'CINENEST_PART1_HOSTED_REQUEST':RELAY_RUNTIME_REQUEST}
+    if any(os.environ.get(k)!=v for k,v in fixed.items()):raise RuntimeError('Relay genuine job identity mismatch')
+    head=PH_ORIGINAL_RUN(['git','rev-parse','HEAD'])
+    if head!=os.environ.get('GITHUB_SHA') or head!=os.environ.get('CINENEST_PART1_EXPECTED_SHA'):raise RuntimeError('Relay exact checkout mismatch')
+    validator='knowledge/execution/validate_execution.py'
+    if PH_ORIGINAL_RUN(['git','hash-object',validator])!=PH_ORIGINAL_RUN(['git','rev-parse','HEAD:'+validator]):raise RuntimeError('Relay committed evidence differs')
+    for name,expected in record['sourceSha256'].items():
+        if digest(ROOT/name)!=expected:raise RuntimeError('Relay installed source differs')
+    if PH_STATE.is_symlink() or PH_STATE.stat().st_uid!=os.getuid() or PH_STATE.stat().st_mode&0o077:raise RuntimeError('Relay session custody invalid')
+    state=json.loads(PH_STATE.read_text())
+    if ph_tooling() or (approved['mode']=='DB_TRANSPORT_ONLY')!=ph_db_only():raise RuntimeError('Relay execution mode mismatch')
+    if state.get('requestSha256')!=RELAY_RUNTIME_REQUEST or state.get('sha')!=head or state.get('runId')!=os.environ.get('GITHUB_RUN_ID'):raise RuntimeError('Relay exact session mismatch')
+    ph_budget(state)
+    return state,approved
+
+def digest_bytes(raw):return hashlib.sha256(raw).hexdigest()
+
+RELAY_CHILD_EVIDENCE=None
+RELAY_CHILD_IDENTITY=None
+RELAY_FAILURE_CODES={
+ 'Separate verified relay runtime admission missing':'RELAY_AUTHORITY_MISSING',
+ 'Relay canonical source record integrity mismatch':'RELAY_SOURCE_INTEGRITY',
+ 'Relay target integrity mismatch':'RELAY_TARGET_INTEGRITY',
+ 'Relay effective resource/security policy mismatch':'RELAY_RESOURCE_POLICY',
+ 'Relay effective network policy mismatch':'RELAY_NETWORK_POLICY',
+ 'Relay live BPF accounting unavailable':'RELAY_BPF_UNAVAILABLE',
+ 'Relay actual cgroup or privilege limit mismatch':'RELAY_ACTUAL_LIMITS',
+ 'Relay inspected IPv4/CIDR proof invalid':'RELAY_TARGET_OWNERSHIP',
+ 'Relay container creation/inspection mismatch':'RELAY_CONTAINER_IDENTITY',
+ 'Relay bounded startup timeout':'RELAY_STARTUP_TIMEOUT',
+ 'Relay startup failed':'RELAY_STARTUP_FAILED',
+ 'Relay existing unit collision':'RELAY_UNIT_COLLISION',
+ 'Relay cleanup foreign unit refused':'RELAY_UNIT_OWNERSHIP',
+ 'Relay PostgreSQL process readiness failed; no authentication PASS inferred':'DATABASE_READINESS_FAILED',
+ 'PostgreSQL authentication check failed':'DATABASE_AUTHENTICATION_FAILED',
+ 'Relay TLS or hostname negative control failed':'RELAY_TLS_FAILED',
+ 'Relay TLS validation failed':'RELAY_TLS_FAILED',
+ 'Relay unit stop unverified':'RELAY_CLEANUP_FAILED',
+ 'Relay listener stop unverified':'RELAY_CLEANUP_FAILED',
+ 'Relay process still alive':'RELAY_CLEANUP_FAILED',
+ 'Relay worker stop unverified':'RELAY_CLEANUP_FAILED',
+ 'Relay supervisor stop unverified':'RELAY_CLEANUP_FAILED'}
+
+def relay_failure_code(failure):
+    return RELAY_FAILURE_CODES.get(failure.args[0],'RELAY_UNCLASSIFIED_SAFE_STOP') if type(failure) is RuntimeError and len(failure.args)==1 and isinstance(failure.args[0],str) else 'RELAY_UNCLASSIFIED_SAFE_STOP'
+
+def relay_diagnostics(path):
+    out={'status':'NOT_RUN','rawTextIncluded':False,'automaticRetry':False}
+    for filename in ['relay-failure.json','relay-result.json','relay-cleanup.json']:
+        p=path/filename
+        if not p.exists():continue
+        if p.is_symlink() or p.stat().st_uid!=os.getuid() or p.stat().st_mode&0o077 or p.stat().st_size>8192:return {'status':'UNVERIFIED','code':'RELAY_EVIDENCE_CUSTODY','rawTextIncluded':False}
+        try:d=json.loads(p.read_text())
+        except (OSError,ValueError):return {'status':'UNVERIFIED','code':'RELAY_EVIDENCE_FORMAT','rawTextIncluded':False}
+        out['status']='EVIDENCE_CAPTURED'
+        if filename=='relay-failure.json':out['failureCode']=d.get('code') if d.get('code') in set(RELAY_FAILURE_CODES.values())|{'RELAY_UNCLASSIFIED_SAFE_STOP'} else 'RELAY_UNCLASSIFIED_SAFE_STOP'
+        if filename=='relay-result.json':
+            for key,limit in [('accepted',128),('maximumConcurrentObserved',2),('bufferLimit',RELAY_BUFFER)]:
+                value=d.get(key);out[key]=value if type(value)is int and 0<=value<=limit else 'UNKNOWN'
+            out['tlsTerminated']=False if d.get('tlsTerminated') is False else 'UNKNOWN';out['trafficLogged']=False if d.get('trafficLogged') is False else 'UNKNOWN'
+        if filename=='relay-cleanup.json':out['cleanup']='PASS' if d.get('status')=='PASS' and d.get('processAndListenerAbsent') is True else 'NOT_VERIFIED'
+    return out
+
+def relay_authority():
+    v=runpy.run_path(str(ROOT/'knowledge/execution/validate_execution.py'))
+    if v['PH_errors']():raise RuntimeError('Relay source admission unavailable')
+    record=v['PH_RECORD'];source=record.get('transportSourceAuthority',{})
+    if source.get('status')!='APPROVED' or source.get('requestSha256')!=RELAY_SOURCE_REQUEST:raise RuntimeError('Exact relay source approval missing')
+    guard=v.get('TRANSPORT_runtime_errors')
+    if RELAY_RUNTIME_REQUEST is None or RELAY_RUNTIME_OWNER_EVIDENCE is None or guard is None or guard():raise RuntimeError('Separate verified relay runtime admission missing')
+    ph_context();state=ph_state();approved=record.get('transportExecutionAttempt',{})
+    if approved.get('status')!='READY' or approved.get('attemptsConsumed')!=0 or approved.get('requestSha256')!=ph_request() or approved.get('mode') not in ['DB_TRANSPORT_ONLY','STAFF_SYNTHETIC_WITH_TRANSPORT']:raise RuntimeError('Relay runtime authority invalid or consumed')
+    if state['requestSha256']!=approved['requestSha256']:raise RuntimeError('Relay session identity mismatch')
+    return state,approved
+
+def relay_validate_target(container,network,owner,reference):
+    import ipaddress,re
+    cid=container.get('Id','');nid=network.get('Id','')
+    if not isinstance(cid,str) or not isinstance(nid,str) or not re.fullmatch('[a-f0-9]{64}',cid) or not re.fullmatch('[a-f0-9]{64}',nid):raise RuntimeError('Relay full resource IDs required')
+    if container.get('Name')!='/'+owner['name'] or container.get('Config',{}).get('Labels',{}).get(utility.LABEL)!=owner['owner'] or container.get('Config',{}).get('Image')!=utility.IMAGE:raise RuntimeError('Relay container ownership mismatch')
+    if nid!=reference['id'] or network.get('Name')!=owner['name']+'-isolated' or network.get('Labels',{}).get('cinenest.part1-network-owner')!=owner['owner'] or network.get('Internal') is not True or network.get('Driver')!='bridge' or network.get('EnableIPv6') is True:raise RuntimeError('Relay internal network mismatch')
+    if container.get('State',{}).get('Running') is not True or container.get('HostConfig',{}).get('PortBindings'):raise RuntimeError('Relay requires running unpublished PostgreSQL')
+    endpoints=container.get('NetworkSettings',{}).get('Networks',{})
+    if set(endpoints)!={network['Name']}:raise RuntimeError('Relay extra network refused')
+    endpoint=endpoints[network['Name']]
+    if endpoint.get('NetworkID')!=nid:raise RuntimeError('Relay network identity drift')
+    try:
+        ip=ipaddress.IPv4Address(endpoint['IPAddress']);ranges=network['IPAM']['Config']
+        private=[ipaddress.ip_network(x) for x in ['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16']]
+        subnets=[ipaddress.ip_network(x['Subnet'],strict=True) for x in ranges if ':' not in x.get('Subnet','')]
+        if len(subnets)!=1 or not any(subnets[0].subnet_of(x) for x in private) or ip not in subnets[0] or ip in [subnets[0].network_address,subnets[0].broadcast_address] or any(str(ip)==x.get('Gateway') for x in ranges):raise ValueError()
+        if set(network['Containers'])!={cid}:raise ValueError()
+        attached=network['Containers'][cid]
+        if attached.get('Name')!=owner['name'] or ipaddress.ip_interface(attached['IPv4Address']).ip!=ip:raise ValueError()
+    except (KeyError,TypeError,ValueError):raise RuntimeError('Relay inspected IPv4/CIDR proof invalid') from None
+    return {'target':str(ip),'containerId':cid,'networkId':nid,'targetPort':5432}
+
+def relay_pump(client,upstream,deadline,stop):
+    # Opaque byte forwarding: no TLS parsing, termination, credential access or traffic logging.
+    import select,socket
+    sockets=[client,upstream];pending={s:bytearray() for s in sockets};reading={s:True for s in sockets};half_closed=set();peak=0
+    for s in sockets:s.setblocking(False)
+    try:
+        while time.time()<deadline and not stop.is_set():
+            if not any(reading.values()) and not any(pending.values()):return peak
+            reads=[s for s in sockets if reading[s] and len(pending[sockets[1-sockets.index(s)]])<RELAY_BUFFER]
+            writes=[s for s in sockets if pending[s]]
+            ready_r,ready_w,_=select.select(reads,writes,[],min(.1,max(0,deadline-time.time())))
+            for s in ready_r:
+                other=sockets[1-sockets.index(s)]
+                try:data=s.recv(min(16384,RELAY_BUFFER-len(pending[other])))
+                except BlockingIOError:continue
+                if data:pending[other].extend(data);peak=max(peak,len(pending[other]))
+                else:reading[s]=False
+            for s in ready_w:
+                try:sent=s.send(pending[s])
+                except BlockingIOError:continue
+                if sent<=0:raise OSError('Relay closed')
+                del pending[s][:sent]
+            for s in sockets:
+                other=sockets[1-sockets.index(s)]
+                if not reading[other] and not pending[s] and s not in half_closed:
+                    try:s.shutdown(socket.SHUT_WR)
+                    except OSError:pass
+                    half_closed.add(s)
+        return peak
+    finally:
+        for s in sockets:s.close()
+
+def relay_description(path,run_id):
+    if not __import__('re').fullmatch('[0-9]+',str(run_id)):raise RuntimeError('Relay unit identity invalid')
+    return 'CineNest relay '+str(run_id)+' '+path.name
+
+def relay_require_absent(unit):
+    check=subprocess.run(['systemctl','show',unit,'--property=LoadState'],capture_output=True,text=True,timeout=5)
+    data=dict(line.split('=',1) for line in check.stdout.splitlines() if '=' in line)
+    if check.returncode==0 and data.get('LoadState')=='not-found':return
+    if check.returncode!=0 and any(x in check.stderr.lower() for x in ['not found','could not be found']):return
+    raise RuntimeError('Relay existing unit collision')
+
+
+def relay_unit_arguments(path,target,seconds):
+    if not 1<=seconds<=1800:raise RuntimeError('Relay deadline invalid')
+    import ipaddress
+    ip=ipaddress.IPv4Address(target)
+    if not ip.is_private or ip.is_loopback or ip.is_link_local:raise RuntimeError('Relay target invalid')
+    unit='cinenest-part1-relay-'+os.environ['GITHUB_RUN_ID']
+    command=['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--wait','--pipe','--collect','--slice='+ph_slice(),'--unit='+unit,'--working-directory='+str(ROOT)]
+    properties=['Description='+relay_description(path,os.environ['GITHUB_RUN_ID']),'CPUQuota=10%','MemoryMax=64M','MemorySwapMax=0','TasksMax=32','RuntimeMaxSec='+str(seconds),'TimeoutStopSec=5','KillMode=control-group','NoNewPrivileges=yes','CapabilityBoundingSet=','PrivateDevices=yes','ProtectSystem=strict','ProtectHome=read-only','ReadWritePaths='+str(path),'IPAddressDeny=any','IPAddressAllow=localhost '+str(ip)+'/32','IPAccounting=yes','RestrictAddressFamilies=AF_INET AF_UNIX','RestrictSUIDSGID=yes','LockPersonality=yes','SystemCallArchitectures=native','SystemCallFilter=~@keyring @reboot @swap','InaccessiblePaths=-/home/hasitha-wijerathna/.local/share/cinenest/owner-keys -/home/hasitha-wijerathna/.config/gcloud -/home/runner/.config/gcloud -/home/runner/.aws -/home/runner/.ssh']
+    command+=['--property='+p for p in properties]
+    # Only public job identity and source/session identifiers; no bearer, DB password or credential environment.
+    values={k:os.environ[k] for k in PH_PUBLIC+['PATH','HOME','ImageOS','ImageVersion'] if k in os.environ}
+    command+=unit_environment({k:values[k] for k in ['PATH','HOME'] if k in values})
+    command += [sys.executable,str(Path(__file__).resolve()),'--part1-hosted-relay-child']
+    return unit,command,values
+
+def relay_verify_unit(unit,target,description):
+    import ipaddress
+    names=['Description','User','NoNewPrivileges','PrivateDevices','CapabilityBoundingSet','MemoryMax','MemorySwapMax','TasksMax','CPUQuotaPerSecUSec','IPAddressDeny','IPAddressAllow','RestrictAddressFamilies','IPAccounting','IPIngressPackets','IPEgressPackets']
+    raw=PH_ORIGINAL_RUN(['systemctl','show',unit,*['--property='+p for p in names]],timeout=10)
+    data=dict(line.split('=',1) for line in raw.splitlines() if '=' in line)
+    exact={'Description':description,'User':str(os.getuid()),'NoNewPrivileges':'yes','PrivateDevices':'yes','CapabilityBoundingSet':'','MemoryMax':'67108864','MemorySwapMax':'0','TasksMax':'32','CPUQuotaPerSecUSec':'100ms','IPAccounting':'yes'}
+    if any(data.get(k)!=v for k,v in exact.items()):raise RuntimeError('Relay effective resource/security policy mismatch')
+    if any(not data.get(k,'').isdigit() or not 0<=int(data[k])<2**64-1 for k in ['IPIngressPackets','IPEgressPackets']):raise RuntimeError('Relay live BPF accounting unavailable')
+    try:
+        deny={ipaddress.ip_network(x) for x in data['IPAddressDeny'].split()};allow={ipaddress.ip_network(x) for x in data['IPAddressAllow'].split()}
+        if deny!={ipaddress.ip_network('0.0.0.0/0'),ipaddress.ip_network('::/0')} or allow!={ipaddress.ip_network('127.0.0.0/8'),ipaddress.ip_network('::1/128'),ipaddress.ip_network(target+'/32')}:raise ValueError()
+        if set(data['RestrictAddressFamilies'].split())!={'AF_INET','AF_UNIX'}:raise ValueError()
+    except (KeyError,ValueError):raise RuntimeError('Relay effective network policy mismatch') from None
+
+def relay_wait_database(identifier):
+    state,approved=relay_authority()
+    if not isinstance(identifier,str) or __import__('re').fullmatch('[a-f0-9]{64}',identifier) is None or state.get('relayContainerId')!=identifier:raise RuntimeError('Relay readiness container identity differs')
+    if state.get('relayDatabaseReady')=='PASS':return
+    for _ in range(10):
+        pdb_count('readinessProbes',10)
+        result=subprocess.run(['docker','exec',identifier,'pg_isready','-h','127.0.0.1','-U','cinenest_test'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=3,env=utility.local_docker_environment(original_runtime_environment()))
+        if result.returncode==0:
+            state=ph_state();state['relayDatabaseReady']='PASS';ph_save(state);return
+        time.sleep(.5)
+    raise RuntimeError('Relay PostgreSQL process readiness failed; no authentication PASS inferred')
+
+def relay_password_checks(path,identifier,env):
+    state,approved=relay_authority()
+    if not isinstance(identifier,str) or __import__('re').fullmatch('[a-f0-9]{64}',identifier) is None or approved.get('authenticationProbes')!=2 or state.get('relayContainerId')!=identifier or state.get('relayDatabaseReady')!='PASS':raise RuntimeError('Separate bounded PostgreSQL authentication authority missing')
+    password=env.get('POSTGRES_PASSWORD')
+    if not isinstance(password,str) or not password:raise RuntimeError('Synthetic database password unavailable')
+    base=['docker','exec','--env','PGPASSWORD','--env','LC_ALL=C',identifier,'psql','--no-password','-X','-t','-A','host=localhost hostaddr=127.0.0.1 port=5432 dbname=cinenest_test user=cinenest_test sslmode=verify-full sslrootcert=/tmp/cinenest-tls/ca.crt','--command','SELECT 1']
+    for invalid in [False,True]:
+        pdb_count('authenticationProbes',2)
+        private=original_runtime_environment();private.update(PGPASSWORD='invalid-'+__import__('secrets').token_hex(24) if invalid else password,LC_ALL='C',LANG='C')
+        result=subprocess.run(base,env=utility.local_docker_environment(private),capture_output=True,text=True,timeout=5)
+        if (not invalid and (result.returncode!=0 or result.stdout.strip()!='1')) or (invalid and (result.returncode==0 or 'password authentication failed' not in result.stderr[:8192])):raise RuntimeError('PostgreSQL authentication check failed')
+    utility.private_json(path/'database-authentication.json',{'status':'PASS','validCredentialsAccepted':True,'invalidCredentialsRejected':True,'tls':'VERIFY_FULL','operations':2,'successfulReadOnlyQueries':1,'rawTextIncluded':False,'jdbc':'NOT_INFERRED'})
+
+def relay_read_target(path,expected_digest):
+    import re
+    reference=path/'relay-target.json'
+    if reference.is_symlink() or reference.stat().st_uid!=os.getuid() or reference.stat().st_mode&0o077 or reference.stat().st_size>8192:raise RuntimeError('Relay target custody invalid')
+    raw=reference.read_bytes()
+    if not isinstance(expected_digest,str) or re.fullmatch('[a-f0-9]{64}',expected_digest) is None or hashlib.sha256(raw).hexdigest()!=expected_digest:raise RuntimeError('Relay target integrity mismatch')
+    return json.loads(raw)
+
+
+def relay_child():
+    global RELAY_CHILD_EVIDENCE,RELAY_CHILD_IDENTITY
+    if RELAY_RUNTIME_REQUEST is None or RELAY_RUNTIME_OWNER_EVIDENCE is None:raise RuntimeError('Separate verified relay runtime admission missing')
+    import threading,socket,signal
+    raw=sys.stdin.buffer.read(8193)
+    if len(raw)>8192:raise RuntimeError('Relay input bound exceeded')
+    packet=json.loads(raw);public=packet.get('public',{})
+    if set(packet)!={'public','path','targetSha256'} or not isinstance(public,dict) or any(k not in PH_PUBLIC+['PATH','HOME','ImageOS','ImageVersion'] or not isinstance(v,str) for k,v in public.items()):raise RuntimeError('Relay public context invalid')
+    os.environ.update(public);state,approved=relay_child_authority();path=utility.owned_path(packet['path'])
+    if str(path)!=state['path']:raise RuntimeError('Relay evidence path mismatch')
+    RELAY_CHILD_EVIDENCE=path;RELAY_CHILD_IDENTITY={k:state[k] for k in ['requestSha256','runId','sha']}
+    group=Path('/proc/self/cgroup').read_text().strip();unit='cinenest-part1-relay-'+state['runId']
+    if os.getuid()==0 or not group.endswith('/'+ph_slice()+'/'+unit+'.service'):raise RuntimeError('Relay bounded unit identity missing')
+    root=Path('/sys/fs/cgroup'+group.split('0::',1)[1]);cpu=(root/'cpu.max').read_text().split()
+    status=Path('/proc/self/status').read_text()
+    if int(cpu[0])/int(cpu[1])!=.1 or (root/'memory.max').read_text().strip()!='67108864' or (root/'memory.swap.max').read_text().strip()!='0' or (root/'pids.max').read_text().strip()!='32' or 'NoNewPrivs:\t1' not in status or int(next(x.split(':',1)[1].strip() for x in status.splitlines() if x.startswith('CapBnd:')),16)!=0:raise RuntimeError('Relay actual cgroup or privilege limit mismatch')
+    target=relay_read_target(path,packet['targetSha256'])
+    if any(target.get(k)!=state.get(k) for k in ['requestSha256','runId','sha','path']):raise RuntimeError('Relay target/session mismatch')
+    relay_verify_unit(unit,target['target'],relay_description(path,state['runId']))
+    deadline=target['deadlineEpoch'];maximum=2 if approved['mode']=='DB_TRANSPORT_ONLY' else approved.get('maximumRelayConnections',0)
+    if not 1<=maximum<=128 or deadline<=time.time() or deadline-time.time()>1800 or target.get('targetPort')!=5432:raise RuntimeError('Relay immutable limits invalid')
+    stop=threading.Event();signal.signal(signal.SIGTERM,lambda *_:stop.set());signal.signal(signal.SIGINT,lambda *_:stop.set())
+    listener=socket.socket(socket.AF_INET,socket.SOCK_STREAM);listener.bind(('127.0.0.1',0));listener.listen(2);listener.settimeout(.1);port=listener.getsockname()[1]
+    start=Path('/proc/self/stat').read_text().rsplit(')',1)[1].split()[19]
+    utility.private_json(path/'relay-ready.json',{'requestSha256':state['requestSha256'],'runId':state['runId'],'sha':state['sha'],'path':str(path),'unit':unit,'pid':os.getpid(),'startTicks':start,'port':port,'host':'127.0.0.1','containerId':target['containerId'],'networkId':target['networkId'],'transport':'OWNED_LOOPBACK_RELAY','tlsTerminated':False})
+    def connect():
+        upstream=socket.socket(socket.AF_INET,socket.SOCK_STREAM);upstream.settimeout(2)
+        try:upstream.connect((target['target'],5432))
+        except OSError:upstream.close();raise
+        return upstream
+    result=relay_serve(listener,connect,deadline,maximum,stop)
+    utility.private_json(path/'relay-result.json',result)
+    return 0
+
+
+def relay_serve(listener,connect,deadline,maximum,stop):
+    import threading,socket
+    if listener.getsockname()[0]!='127.0.0.1' or type(maximum)is not int or not 1<=maximum<=128 or deadline<=time.time():raise RuntimeError('Relay listener or immutable limit invalid')
+    workers=[];accepted=0;failures=set();peak_workers=0
+    def worker(client):
+        try:relay_pump(client,connect(),deadline,stop)
+        except Exception:client.close();failures.add('CONNECTION_STOPPED')
+    try:
+        while time.time()<deadline and not stop.is_set() and accepted<maximum:
+            workers=[x for x in workers if x.is_alive()]
+            if len(workers)>=2:stop.wait(.05);continue
+            try:client,address=listener.accept()
+            except socket.timeout:continue
+            accepted+=1
+            if address[0]!='127.0.0.1':client.close();failures.add('NON_LOOPBACK_CLIENT');continue
+            thread=threading.Thread(target=worker,args=(client,),daemon=False);workers.append(thread);peak_workers=max(peak_workers,len(workers));thread.start()
+        listener.close()
+        for thread in workers:thread.join(timeout=max(0,deadline-time.time()))
+    finally:
+        listener.close();stop.set()
+        for thread in workers:thread.join(timeout=3)
+    if any(x.is_alive() for x in workers):raise RuntimeError('Relay worker stop unverified')
+    return {'accepted':accepted,'maximumAccepted':maximum,'maximumConcurrentObserved':peak_workers,'maximumConcurrent':2,'bufferLimit':RELAY_BUFFER,'tlsTerminated':False,'trafficLogged':False,'failureClasses':sorted(failures),'stopped':True}
+
+
+def relay_child_entry():
+    try:return relay_child()
+    except Exception as failure:
+        kind=type(failure).__name__;kind=kind if kind in ['RuntimeError','ValueError','TypeError','KeyError','OSError','TimeoutExpired','CalledProcessError','JSONDecodeError'] else 'UNKNOWN'
+        code=relay_failure_code(failure)
+        if RELAY_CHILD_EVIDENCE is not None:
+            try:utility.private_json(RELAY_CHILD_EVIDENCE/'relay-failure.json',dict(RELAY_CHILD_IDENTITY,stage='RELAY_CHILD',classification=kind,code=code,rawTextIncluded=False))
+            except (OSError,ValueError,TypeError):pass
+        print(json.dumps({'relayFailure':kind,'code':code,'rawTextIncluded':False,'automaticRetry':False}),flush=True);return 1
+
+
+def relay_stop(path):
+    ref=path/'relay-process.json'
+    if not ref.exists():return
+    if ref.is_symlink() or ref.stat().st_uid!=os.getuid() or ref.stat().st_mode&0o077:raise RuntimeError('Relay cleanup custody invalid')
+    info=json.loads(ref.read_text());state=ph_state();unit='cinenest-part1-relay-'+state['runId']
+    if info.get('unit')!=unit or any(info.get(k)!=state[k] for k in ['requestSha256','runId','sha','path']):raise RuntimeError('Relay cleanup identity mismatch')
+    description=relay_description(path,state['runId'])
+    if info.get('description')!=description:raise RuntimeError('Relay cleanup identity mismatch')
+    before=subprocess.run(['systemctl','show',unit,'--property=LoadState','--property=Description','--property=User'],capture_output=True,text=True,timeout=5)
+    properties=dict(line.split('=',1) for line in before.stdout.splitlines() if '=' in line)
+    already_absent=before.returncode==0 and properties.get('LoadState')=='not-found' or before.returncode!=0 and any(x in before.stderr.lower() for x in ['not found','could not be found'])
+    if not already_absent:
+        if before.returncode!=0 or properties.get('Description')!=description or properties.get('User')!=str(os.getuid()):raise RuntimeError('Relay cleanup foreign unit refused')
+        subprocess.run(['sudo','-n','systemctl','stop',unit],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10)
+
+    check=subprocess.run(['systemctl','show',unit,'--property=LoadState','--property=ActiveState'],capture_output=True,text=True,timeout=10)
+    data=dict(line.split('=',1) for line in check.stdout.splitlines() if '=' in line)
+    absent=check.returncode==0 and (data.get('LoadState')=='not-found' or data.get('ActiveState') in ['inactive','failed'])
+    absent=absent or check.returncode!=0 and any(x in check.stderr.lower() for x in ['not found','could not be found'])
+    if not absent:raise RuntimeError('Relay unit stop unverified')
+    ready=path/'relay-ready.json'
+    if ready.exists():
+        if ready.is_symlink() or ready.stat().st_uid!=os.getuid() or ready.stat().st_mode&0o077:raise RuntimeError('Relay readiness custody invalid')
+        r=json.loads(ready.read_text())
+        if any(r.get(k)!=state[k] for k in ['requestSha256','runId','sha','path']) or r.get('unit')!=unit:raise RuntimeError('Relay readiness identity mismatch')
+        pid=r.get('pid');port=r.get('port')
+        if type(pid)is not int or pid<=1 or type(port)is not int or not 1<=port<=65535:raise RuntimeError('Relay cleanup metadata invalid')
+        proc=Path('/proc')/str(pid)/'stat'
+        if proc.exists() and proc.read_text().rsplit(')',1)[1].split()[19]==r.get('startTicks'):raise RuntimeError('Relay process still alive')
+        if PH_ORIGINAL_RUN(['ss','-H','-ltn','sport','=',':'+str(port)],timeout=5):raise RuntimeError('Relay listener stop unverified')
+    utility.private_json(path/'relay-cleanup.json',{'unit':unit,'processAndListenerAbsent':True,'status':'PASS'})
+    ref.unlink()
+
+class HostedRelayTransport(utility.QualificationTransport):
+    def __init__(self):
+        self.binding,self.approval=relay_authority();self.network=None;self.process=None;self.container_id=None
+    def authorize(self,path):
+        current,approval=relay_authority()
+        if any(current[k]!=self.binding[k] for k in ['requestSha256','runId','sha','path']) or approval!=self.approval or str(utility.owned_path(path))!=current['path']:raise RuntimeError('Relay adapter identity changed')
+    def creation_command(self,command):
+        path=Path(self.binding['path']);self.authorize(path);command=list(command)
+        owner=json.loads((path/'ownership.json').read_text());expected=pdb_command(path,path/'tls',owner)
+        checked=list(command)
+        if len(checked)>4 and checked[4]=='--rm':del checked[4]
+        if checked!=expected:raise RuntimeError('Relay exact creation command differs')
+        at=command.index('--publish');del command[at:at+2];return command
+    def container_created(self,path,identifier):
+        self.authorize(path)
+        if self.container_id is not None or not isinstance(identifier,str) or __import__('re').fullmatch('[a-f0-9]{64}',identifier) is None:raise RuntimeError('Relay actual creation identity invalid')
+        self.container_id=identifier
+        state=ph_state()
+        if state.get('relayContainerId') not in [None,identifier]:raise RuntimeError('Relay durable creation identity mismatch')
+        state['relayContainerId']=identifier;ph_save(state)
+    def endpoint(self,path,container,env,deadline):
+        self.authorize(path)
+        if container.get('Id')!=self.container_id:raise RuntimeError('Relay container creation/inspection mismatch')
+        owner=json.loads((path/'ownership.json').read_text());ref=json.loads((path/'isolated-network.json').read_text())
+        network=self.network
+        if network is None:raise RuntimeError('Relay actual inspected network missing')
+        PH_CONTAINER_LIMITS(container)
+        if container['HostConfig'].get('CgroupParent')!=ph_slice():raise RuntimeError('Relay PostgreSQL outside aggregate slice')
+        target=relay_validate_target(container,network,owner,ref)
+        relay_wait_database(self.container_id)
+        if (path/'relay-process.json').exists() or (path/'relay-target.json').exists():raise RuntimeError('Relay already started; no restart')
+        seconds=min(480 if self.approval['mode']=='DB_TRANSPORT_ONLY' else 1680,int(deadline-time.monotonic()),int(ph_budget(ph_state())))
+        if seconds<5:raise RuntimeError('Relay cleanup reserve unavailable')
+        target.update({k:self.binding[k] for k in ['requestSha256','runId','sha','path']});target['deadlineEpoch']=time.time()+seconds
+        utility.private_json(path/'relay-target.json',target);unit,command,public=relay_unit_arguments(path,target['target'],seconds)
+        relay_require_absent(unit)
+        utility.private_json(path/'relay-process.json',dict({k:self.binding[k] for k in ['requestSha256','runId','sha','path']},unit=unit,description=relay_description(path,self.binding['runId'])))
+        proc=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,env={'PATH':os.environ['PATH'],'HOME':os.environ['HOME']})
+        self.process=proc
+        try:
+            proc.stdin.write(json.dumps({'public':public,'path':str(path),'targetSha256':digest(path/'relay-target.json')}).encode());proc.stdin.close()
+            limit=time.monotonic()+min(30,seconds)
+            while time.monotonic()<limit:
+                ready=path/'relay-ready.json'
+                if ready.exists():
+                    if ready.is_symlink() or ready.stat().st_uid!=os.getuid() or ready.stat().st_mode&0o077:raise RuntimeError('Relay ready custody invalid')
+                    r=json.loads(ready.read_text())
+                    if any(r.get(k)!=self.binding[k] for k in ['requestSha256','runId','sha','path']) or r.get('unit')!=unit or r.get('host')!='127.0.0.1' or r.get('containerId')!=container['Id'] or r.get('networkId')!=network['Id'] or r.get('tlsTerminated') is not False:raise RuntimeError('Relay listener evidence mismatch')
+                    port=r.get('port')
+                    if type(port)is not int or not 1<=port<=65535 or proc.poll() is not None:raise RuntimeError('Relay listener unavailable')
+                    relay_verify_unit(unit,target['target'],relay_description(path,self.binding['runId']))
+                    if self.approval.get('authenticationProbes')==2:relay_password_checks(path,self.container_id,env)
+                    return str(port)
+                if proc.poll() is not None:raise RuntimeError('Relay startup failed')
+                time.sleep(.05)
+            raise RuntimeError('Relay bounded startup timeout')
+        except Exception:
+            relay_stop(path);raise
+    def readiness(self,path,container,env):
+        self.authorize(path);state=ph_state()
+        if state.get('relayContainerId')!=container.get('Id') or state.get('relayDatabaseReady')!='PASS':raise RuntimeError('Relay genuine readiness evidence unavailable')
+    def close(self,path):
+        relay_stop(path)
+        if self.process is not None:
+            try:self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:raise RuntimeError('Relay supervisor stop unverified') from None
+
 
 if __name__=='__main__':
     arguments=sys.argv[1:]

@@ -86,6 +86,8 @@ jobs:
           python3 -B scripts/test-ci-classify.py
           python3 -B scripts/test-hosted-containers.py
           python3 -B scripts/test-staff-oidc-e2e.py DockerProjectionOfflineControls
+          python3 -B scripts/test-staff-oidc-e2e.py SecureRelayOfflineControls SecureRelaySocketControls SecureRelayDatabaseControls
+          python3 -B scripts/test-customer-credential.py
       - name: Focused inert checks
         if: steps.classify.outputs.category == 'INERT_ONLY' || hashFiles('scripts/verify-recovery.py', 'scripts/test-recovery.py') != ''
         run: |

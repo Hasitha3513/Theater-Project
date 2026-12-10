@@ -439,7 +439,35 @@ def cleanup(path):
         raise RuntimeError('Cleanup incomplete; protected evidence retained')
 
 
-def execute(path, reference):
+
+class QualificationTransport:
+    """Source-provided test adapter; never selected from an environment label or receipt."""
+    def authorize(self, path):
+        raise RuntimeError('Separate verified transport runtime authority required')
+    def creation_command(self, command):
+        raise RuntimeError('Transport creation adapter unavailable')
+    def container_created(self, path, identifier):
+        raise RuntimeError('Transport container identity unavailable')
+    def endpoint(self, path, container, env, deadline):
+        raise RuntimeError('Transport endpoint adapter unavailable')
+    def readiness(self, path, container, env):
+        raise RuntimeError('Transport readiness evidence unavailable')
+    def close(self, path):
+        raise RuntimeError('Transport cleanup adapter unavailable')
+
+
+def published_database_port(container):
+    # This remains the default. Missing Docker metadata never selects a relay.
+    bindings = (container.get('NetworkSettings', {}).get('Ports') or {}).get('5432/tcp')
+    if not isinstance(bindings, list) or len(bindings) != 1 or bindings[0].get('HostIp') != '127.0.0.1':
+        raise RuntimeError('Database loopback binding mismatch')
+    port = bindings[0].get('HostPort')
+    if not isinstance(port, str) or not port.isascii() or not port.isdigit() or not 1 <= int(port) <= 65535:
+        raise RuntimeError('Database loopback port unavailable')
+    return port
+
+
+def execute(path, reference, *, transport=None):
     bounded_group()
     group = supervision_group(path, 'execute')
     source_admission()
@@ -452,6 +480,10 @@ def execute(path, reference):
         raise RuntimeError('Source differs from prepared source')
     if (path/'session-started.json').exists():
         raise RuntimeError('This local session is already consumed')
+    if transport is not None:
+        if not isinstance(transport, QualificationTransport):
+            raise RuntimeError('Source-provided transport adapter required')
+        transport.authorize(path)
     before = inventory()
     private_json(path/'process-group.json', {'path':str(group),'unit':path.name+'-execute.service'})
     private_json(path/'processes-before.json', process_snapshot(group))
@@ -476,30 +508,39 @@ def execute(path, reference):
                  '&& chmod 600 /tmp/cinenest-tls/server.key && exec docker-entrypoint.sh postgres '
                  '-c ssl=on -c ssl_cert_file=/tmp/cinenest-tls/server.crt '
                  '-c ssl_key_file=/tmp/cinenest-tls/server.key -c ssl_ca_file=/tmp/cinenest-tls/ca.crt')
-        run(['docker','run','--pull=never','--detach','--rm','--name',owner['name'],
+        command = ['docker','run','--pull=never','--detach','--rm','--name',owner['name'],
              '--label',LABEL+'='+owner['owner'],'--cpus=1','--memory=1g','--memory-swap=1g',
              '--pids-limit=128','--shm-size=16m','--tmpfs','/var/lib/postgresql:rw,size=496m',
              '--tmpfs','/tmp:rw,size=32m','--mount','type=bind,source='+str(tls)+',target=/run/input-tls,readonly',
              '--publish','127.0.0.1::5432','--env','POSTGRES_DB=cinenest_test',
              '--env','POSTGRES_USER=cinenest_test','--env','POSTGRES_PASSWORD',
-             '--entrypoint','sh',IMAGE,'-ec',entry],env=env,timeout=30)
+             '--entrypoint','sh',IMAGE,'-ec',entry]
+        if transport is not None:
+            command = transport.creation_command(command)
+        identifier = run(command,env=env,timeout=30)
+        if transport is not None:
+            transport.container_created(path, identifier)
         container = owned_container(path)
         verify_container_limits(container)
-        bindings = container['NetworkSettings']['Ports']['5432/tcp']
-        if len(bindings) != 1 or bindings[0]['HostIp'] != '127.0.0.1':
-            raise RuntimeError('Database loopback binding mismatch')
-        env['CINENEST_DB_URL'] = ('jdbc:postgresql://127.0.0.1:'+bindings[0]['HostPort']+
+        port = (published_database_port(container) if transport is None else
+                transport.endpoint(path, container, env, deadline))
+        if not isinstance(port, str) or not port.isascii() or not port.isdigit() or not 1 <= int(port) <= 65535:
+            raise RuntimeError('Verified transport endpoint unavailable')
+        env['CINENEST_DB_URL'] = ('jdbc:postgresql://127.0.0.1:'+port+
                                  '/cinenest_test?sslmode=verify-full&sslrootcert='+str(tls/'ca.crt'))
         private_json(path/'database-ownership.json', {'containerId':container['Id'],'name':owner['name'],
-                                                     'jdbcUrl':env['CINENEST_DB_URL'],'port':bindings[0]['HostPort']})
-        for _ in range(60):
-            ready = subprocess.run(['docker','exec',owner['name'],'pg_isready','-U','cinenest_test'],
-                                   capture_output=True,timeout=3,env=local_docker_environment(env))
-            if ready.returncode == 0:
-                break
-            time.sleep(.5)
+                                                     'jdbcUrl':env['CINENEST_DB_URL'],'port':port,'transport':'DOCKER_PUBLISHED' if transport is None else 'EXPLICIT_TEST_ADAPTER'})
+        if transport is None:
+            for _ in range(60):
+                ready = subprocess.run(['docker','exec',owner['name'],'pg_isready','-U','cinenest_test'],
+                                       capture_output=True,timeout=3,env=local_docker_environment(env))
+                if ready.returncode == 0:
+                    break
+                time.sleep(.5)
+            else:
+                raise RuntimeError('PostgreSQL process readiness timeout; not TLS/auth proof')
         else:
-            raise RuntimeError('PostgreSQL process readiness timeout; not TLS/auth proof')
+            transport.readiness(path, container, env)
         test_started = time.time()
         stage('postgres-http-chromium',['./mvnw','-o','-B','-Dtest='+PG_TESTS,'test'],ROOT/'backend',env,path,deadline)
         report_totals = verify_reports(test_started)
@@ -515,6 +556,8 @@ def execute(path, reference):
         private_json(path/'runtime-results.json', {'status':'PASS','sourceSha256':prepared['sourceSha256'],
                                                   'realBankOrEmail':'NOT_RUN_NOT_AUTHORIZED'})
     finally:
+        if transport is not None:
+            transport.close(path)
         cleanup(path)
 
 
