@@ -883,11 +883,11 @@ class FreshHostedAttemptControls(unittest.TestCase):
  def test_fresh_admission_preserves_consumed_history(self):
   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));record=v['PH_RECORD']
   self.assertEqual(record['qualification']['hostedRun']['hostedAttemptsConsumed'],1)
-  self.assertEqual(record['runtimeAttempt']['requestSha256'],m.PH_REQUEST)
+  self.assertNotEqual(record['runtimeAttempt']['requestSha256'],m.PH_REQUEST)
   self.assertEqual(record['runtimeAttempt']['attemptsConsumed'],1)
-  with self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
+  self.assertEqual(m.ph_admission(),record)
   import copy
-  ready=copy.deepcopy(record);ready['runtimeAttempt'].update(status='READY',attemptsConsumed=0)
+  ready=copy.deepcopy(record)
   with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':ready}):self.assertEqual(m.ph_admission(),ready)
  def test_missing_altered_and_consumed_fresh_authority_rejected(self):
   import copy
@@ -907,11 +907,11 @@ class FreshHostedAttemptControls(unittest.TestCase):
   self.assertIn("'&head_sha='+os.environ['GITHUB_SHA']",text)
   self.assertIn("history.get('total_count')!=1",text)
  def test_remote_request_history_prevents_replay_across_heads(self):
-  prior={'id':48343723272,'head_sha':'81219eaee4f51e338a474bb71e3864d87cdf44e8','conclusion':'failure','head_branch':m.PH_BRANCH}
-  current={'id':12345,'head_sha':'a'*40,'head_branch':m.PH_BRANCH}
-  m.ph_history({'total_count':2,'workflow_runs':[prior,current]},'12345','a'*40)
-  for history in [{'total_count':1,'workflow_runs':[current]},{'total_count':3,'workflow_runs':[prior,current,dict(current,id=999)]},{'total_count':2,'workflow_runs':[prior,dict(current,head_sha='b'*40)]}]:
-   with self.assertRaises(RuntimeError):m.ph_history(history,'12345','a'*40)
+  ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),12345:('a'*40,None)}
+  rows=[{'id':i,'head_sha':v[0],'conclusion':v[1],'head_branch':m.PH_BRANCH} for i,v in ids.items()]
+  m.ph_history({'total_count':5,'workflow_runs':rows},'12345','a'*40)
+  for altered in [rows[:-1],rows+[dict(rows[-1],id=999)],rows[:-1]+[dict(rows[-1],head_sha='b'*40)],rows[:3]+[dict(rows[3],conclusion='failure')]+rows[4:]]:
+   with self.assertRaises(RuntimeError):m.ph_history({'total_count':len(altered),'workflow_runs':altered},'12345','a'*40)
  def test_exact_maven_and_java_child_versions_required(self):
   m.ph_maven_version('Apache Maven 3.9.16 (pinned)\nJava version: 25.0.4.1, vendor: Eclipse Adoptium')
   for text in ['Apache Maven 3.9.15\nJava version: 25.0.4.1','Apache Maven 3.9.16\nJava version: 25.0.5.1','']:
@@ -934,7 +934,9 @@ class ToolingOnlyGuards(unittest.TestCase):
    with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':ready}):self.assertEqual(m.ph_admission(),ready)
    missing=copy.deepcopy(record);missing.pop('correctedToolingVerificationAttempt')
    with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':missing}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
-  with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'false'}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
+  with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'false'}):self.assertEqual(m.ph_admission(),record)
+  closed=copy.deepcopy(record);closed['staffE2EAfterToolingAttempt'].update(status='CLOSED_CONSUMED',attemptsConsumed=1)
+  with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'false'}),patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':closed}),self.assertRaisesRegex(RuntimeError,'consumed'):m.ph_admission()
  def test_tooling_history_cannot_rearm_prior_attempts(self):
   rows=[{'id':48343723272,'head_sha':'81219eaee4f51e338a474bb71e3864d87cdf44e8','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':48446589825,'head_sha':'00d48f9ac59b042024fb08143c339e95b0cd4d34','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':48459225727,'head_sha':'19978cd07e3f072e65476e709d5dc5e786a995b3','head_branch':m.PH_BRANCH,'conclusion':'failure'},{'id':12345,'head_sha':'a'*40,'head_branch':m.PH_BRANCH}]
   with patch.dict(m.os.environ,{'CINENEST_PART1_TOOLING_ONLY':'true'}):
@@ -1042,5 +1044,32 @@ class CorrectedToolingVerificationGuards(unittest.TestCase):
   a,b=functions(old),functions(current)
   for name in ['ph_scratch','ph_maven_options','ph_verify_temporary_environment','ph_stage','ph_app_env','ph_tooling_command','ph_tooling_prepare','ph_failure_diagnostics','ph_cleanup']:
    with self.subTest(name=name):self.assertEqual(a[name],b[name])
+
+class StaffAfterToolingGuards(unittest.TestCase):
+ def test_exact_owner_authority_and_qualified_history(self):
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));s=v['PH_RECORD']
+  self.assertEqual(s['staffE2EAfterToolingAttempt']['requestSha256'],m.PH_REQUEST)
+  self.assertEqual(s['staffE2EAfterToolingAttempt']['ownerApproval'],'APPROVED')
+  self.assertEqual(m.ph_admission(),s)
+  for key in ['runtimeAttempt','toolingAttempt','correctedToolingVerificationAttempt']:self.assertEqual(s[key]['status'],'CLOSED_CONSUMED')
+ def test_missing_altered_consumed_and_unqualified_authority_rejected(self):
+  import copy
+  v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'))
+  for key,value in [('status','BLOCKED'),('attemptsConsumed',1),('requestSha256','0'*64),('requestRaw','{}'),('ownerApproval','REQUESTED'),('ownerEvidenceSha256','0'*64),('qualifiedToolingRunId',0),('mode','TOOLING')]:
+   bad=copy.deepcopy(v['PH_RECORD']);bad['staffE2EAfterToolingAttempt'][key]=value
+   with self.subTest(key=key):self.assertTrue(v['PH_errors'](bad))
+  bad=copy.deepcopy(v['PH_RECORD']);bad.pop('staffE2EAfterToolingAttempt')
+  with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':bad}):
+   with self.assertRaises(RuntimeError):m.ph_admission()
+  for key,value in [('id',0),('status','FAIL'),('cleanup','FAIL')]:
+   bad=copy.deepcopy(v['PH_RECORD']);bad['qualification']['correctedToolingVerificationRun'][key]=value
+   with patch.object(m.runpy,'run_path',return_value={'PH_errors':lambda:[],'PH_RECORD':bad}):
+    with self.assertRaises(RuntimeError):m.ph_admission()
+ def test_qualified_execution_functions_unchanged(self):
+  import ast,subprocess
+  old=subprocess.check_output(['git','show','7ad6f7ff95868dab2c1f5ce4d44fde75c87d7abd:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);current=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
+  def functions(text):return {n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,ast.FunctionDef)}
+  a,b=functions(old),functions(current)
+  for name in a.keys()-{'ph_admission','ph_history'}:self.assertEqual(a[name],b[name],name)
 
 if __name__=='__main__':unittest.main()
