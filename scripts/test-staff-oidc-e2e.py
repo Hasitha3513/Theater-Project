@@ -1076,7 +1076,7 @@ class StaffAfterToolingGuards(unittest.TestCase):
   old=subprocess.check_output(['git','show','7ad6f7ff95868dab2c1f5ce4d44fde75c87d7abd:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);current=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
   def functions(text):return {n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,ast.FunctionDef)}
   a,b=functions(old),functions(current)
-  for name in a.keys()-{'ph_admission','ph_history','unit_environment'}:self.assertEqual(a[name],b[name],name)
+  for name in a.keys()-{'ph_admission','ph_history','unit_environment','ph_container_limits'}:self.assertEqual(a[name],b[name],name)
 
 class HostedImageContextRegression(unittest.TestCase):
  def test_actual_image_context_survives_supervisor_allowlist(self):
@@ -1119,6 +1119,31 @@ class ImageVerificationAdmissionGuards(unittest.TestCase):
   old=subprocess.check_output(['git','show','3c78cc66650a6ae1f3088518129a28346dd745d5:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True);current=(R/'scripts/verify-staff-oidc-e2e.py').read_text()
   def functions(t):return {n.name:ast.get_source_segment(t,n) for n in ast.parse(t).body if isinstance(n,ast.FunctionDef)}
   a,b=functions(old),functions(current)
-  for name in a.keys()-{'ph_admission','ph_history'}:self.assertEqual(a[name],b[name],name)
+  for name in a.keys()-{'ph_admission','ph_history','ph_container_limits'}:self.assertEqual(a[name],b[name],name)
+
+class DatabaseEndpointDiagnosticsControls(unittest.TestCase):
+ def sample(self):return {'State':{'Status':'running','Running':True,'ExitCode':0},'HostConfig':{'PortBindings':{'5432/tcp':[{'HostIp':'127.0.0.1','HostPort':''}]}},'NetworkSettings':{'Ports':{'5432/tcp':[{'HostIp':'127.0.0.1','HostPort':'32123'}]}}}
+ def test_valid_running_loopback_mapping_accepted(self):
+  d=m.ph_database_endpoint_diagnostics(self.sample(),{'Internal':True,'Driver':'bridge'});self.assertEqual(d['failureCodes'],[]);self.assertTrue(d['actualLoopbackBindingValid'])
+ def test_missing_port_reproduces_failure_without_guessing_cause(self):
+  c=self.sample();c['NetworkSettings']['Ports']={};d=m.ph_database_endpoint_diagnostics(c,{'Internal':True,'Driver':'bridge'})
+  self.assertEqual(d['failureCodes'],['DB_LOOPBACK_BINDING_UNAVAILABLE']);self.assertFalse(d['actualPortKeyPresent']);self.assertTrue(d['configuredLoopbackPublish']);self.assertEqual(d['underlyingDockerCause'],'UNKNOWN')
+ def test_missing_null_multiple_nonloopback_and_invalid_ports_fail_closed(self):
+  import copy
+  for bindings in [None,[],[{}],[{'HostIp':'0.0.0.0','HostPort':'32123'}],[{'HostIp':'127.0.0.1','HostPort':'0'}],[{'HostIp':'127.0.0.1','HostPort':'65536'}],[{'HostIp':'127.0.0.1','HostPort':'secret'}],[{'HostIp':'127.0.0.1','HostPort':'32123'}]*2]:
+   c=self.sample();c['NetworkSettings']['Ports']['5432/tcp']=bindings
+   with self.subTest(bindings=bindings):self.assertTrue(m.ph_database_endpoint_diagnostics(c,{'Internal':True})['failureCodes'])
+ def test_stopped_oom_and_unknown_state_not_accepted(self):
+  for state in [{'Status':'exited','Running':False,'ExitCode':1},{'Status':'running','Running':False},{'Status':'running','Running':True,'OOMKilled':True},{'Status':'secret','Running':True},{}]:
+   c=self.sample();c['State']=state;self.assertTrue(m.ph_database_endpoint_diagnostics(c,{'Internal':True})['failureCodes'])
+ def test_no_raw_state_errors_environment_or_credentials_escape(self):
+  c=self.sample();c['State'].update(Error='private-secret',Status='private-secret',ExitCode='private-secret');c['Config']={'Env':['PASSWORD=private-secret']};c['NetworkSettings']['Ports']['5432/tcp']=[{'HostIp':'private-secret','HostPort':'private-secret'}]
+  d=m.ph_database_endpoint_diagnostics(c,{'Internal':True,'Driver':'private-secret'});self.assertNotIn('private-secret',json.dumps(d));self.assertFalse(d['rawTextIncluded']);self.assertFalse(d['automaticRetry'])
+ def test_existing_resource_and_internal_network_guards_preserved_exactly(self):
+  import ast,subprocess
+  old=subprocess.check_output(['git','show','7456ce68f3f39fdc96088afb26e210674817ccdd:scripts/verify-staff-oidc-e2e.py'],cwd=R,text=True)
+  node=next(n for n in ast.parse(old).body if isinstance(n,ast.FunctionDef) and n.name=='ph_container_limits');before=ast.get_source_segment(old,node)
+  import inspect
+  after=inspect.getsource(m.ph_container_limits);self.assertEqual(after.split('    diagnostic=')[0].rstrip(),before.rstrip());self.assertIn("utility.private_json(path/'postgres-http-chromium-failure.json',diagnostic)",after);self.assertIn("raise RuntimeError('Hosted database loopback endpoint unavailable')",after)
 
 if __name__=='__main__':unittest.main()

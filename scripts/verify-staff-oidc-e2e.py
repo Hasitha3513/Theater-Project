@@ -1599,12 +1599,33 @@ def ph_run(args,**kwargs):
         temp=path/'isolated-network.new.json';utility.private_json(temp,{'id':identifier,'name':network,'owner':owner['owner'],'creation':'CREATED'});os.replace(temp,path/'isolated-network.json')
         args[2:2]=['--cgroup-parent='+ph_slice(),'--network='+network]
     return PH_ORIGINAL_RUN(args,**kwargs)
+def ph_database_endpoint_diagnostics(container,network):
+    import re
+    state=container.get('State',{});state=state if isinstance(state,dict) else {}
+    status=state.get('Status');status=status if status in ['created','running','paused','restarting','removing','exited','dead'] else 'UNKNOWN'
+    code=state.get('ExitCode');code=code if type(code) is int and 0<=code<=255 else 'UNKNOWN'
+    host=container.get('HostConfig',{});host=host if isinstance(host,dict) else {}
+    configured=host.get('PortBindings',{});configured=configured if isinstance(configured,dict) else {}
+    requested=configured.get('5432/tcp');requested=requested if isinstance(requested,list) else []
+    settings=container.get('NetworkSettings',{});settings=settings if isinstance(settings,dict) else {}
+    ports=settings.get('Ports',{});ports=ports if isinstance(ports,dict) else {}
+    actual=ports.get('5432/tcp');actual=actual if isinstance(actual,list) else []
+    one=len(actual)==1 and isinstance(actual[0],dict)
+    port=actual[0].get('HostPort') if one else None
+    valid=one and actual[0].get('HostIp')=='127.0.0.1' and isinstance(port,str) and re.fullmatch('[0-9]{1,5}',port) is not None and 1<=int(port)<=65535
+    running=state.get('Running') is True and status=='running' and not any(state.get(k) is True for k in ['OOMKilled','Dead','Restarting'])
+    configured_loopback=len(requested)==1 and isinstance(requested[0],dict) and requested[0].get('HostIp')=='127.0.0.1'
+    return {'stage':'postgres-http-chromium','classification':'DB_ENDPOINT_PREFLIGHT','failureCodes':[] if running and valid and configured_loopback else ['DB_LOOPBACK_BINDING_UNAVAILABLE'],'containerStatus':status,'containerRunning':running,'containerExitCode':code,'oomKilled':state.get('OOMKilled') is True,'configuredLoopbackPublish':configured_loopback,'actualPortKeyPresent':'5432/tcp' in ports,'actualBindingCount':min(len(actual),10),'actualLoopbackBindingValid':bool(valid),'networkInternal':network.get('Internal') is True,'networkDriver':network.get('Driver') if network.get('Driver') in ['bridge','host','none','overlay','macvlan','ipvlan'] else 'UNKNOWN','underlyingDockerCause':'UNKNOWN','rawTextIncluded':False,'automaticRetry':False}
 def ph_container_limits(container):
     PH_CONTAINER_LIMITS(container)
     if container['HostConfig'].get('CgroupParent')!=ph_slice():raise RuntimeError('Postgres outside aggregate task slice')
     path=utility.owned_path(ph_state()['path']);ref=json.loads((path/'isolated-network.json').read_text())
     info=json.loads(PH_ORIGINAL_RUN(['docker','network','inspect',ref['id']]))[0]
     if info.get('Internal') is not True or info.get('Name')!=ref['name'] or info.get('Labels',{}).get('cinenest.part1-network-owner')!=ref['owner'] or set(container['NetworkSettings']['Networks'])!={ref['name']}:raise RuntimeError('Postgres egress isolation unverified')
+    diagnostic=ph_database_endpoint_diagnostics(container,info)
+    if diagnostic['failureCodes']:
+        utility.private_json(path/'postgres-http-chromium-failure.json',diagnostic)
+        raise RuntimeError('Hosted database loopback endpoint unavailable')
 def ph_cleanup_resources(path):
     path=utility.owned_path(path);ref=path/'isolated-network.json'
     if ref.exists():
