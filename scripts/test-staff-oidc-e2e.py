@@ -1390,7 +1390,7 @@ class DatabaseOnlyBindingSuccessorControls(unittest.TestCase):
   def functions(t):return {n.name:ast.get_source_segment(t,n) for n in ast.parse(t).body if isinstance(n,ast.FunctionDef)}
   a,b=functions(old),functions(new)
   b=reviewed_legacy_relay_delta(b)
-  added={'relay_selected','relay_execute','relay_authority','relay_validate_target','relay_pump','relay_description','relay_require_absent','relay_wait_database','relay_password_checks','relay_unit_arguments','relay_verify_unit','relay_child','relay_child_authority','relay_read_record','digest_bytes','relay_read_target','relay_serve','relay_child_entry','relay_stop','relay_failure_code','relay_diagnostics','ph_combined_mode','ph_combined_history','ph_combined_ci','relay_limits','relay_database_diagnostics'}
+  added={'relay_selected','relay_execute','relay_authority','relay_validate_target','relay_pump','relay_description','relay_require_absent','relay_wait_database','relay_password_checks','relay_unit_arguments','relay_verify_unit','relay_child','relay_child_authority','relay_read_record','digest_bytes','relay_read_target','relay_serve','relay_child_entry','relay_stop','relay_failure_code','relay_diagnostics','ph_combined_mode','ph_combined_history','ph_combined_ci','relay_limits','relay_database_diagnostics','relay_launch_diagnostics','relay_unit_failure_facts'}
   self.assertEqual(set(b),set(a)|added)
   b['tls_readiness']=b['tls_readiness'].replace("    if PH_ACTIVE_RELAY is not None:\n        PH_ACTIVE_RELAY.authorize(evidence)\n        config=json.loads((evidence/'database-ownership.json').read_text());port=int(config['port'])\n        if config.get('transport')!='EXPLICIT_TEST_ADAPTER' or not 1<=port<=65535:raise RuntimeError('Relay TLS endpoint evidence differs')\n        valid=pdb_tls(port,evidence/'tls/ca.crt','localhost')\n        if valid!='PASS':raise RuntimeError('Relay TLS validation failed')\n        invalid=pdb_tls(port,evidence/'tls/ca.crt','unapproved.invalid')\n        if valid!='PASS' or invalid!='CERTIFICATE_REJECTED':raise RuntimeError('Relay TLS or hostname negative control failed')\n        utility.private_json(evidence/'tls-readiness.json',{'status':'PASS','certificateAndHostnameVerified':True,'invalidHostnameRejected':True,'sqlExecuted':False,'plaintextFallback':False,'automaticRetry':False});return\n",'')
   for name in set(a)-{'ph_main','ph_container_limits','ph_cleanup_resources','ph_cleanup','pdb_diagnose','pdb_cleanup','pdb_failure_code'}:self.assertEqual(a[name],b[name],name)
@@ -1516,7 +1516,7 @@ class SecureRelayOfflineControls(unittest.TestCase):
  def test_actual_child_cli_cannot_start_under_source_only_approval(self):
   import subprocess,sys
   result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-relay-child'],input=json.dumps({'public':{},'path':'/tmp/synthetic-private-body','targetSha256':'0'*64}),capture_output=True,text=True,timeout=5)
-  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_JOB_IDENTITY');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
+  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_EXECUTION_EVIDENCE_REJECTED');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
  def test_child_failure_is_sanitized(self):
   import contextlib,io
   out=io.StringIO()
@@ -1725,12 +1725,12 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_altered_or_rearmed_approval_is_rejected(self):
   import copy,runpy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797006159),('attemptsConsumed',1),('dispatches',1)]:
+  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797006159),('status','READY'),('attemptsConsumed',0),('dispatches',0)]:
    bad=copy.deepcopy(v['PH_RECORD']);bad['transportExecutionAttempt'][key]=value
    with self.subTest(key=key):self.assertTrue(v['TRANSPORT_record_errors'](bad))
  def test_runtime_requires_fresh_review_unconsumed_slot_and_fixed_expiry(self):
   import copy,runpy
-  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));record=copy.deepcopy(v['PH_RECORD']);record['qualification']['combinedSourcePreparation']={'result':'PASS'};g=v['TRANSPORT_runtime_errors'].__globals__
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));record=copy.deepcopy(v['PH_RECORD']);record['qualification']['combinedSourcePreparation']={'result':'PASS'};record['transportExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0);g=v['TRANSPORT_runtime_errors'].__globals__
   with patch.dict(g,{'PH_errors':lambda:[],'PH_RECORD':record}),patch.object(m.time,'time',return_value=1796919759):self.assertEqual(v['TRANSPORT_runtime_errors'](),[])
   for now in [1796919757,1797006158,1797006159]:
    with patch.dict(g,{'PH_errors':lambda:[],'PH_RECORD':record}),patch.object(m.time,'time',return_value=now):self.assertTrue(v['TRANSPORT_runtime_errors']())
@@ -1798,5 +1798,60 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
     data=dict(status='PASS',private='synthetic-private');data.update({k:True for k in fields});f=p/filename;f.write_text(json.dumps(data));f.chmod(0o600)
    result=m.relay_database_diagnostics(p,state);self.assertEqual(result['tls'],'PASS');self.assertEqual(result['authentication'],'PASS');self.assertNotIn('synthetic-private',json.dumps(result));self.assertNotEqual(result['jdbc'],'PASS')
    (p/'database-authentication.json').chmod(0o644);self.assertEqual(m.relay_database_diagnostics(p,state)['authentication'],'EVIDENCE_UNVERIFIED')
+
+ def test_supervisor_capture_is_bounded_and_drains_without_raw_persistence(self):
+  import os,json
+  read,write=os.pipe();stream=os.fdopen(read,'rb');capture=m.RelayOutputCapture(stream)
+  try:
+   payload=(json.dumps({'relayFailure':'RuntimeError','code':'RELAY_TARGET_INTEGRITY','rawTextIncluded':False,'automaticRetry':False,'private':'synthetic-private'})+'\n').encode()+b'synthetic-private\n'*10000
+   # Writer thread exercises a payload much larger than a pipe or capture buffer.
+   import threading
+   def writer():
+    with os.fdopen(write,'wb') as f:f.write(payload)
+   w=threading.Thread(target=writer);w.start();w.join(timeout=3);self.assertFalse(w.is_alive());result=capture.diagnostics(1)
+   self.assertEqual(result['code'],'RELAY_TARGET_INTEGRITY');self.assertEqual(result['childClassification'],'RuntimeError');self.assertTrue(result['outputTruncated']);self.assertTrue(result['readerStopped']);self.assertLessEqual(len(capture.data),65536);self.assertNotIn('synthetic-private',json.dumps(result));self.assertFalse(result['rawTextIncluded'])
+  finally:self.assertTrue(capture.close())
+  self.assertEqual(len(capture.data),0)
+ def test_supervisor_unknown_malformed_and_forged_messages_fail_closed(self):
+  import json
+  for raw in [b'synthetic-private',b'{malformed',b'['*1500+b']'*1500,json.dumps({'relayFailure':[],'code':{},'rawTextIncluded':False,'automaticRetry':False}).encode(),json.dumps({'relayFailure':'synthetic-private','code':'RELAY_TARGET_INTEGRITY','rawTextIncluded':False,'automaticRetry':False}).encode(),json.dumps({'relayFailure':'RuntimeError','code':'synthetic-private','rawTextIncluded':False,'automaticRetry':False}).encode(),json.dumps({'relayFailure':'RuntimeError','code':'RELAY_TARGET_INTEGRITY','rawTextIncluded':True,'automaticRetry':False}).encode()]:
+   result=m.relay_launch_diagnostics(raw,1);self.assertEqual(result['code'],'RELAY_STARTUP_FAILED');self.assertEqual(result['childClassification'],'UNKNOWN');self.assertNotIn('synthetic-private',json.dumps(result))
+  self.assertEqual(m.relay_launch_diagnostics(b'',-9)['supervisorExitCode'],-9);self.assertEqual(m.relay_launch_diagnostics(b'','synthetic-private')['supervisorExitCode'],'UNKNOWN');self.assertEqual(m.relay_launch_diagnostics(b'',0)['code'],'RELAY_STARTUP_FAILED')
+ def test_reader_stop_is_deterministic_without_eof(self):
+  import os
+  read,write=os.pipe();capture=m.RelayOutputCapture(os.fdopen(read,'rb'))
+  try:self.assertTrue(capture.close());self.assertFalse(capture.thread.is_alive())
+  finally:os.close(write)
+ def test_unit_failure_facts_are_narrow_and_never_infer_unavailable_cause(self):
+  import subprocess
+  raw='LoadState=loaded\nActiveState=failed\nResult=oom-kill\nExecMainCode=2\nExecMainStatus=9\nMemoryMax=67108864\nMemoryPeak=123456\nTasksMax=32\nCPUQuotaPerSecUSec=100ms\nUser='+str(m.os.getuid())+'\nIPAccounting=yes\nIPIngressPackets=0\nIPEgressPackets=18446744073709551615\nprivate=synthetic-private'
+  with patch.object(m,'PH_ORIGINAL_RUN',return_value=raw) as run:result=m.relay_unit_failure_facts('cinenest-part1-relay-123')
+  self.assertEqual(run.call_count,1);self.assertEqual(run.call_args.kwargs['timeout'],3);self.assertEqual(result['Result'],'oom-kill');self.assertEqual(result['ExecMainStatus'],9);self.assertEqual(result['IPEgressPackets'],'UNKNOWN');self.assertTrue(result['configuredUidMatches']);self.assertNotIn('synthetic-private',json.dumps(result))
+  with patch.object(m,'PH_ORIGINAL_RUN',side_effect=subprocess.CalledProcessError(1,['systemctl'],stderr='synthetic-private')):self.assertEqual(m.relay_unit_failure_facts('cinenest-part1-relay-123'),{'status':'UNAVAILABLE','rawTextIncluded':False})
+  with patch.object(m,'PH_ORIGINAL_RUN') as run,self.assertRaises(RuntimeError):m.relay_unit_failure_facts('foreign-unit')
+  run.assert_not_called()
+ def test_capture_cleanup_does_not_weaken_unit_ownership_or_wait(self):
+  from unittest.mock import Mock
+  adapter=object.__new__(m.HostedRelayTransport);adapter.process=Mock();adapter.capture=Mock();adapter.capture.close.return_value=True
+  with patch.object(m,'relay_stop') as stop:adapter.close(Path('/tmp/synthetic'))
+  stop.assert_called_once();adapter.process.wait.assert_called_once_with(timeout=10);adapter.capture.close.assert_called_once()
+  adapter.capture.reset_mock();adapter.capture.close.return_value=True
+  with patch.object(m,'relay_stop',side_effect=RuntimeError('foreign')),self.assertRaises(RuntimeError):adapter.close(Path('/tmp/synthetic'))
+  adapter.capture.close.assert_called_once()
+ def test_launch_summary_only_emits_allowlisted_fields(self):
+  import json
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t);data={'code':'RELAY_TARGET_INTEGRITY','childClassification':'RuntimeError','supervisorExitCode':1,'rawTextIncluded':False,'automaticRetry':False,'outputTruncated':False,'readerStopped':True,'parentFailureCode':'RELAY_STARTUP_FAILED','private':'synthetic-private','unit':{'status':'AVAILABLE','LoadState':'loaded','ActiveState':'failed','Result':'exit-code','ExecMainCode':1,'ExecMainStatus':1,'MemoryMax':67108864,'MemoryPeak':2000,'TasksMax':32,'IPIngressPackets':0,'IPEgressPackets':0,'configuredUidMatches':True,'cpuQuotaMatches':True,'ipAccountingEnabled':True,'private':'synthetic-private'}};f=p/'relay-launch-failure.json';f.write_text(json.dumps(data));f.chmod(0o600);result=m.relay_diagnostics(p);self.assertEqual(result['launch']['code'],'RELAY_TARGET_INTEGRITY');self.assertEqual(result['launch']['supervisorExitCode'],1);self.assertNotIn('synthetic-private',json.dumps(result))
+ def test_closed_consumed_slot_cannot_be_rearmed_or_have_history_removed(self):
+  import runpy,copy
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));self.assertTrue(v['TRANSPORT_runtime_errors']())
+  for mutate in [lambda r:r['transportExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0),lambda r:r['qualification'].pop('combinedDatabaseStaffRun')]:
+   bad=copy.deepcopy(v['PH_RECORD']);mutate(bad);self.assertTrue(v['TRANSPORT_record_errors'](bad))
+
+ def test_manager_and_preentry_failures_keep_safe_facts_without_messages(self):
+  raw=b'Finished with result: oom-kill\nMain processes terminated with: code=killed/status=9/KILL\nMemoryError: synthetic-private\n'
+  d=m.relay_launch_diagnostics(raw,1);self.assertEqual(d['managerResult'],'oom-kill');self.assertEqual(d['managerExitStatus'],9);self.assertEqual(d['managerExitLabel'],'KILL');self.assertEqual(d['pythonStartupClass'],'MemoryError');self.assertNotIn('synthetic-private',json.dumps(d))
+  d=m.relay_launch_diagnostics(b'Main processes terminated with: code=exited/status=203/EXEC\n',1);self.assertEqual(d['managerExitStatus'],203);self.assertEqual(d['managerExitLabel'],'EXEC')
+  d=m.relay_launch_diagnostics(b'Main processes terminated with: code=exited/status=999/PRIVATE\n',1);self.assertEqual(d['managerExitStatus'],'UNKNOWN');self.assertEqual(d['managerExitLabel'],'UNKNOWN')
 
 if __name__=='__main__':unittest.main()

@@ -2101,6 +2101,7 @@ def digest_bytes(raw):return hashlib.sha256(raw).hexdigest()
 RELAY_CHILD_EVIDENCE=None
 RELAY_CHILD_IDENTITY=None
 RELAY_FAILURE_CODES={
+ 'Relay genuine execution evidence mismatch':'RELAY_EXECUTION_EVIDENCE_REJECTED',
  'Relay genuine job identity mismatch':'RELAY_JOB_IDENTITY',
  'Separate verified relay runtime admission missing':'RELAY_AUTHORITY_MISSING',
  'Relay canonical source record integrity mismatch':'RELAY_SOURCE_INTEGRITY',
@@ -2130,14 +2131,28 @@ def relay_failure_code(failure):
 
 def relay_diagnostics(path):
     out={'status':'NOT_RUN','rawTextIncluded':False,'automaticRetry':False}
-    for filename in ['relay-failure.json','relay-result.json','relay-cleanup.json']:
+    for filename in ['relay-failure.json','relay-launch-failure.json','relay-result.json','relay-cleanup.json']:
         p=path/filename
         if not p.exists():continue
         if p.is_symlink() or p.stat().st_uid!=os.getuid() or p.stat().st_mode&0o077 or p.stat().st_size>8192:return {'status':'UNVERIFIED','code':'RELAY_EVIDENCE_CUSTODY','rawTextIncluded':False}
         try:d=json.loads(p.read_text())
         except (OSError,ValueError):return {'status':'UNVERIFIED','code':'RELAY_EVIDENCE_FORMAT','rawTextIncluded':False}
+        if not isinstance(d,dict):return {'status':'UNVERIFIED','code':'RELAY_EVIDENCE_FORMAT','rawTextIncluded':False}
         out['status']='EVIDENCE_CAPTURED'
-        if filename=='relay-failure.json':out['failureCode']=d.get('code') if d.get('code') in set(RELAY_FAILURE_CODES.values())|{'RELAY_UNCLASSIFIED_SAFE_STOP'} else 'RELAY_UNCLASSIFIED_SAFE_STOP'
+        if filename=='relay-failure.json':out['failureCode']=d.get('code') if isinstance(d.get('code'),str) and d['code'] in set(RELAY_FAILURE_CODES.values())|{'RELAY_UNCLASSIFIED_SAFE_STOP'} else 'RELAY_UNCLASSIFIED_SAFE_STOP'
+        if filename=='relay-launch-failure.json':
+            out['launch']=relay_launch_diagnostics(b'',d.get('supervisorExitCode'),d.get('outputTruncated')is True,d.get('readerStopped')is True)
+            out['launch']['code']=d.get('code') if isinstance(d.get('code'),str) and d['code'] in set(RELAY_FAILURE_CODES.values())|{'RELAY_UNCLASSIFIED_SAFE_STOP'} else 'RELAY_STARTUP_FAILED'
+            out['launch']['childClassification']=d.get('childClassification') if d.get('childClassification') in ['RuntimeError','ValueError','TypeError','KeyError','OSError','TimeoutExpired','CalledProcessError','JSONDecodeError'] else 'UNKNOWN'
+            for key,allowed in [('managerResult',{'success','exit-code','oom-kill','timeout','signal','core-dump','resources'}),('managerExitLabel',{'EXEC','CHDIR','USER','GROUP','LIMITS','NAMESPACE','SECCOMP','CAPABILITIES','KILL','TERM','ABRT','SEGV'}),('pythonStartupClass',{'MemoryError','ModuleNotFoundError','ImportError','SyntaxError','PermissionError','FileNotFoundError','OSError','RuntimeError','ValueError','KeyError','TypeError'})]:out['launch'][key]=d.get(key) if isinstance(d.get(key),str) and d[key] in allowed else 'UNKNOWN'
+            value=d.get('managerExitStatus');out['launch']['managerExitStatus']=value if type(value)is int and 0<=value<=255 else 'UNKNOWN'
+            # Unit facts are generated from a fixed property allowlist; never copy arbitrary receipt fields.
+            out['launch']['parentFailureCode']=d.get('parentFailureCode') if isinstance(d.get('parentFailureCode'),str) and d['parentFailureCode'] in set(RELAY_FAILURE_CODES.values())|{'RELAY_UNCLASSIFIED_SAFE_STOP'} else 'RELAY_UNCLASSIFIED_SAFE_STOP'
+            facts=d.get('unit',{});facts=facts if isinstance(facts,dict) else {};out['launch']['unit']={'status':facts.get('status') if facts.get('status') in ['AVAILABLE','UNAVAILABLE'] else 'UNKNOWN'}
+            for key in ['configuredUidMatches','cpuQuotaMatches','ipAccountingEnabled']:out['launch']['unit'][key]=facts.get(key) if type(facts.get(key))is bool else 'UNKNOWN'
+            for key in ['ExecMainCode','ExecMainStatus','MemoryMax','MemoryPeak','TasksMax','IPIngressPackets','IPEgressPackets']:
+                value=facts.get(key);out['launch']['unit'][key]=value if type(value)is int and 0<=value<2**64-1 else 'UNKNOWN'
+            for key,allowed in [('LoadState',{'loaded','not-found','error','masked'}),('ActiveState',{'active','activating','deactivating','inactive','failed'}),('Result',{'success','exit-code','signal','core-dump','watchdog','timeout','oom-kill','resources','start-limit-hit','protocol'})]:out['launch']['unit'][key]=facts.get(key) if isinstance(facts.get(key),str) and facts[key] in allowed else 'UNKNOWN'
         if filename=='relay-result.json':
             for key,limit in [('accepted',512),('maximumConcurrentObserved',4),('bufferLimit',RELAY_BUFFER)]:
                 value=d.get(key);out[key]=value if type(value)is int and 0<=value<=limit else 'UNKNOWN'
@@ -2390,9 +2405,68 @@ def relay_stop(path):
     utility.private_json(path/'relay-cleanup.json',{'unit':unit,'processAndListenerAbsent':True,'status':'PASS'})
     ref.unlink()
 
+class RelayOutputCapture:
+    """Bounded in-memory drain; only allowlisted diagnostics may leave this object."""
+    def __init__(self,stream):
+        import threading
+        self.stream=stream;self.data=bytearray();self.truncated=False;self.stop=threading.Event()
+        self.thread=threading.Thread(target=self._drain,daemon=True);self.thread.start()
+    def _drain(self):
+        import select
+        fd=self.stream.fileno();os.set_blocking(fd,False)
+        try:
+            while not self.stop.is_set():
+                if not select.select([fd],[],[],.1)[0]:continue
+                block=os.read(fd,4096)
+                if not block:break
+                room=65536-len(self.data);self.data.extend(block[:room]);self.truncated=self.truncated or len(block)>room
+        except (OSError,ValueError):pass
+    def diagnostics(self,exit_code):
+        self.thread.join(timeout=1)
+        return relay_launch_diagnostics(bytes(self.data),exit_code,self.truncated,not self.thread.is_alive())
+    def close(self):
+        self.stop.set();self.thread.join(timeout=1)
+        if not self.thread.is_alive():self.stream.close();self.data.clear()
+        return not self.thread.is_alive()
+
+def relay_launch_diagnostics(raw,exit_code,truncated=False,reader_stopped=True):
+    result={'stage':'RELAY_SUPERVISOR','code':'RELAY_STARTUP_FAILED','childClassification':'UNKNOWN','supervisorExitCode':exit_code if type(exit_code)is int and -255<=exit_code<=255 else 'UNKNOWN','outputTruncated':bool(truncated),'readerStopped':bool(reader_stopped),'rawTextIncluded':False,'automaticRetry':False}
+    import re
+    text=re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]','',raw[:65536].decode('utf-8',errors='replace'))
+    result.update(managerResult='UNKNOWN',managerExitStatus='UNKNOWN',managerExitLabel='UNKNOWN',pythonStartupClass='UNKNOWN')
+    hit=re.search(r'(?m)^Finished with result: (success|exit-code|oom-kill|timeout|signal|core-dump|resources)\s*$',text)
+    if hit:result['managerResult']=hit[1]
+    hit=re.search(r'(?m)^Main processes terminated with: code=(?:exited|killed|dumped)/status=([0-9]{1,3})(?:/([A-Z_]{1,32}))?\s*$',text)
+    if hit:
+        result['managerExitStatus']=int(hit[1]) if int(hit[1])<=255 else 'UNKNOWN'
+        result['managerExitLabel']=hit[2] if hit[2] in ['EXEC','CHDIR','USER','GROUP','LIMITS','NAMESPACE','SECCOMP','CAPABILITIES','KILL','TERM','ABRT','SEGV'] else 'UNKNOWN'
+    hit=re.search(r'(?m)^(MemoryError|ModuleNotFoundError|ImportError|SyntaxError|PermissionError|FileNotFoundError|OSError|RuntimeError|ValueError|KeyError|TypeError)(?::|$)',text)
+    if hit:result['pythonStartupClass']=hit[1]
+    known={'RuntimeError','ValueError','TypeError','KeyError','OSError','TimeoutExpired','CalledProcessError','JSONDecodeError','UNKNOWN'}
+    for line in text.splitlines():
+        if not line.startswith('{'):continue
+        try:value=json.loads(line)
+        except (ValueError,RecursionError):continue
+        if not isinstance(value,dict) or value.get('rawTextIncluded') is not False or value.get('automaticRetry') is not False:continue
+        if not isinstance(value.get('relayFailure'),str) or not isinstance(value.get('code'),str) or value['relayFailure'] not in known or value['code'] not in set(RELAY_FAILURE_CODES.values())|{'RELAY_UNCLASSIFIED_SAFE_STOP'}:continue
+        result.update(code=value['code'],childClassification=value['relayFailure'])
+    return result
+
+def relay_unit_failure_facts(unit):
+    if __import__('re').fullmatch('cinenest-part1-relay-[0-9]+',unit) is None:raise RuntimeError('Relay diagnostic unit identity invalid')
+    names=['LoadState','ActiveState','Result','ExecMainCode','ExecMainStatus','MemoryMax','MemoryPeak','TasksMax','CPUQuotaPerSecUSec','User','IPAccounting','IPIngressPackets','IPEgressPackets']
+    try:raw=PH_ORIGINAL_RUN(['systemctl','show',unit,*['--property='+k for k in names]],timeout=3)
+    except (OSError,subprocess.SubprocessError):return {'status':'UNAVAILABLE','rawTextIncluded':False}
+    data=dict(line.split('=',1) for line in raw.splitlines() if '=' in line);out={'status':'AVAILABLE','rawTextIncluded':False}
+    for k,allowed in [('LoadState',{'loaded','not-found','error','masked'}),('ActiveState',{'active','activating','deactivating','inactive','failed'}),('Result',{'success','exit-code','signal','core-dump','watchdog','timeout','oom-kill','resources','start-limit-hit','protocol'})]:out[k]=data.get(k) if data.get(k) in allowed else 'UNKNOWN'
+    for k,maximum in [('ExecMainCode',255),('ExecMainStatus',255),('MemoryMax',8589934592),('MemoryPeak',8589934592),('TasksMax',8192),('IPIngressPackets',2**64-2),('IPEgressPackets',2**64-2)]:
+        value=data.get(k,'');out[k]=int(value) if value.isascii() and value.isdigit() and int(value)<=maximum else 'UNKNOWN'
+    out['configuredUidMatches']=data.get('User')==str(os.getuid());out['cpuQuotaMatches']=data.get('CPUQuotaPerSecUSec')=='100ms';out['ipAccountingEnabled']=data.get('IPAccounting')=='yes'
+    return out
+
 class HostedRelayTransport(utility.QualificationTransport):
     def __init__(self):
-        self.binding,self.approval=relay_authority();self.network=None;self.process=None;self.container_id=None
+        self.binding,self.approval=relay_authority();self.network=None;self.process=None;self.capture=None;self.container_id=None
     def authorize(self,path):
         current,approval=relay_authority()
         if any(current[k]!=self.binding[k] for k in ['requestSha256','runId','sha','path']) or approval!=self.approval or str(utility.owned_path(path))!=current['path']:raise RuntimeError('Relay adapter identity changed')
@@ -2428,8 +2502,8 @@ class HostedRelayTransport(utility.QualificationTransport):
         utility.private_json(path/'relay-target.json',target);unit,command,public=relay_unit_arguments(path,target['target'],seconds)
         relay_require_absent(unit)
         utility.private_json(path/'relay-process.json',dict({k:self.binding[k] for k in ['requestSha256','runId','sha','path']},unit=unit,description=relay_description(path,self.binding['runId'])))
-        proc=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,env={'PATH':os.environ['PATH'],'HOME':os.environ['HOME']})
-        self.process=proc
+        proc=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env={'PATH':os.environ['PATH'],'HOME':os.environ['HOME']})
+        self.process=proc;self.capture=RelayOutputCapture(proc.stdout)
         try:
             proc.stdin.write(json.dumps({'public':public,'path':str(path),'targetSha256':digest(path/'relay-target.json')}).encode());proc.stdin.close()
             limit=time.monotonic()+min(30,seconds)
@@ -2448,16 +2522,24 @@ class HostedRelayTransport(utility.QualificationTransport):
                 if proc.poll() is not None:raise RuntimeError('Relay startup failed')
                 time.sleep(.05)
             raise RuntimeError('Relay bounded startup timeout')
-        except Exception:
-            relay_stop(path);raise
+        except Exception as failure:
+            facts=relay_unit_failure_facts(unit)
+            try:relay_stop(path)
+            finally:
+                diagnostic=self.capture.diagnostics(proc.poll());diagnostic.update(parentFailureCode=relay_failure_code(failure),unit=facts)
+                utility.private_json(path/'relay-launch-failure.json',diagnostic)
+            raise
     def readiness(self,path,container,env):
         self.authorize(path);state=ph_state()
         if state.get('relayContainerId')!=container.get('Id') or state.get('relayDatabaseReady')!='PASS':raise RuntimeError('Relay genuine readiness evidence unavailable')
     def close(self,path):
-        relay_stop(path)
-        if self.process is not None:
-            try:self.process.wait(timeout=10)
-            except subprocess.TimeoutExpired:raise RuntimeError('Relay supervisor stop unverified') from None
+        try:
+            relay_stop(path)
+            if self.process is not None:
+                try:self.process.wait(timeout=10)
+                except subprocess.TimeoutExpired:raise RuntimeError('Relay supervisor stop unverified') from None
+        finally:
+            if self.capture is not None and not self.capture.close():raise RuntimeError('Relay diagnostic reader stop unverified')
 
 
 
