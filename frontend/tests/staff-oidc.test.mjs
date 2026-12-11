@@ -350,3 +350,19 @@ test("native Staff parent proof rejects artifact, trust-home and cgroup drift", 
 	bad[2] = () => ({ update: () => ({ digest: () => "0".repeat(64) }) });
 	await assert.rejects(() => fn(...bad));
 });
+
+test("duplicate native Staff cookies are400 without forwarding for start and callback", () =>
+ isolated(async () => {
+  let calls=0;
+  globalThis.fetch=async()=>{calls++;throw Error("FORBIDDEN_SYNTHETIC_NETWORK");};
+  for(const cookies of ["CINENEST_SESSION=one; CINENEST_SESSION=two","CINENEST_SESSION=one; CINENEST_SESSION=one","other=ignore; CINENEST_SESSION=one;  CINENEST_SESSION=two","CINENEST_SESSION=one; CINENEST_SESSION=two; CINENEST_SESSION=three"]){
+   for(const [path,action] of [["/oauth2/authorization/cinenest","start"],["/login/oauth2/code/cinenest?code=c&state=s","callback"]]){
+    const response=await forwardStaffOidc(req(path,{Cookie:cookies}),action);
+    assert.equal(response.status,400);assert.equal(await response.text(),"");
+    assert.equal(response.headers.get("cache-control"),"no-store");
+    assert.equal(response.headers.get("referrer-policy"),"no-referrer");
+    assert.equal(response.headers.get("set-cookie"),null);
+   }
+  }
+  assert.equal(calls,0);
+ }));

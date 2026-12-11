@@ -82,6 +82,8 @@ export async function forwardStaffOidc(
 	const empty = (status: number) => new Response(null, { status, headers });
 	if (request.method !== "GET") return empty(405);
 	if (process.env.CINENEST_FRONTEND_REALM !== "staff") return empty(404);
+	// Reject ambiguous client input before the transport/configuration catch.
+	if ((request.headers.get("cookie") ?? "").split(";").filter((value) => value.trim().startsWith("CINENEST_SESSION=")).length > 1) return empty(400);
 	try {
 		const { origin, backend, authorization } = staffTransport(request);
 		const input = new URL(request.url);
