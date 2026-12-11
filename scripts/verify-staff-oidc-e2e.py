@@ -149,6 +149,7 @@ def staff_result_diagnostics(path):
             summary['operation']=a.get('operation') if a.get('operation') in operations else'UNKNOWN'
             codes=['ERR_CERT_AUTHORITY_INVALID','ERR_CERT_COMMON_NAME_INVALID','ERR_CONNECTION_REFUSED','ERR_NAME_NOT_RESOLVED','ERR_SSL_PROTOCOL_ERROR','SANDBOX_UNAVAILABLE','NAMESPACE_UNAVAILABLE','BROWSER_LAUNCH_FAILED','UNCLASSIFIED']
             summary['failureCode']=a.get('failureCode') if a.get('failureCode') in codes else'UNKNOWN'
+            summary['failureKind']=a.get('failureKind') if a.get('failureKind') in ['AssertionError','TimeoutError','UNAVAILABLE'] else'UNKNOWN'
             for key in ['actualStatus','expectedStatus']:
                 value=a.get(key);summary[key]=value if type(value)is int and 0<=value<=599 else None
             summary['protocolStatuses']={k:v for k,v in a.get('protocolStatuses',{}).items() if re.fullmatch(r'(staff-start|staff-callback|session|logout|venue-read):[1-5][0-9]{2}',k) and type(v)is int and 0<=v<=1000}
@@ -1588,10 +1589,12 @@ def ph_failure_diagnostics(stage,log,code):
     result['automaticRetry']=False;result['rawTextIncluded']=False
     return result
 def ph_runtime_browser(path,env):
+    ca=path/'tls/ca.crt'
+    if path.is_symlink() or (path/'tls').is_symlink() or ca.is_symlink() or not ca.is_file() or ca.stat().st_uid!=os.getuid() or ca.stat().st_mode&0o077 or env.get('CINENEST_CUSTOMER_CA')!=str(ca) or env.get('NODE_EXTRA_CA_CERTS') not in (None,str(ca)) or 'NODE_TLS_REJECT_UNAUTHORIZED' in env:raise RuntimeError('Hosted browser exact private CA required')
     home=hosted_nss(path,path/'tls/ca.crt');wrapper=path/'hosted-browser.py'
     # The unprivileged app only signals the already-owned bounded broker; it never sudoes.
     wrapper.write_text('#!'+sys.executable+'\nimport pathlib,os,json,time,sys\nif sys.argv[1:]!=["tests/staff-oidc-e2e.mjs"]:raise SystemExit(2)\np=pathlib.Path('+repr(str(path))+')\nfd=os.open(p/"browser-requested",os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600);os.close(fd)\nend=time.monotonic()+230\nwhile time.monotonic()<end:\n f=p/"broker-result.json"\n if f.is_file():raise SystemExit(0 if json.loads(f.read_text()).get("exitCode")==0 else 1)\n time.sleep(.1)\nraise SystemExit(2)\n');wrapper.chmod(0o700)
-    env.update(CINENEST_NODE=str(wrapper),CINENEST_STAFF_OIDC_RUN=str(path),CINENEST_STAFF_BROWSER_PLACEMENT='HOSTED_PART1',CINENEST_STAFF_BROWSER_CONFIG=str(path/'staff-browser-config.json'))
+    env.update(NODE_EXTRA_CA_CERTS=str(ca),CINENEST_NODE=str(wrapper),CINENEST_STAFF_OIDC_RUN=str(path),CINENEST_STAFF_BROWSER_PLACEMENT='HOSTED_PART1',CINENEST_STAFF_BROWSER_CONFIG=str(path/'staff-browser-config.json'))
     log=os.open(path/'broker-private.log',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     try:return subprocess.Popen([sys.executable,str(Path(__file__).resolve()),'--part1-hosted-browser-broker'],env=env,stdout=log,stderr=subprocess.STDOUT)
     finally:os.close(log)

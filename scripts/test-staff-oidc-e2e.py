@@ -16,8 +16,9 @@ def reviewed_combined_binding_delta(functions):
     if 'main' in result:result['main']=result['main'].replace("    if arguments and arguments[0]=='--part1-hosted-browser-env':return ph_browser_env(arguments[1:])\n",'')
     if 'native_staff_browser_args' in result:result['native_staff_browser_args']=result['native_staff_browser_args'].replace("    receiver='--part1-hosted-browser-env' if env.get('CINENEST_STAFF_BROWSER_PLACEMENT')=='HOSTED_PART1' else '--unit-env-exec'\n",'').replace("args[at:at]=[sys.executable,str(Path(__file__).resolve()),receiver]","args[at:at]=[sys.executable,str(Path(__file__).resolve()),'--unit-env-exec']")
     if 'native_staff_browser_child' in result:result['native_staff_browser_child']=result['native_staff_browser_child'].replace("    if env.get('CINENEST_STAFF_BROWSER_PLACEMENT')=='HOSTED_PART1':payload.update({k:env[k] for k in PH_PUBLIC if k in env})\n",'')
-    if 'ph_runtime_browser' in result:result['ph_runtime_browser']=result['ph_runtime_browser'].replace("CINENEST_NODE=str(wrapper),CINENEST_STAFF_OIDC_RUN=str(path),","CINENEST_NODE=str(wrapper),")
+    if 'ph_runtime_browser' in result:result['ph_runtime_browser']=result['ph_runtime_browser'].replace("    ca=path/'tls/ca.crt'\n    if path.is_symlink() or (path/'tls').is_symlink() or ca.is_symlink() or not ca.is_file() or ca.stat().st_uid!=os.getuid() or ca.stat().st_mode&0o077 or env.get('CINENEST_CUSTOMER_CA')!=str(ca) or env.get('NODE_EXTRA_CA_CERTS') not in (None,str(ca)) or 'NODE_TLS_REJECT_UNAUTHORIZED' in env:raise RuntimeError('Hosted browser exact private CA required')\n",'').replace("NODE_EXTRA_CA_CERTS=str(ca),",'').replace("CINENEST_NODE=str(wrapper),CINENEST_STAFF_OIDC_RUN=str(path),","CINENEST_NODE=str(wrapper),")
     if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("    summary.update(fixture_database_diagnostics(path))\n",'')
+    if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("            summary['failureKind']=a.get('failureKind') if a.get('failureKind') in ['AssertionError','TimeoutError','UNAVAILABLE'] else'UNKNOWN'\n",'')
     if 'ph_admission' in result:result['ph_admission']=result['ph_admission'].replace("return dict(state,fixtureSqlAdmission=state.get('effectiveFixtureSqlAdmission',state['fixtureSqlAdmission']))",'return state')
     if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("    expected_groups=PART1_GROUPS if ph_combined_mode() else GROUPS\n",'').replace('expected_groups','GROUPS')
     if 'tls_readiness' in result:result['tls_readiness']=result['tls_readiness'].replace("pdb_count('tlsConnections',2);",'')
@@ -1520,10 +1521,10 @@ class SecureRelayOfflineControls(unittest.TestCase):
   with tempfile.TemporaryDirectory() as t:
    root=Path(t);(root/'knowledge/execution').mkdir(parents=True);(root/'knowledge/execution/validate_execution.py').write_text("PH_RECORD=json.loads('{}')\nPH_RECORD_SHA='forged'\n")
    with patch.object(m,'ROOT',root),self.assertRaises(RuntimeError):m.relay_read_record()
- def test_actual_child_cli_cannot_start_outside_approved_hosted_job(self):
+ def test_actual_child_cli_rejects_consumed_execution_before_job_identity(self):
   import subprocess,sys
   result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-relay-child'],input=json.dumps({'public':{},'path':'/tmp/synthetic-private-body','targetSha256':'0'*64}),capture_output=True,text=True,timeout=5)
-  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_JOB_IDENTITY');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
+  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_EXECUTION_EVIDENCE_REJECTED');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
  def test_child_failure_is_sanitized(self):
   import contextlib,io
   out=io.StringIO()
@@ -1791,7 +1792,7 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_altered_or_rearmed_approval_is_rejected(self):
   import copy,runpy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797078115),('status','CLOSED_CONSUMED'),('attemptsConsumed',1),('dispatches',1)]:
+  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797078115),('status','READY'),('attemptsConsumed',0),('dispatches',0)]:
    bad=copy.deepcopy(v['PH_RECORD']);bad['transportExecutionAttempt'][key]=value
    with self.subTest(key=key):self.assertTrue(v['TRANSPORT_record_errors'](bad))
  def test_runtime_requires_fresh_review_unconsumed_slot_and_fixed_expiry(self):
@@ -2003,9 +2004,9 @@ class HostedBrowserReceiverControls(unittest.TestCase):
  def test_broker_receives_same_run_and_config_before_worker_environment_copy(self):
   from unittest.mock import Mock
   with tempfile.TemporaryDirectory(prefix='cinenest-browser-receiver-') as t:
-   p=Path(t);env={};child=Mock()
+   p=Path(t);(p/'tls').mkdir();(p/'tls/ca.crt').write_text('SYNTHETIC_PUBLIC_CA');(p/'tls/ca.crt').chmod(0o600);env={'CINENEST_CUSTOMER_CA':str(p/'tls/ca.crt')};child=Mock()
    with patch.object(m,'hosted_nss',return_value=p/'browser-home'),patch.object(m.subprocess,'Popen',return_value=child) as launch:self.assertIs(m.ph_runtime_browser(p,env),child)
-   self.assertEqual(launch.call_args.kwargs['env']['CINENEST_STAFF_OIDC_RUN'],str(p));self.assertEqual(env['CINENEST_STAFF_BROWSER_CONFIG'],str(p/'staff-browser-config.json'));self.assertEqual(env['CINENEST_STAFF_BROWSER_PLACEMENT'],'HOSTED_PART1')
+   self.assertEqual(launch.call_args.kwargs['env']['NODE_EXTRA_CA_CERTS'],str(p/'tls/ca.crt'));self.assertEqual(launch.call_args.kwargs['env']['CINENEST_STAFF_OIDC_RUN'],str(p));self.assertEqual(env['CINENEST_STAFF_BROWSER_CONFIG'],str(p/'staff-browser-config.json'));self.assertEqual(env['CINENEST_STAFF_BROWSER_PLACEMENT'],'HOSTED_PART1')
  def test_only_dedicated_cli_uses_hosted_receiver(self):
   with patch.object(m,'ph_browser_env',return_value=37) as receiver:self.assertEqual(m.main(['--part1-hosted-browser-env','/pinned/node','fixture.mjs']),37)
   receiver.assert_called_once_with(['/pinned/node','fixture.mjs'])
@@ -2035,5 +2036,53 @@ class HostedBrowserReceiverControls(unittest.TestCase):
    p=Path(t);(p/'broker-private.log').write_text('PRIVATE token=never Owned nonroot unit environment receiver required\n')
    with patch.object(m,'ROOT',p):d=m.staff_result_diagnostics(p)
    self.assertEqual(d['browserReceiverCodes'],['LEGACY_RECEIVER_CGROUP_REJECTED']);self.assertNotIn('PRIVATE',json.dumps(d));self.assertNotIn('token=',json.dumps(d))
+
+
+class HostedNodeApiTrustControls(unittest.TestCase):
+ def test_missing_unrelated_or_untrusted_ca_fails_before_broker_spawn(self):
+  from unittest.mock import Mock
+  with tempfile.TemporaryDirectory(prefix='cn-node-ca-guard-') as t:
+   p=Path(t);(p/'tls').mkdir();ca=p/'tls/ca.crt';ca.write_text('SYNTHETIC_PUBLIC_CA');ca.chmod(0o600)
+   for env in [{},{'CINENEST_CUSTOMER_CA':'/unapproved/ca'},{'CINENEST_CUSTOMER_CA':str(ca),'NODE_EXTRA_CA_CERTS':'/unapproved/ca'},{'CINENEST_CUSTOMER_CA':str(ca),'NODE_TLS_REJECT_UNAUTHORIZED':'0'}]:
+    with self.subTest(envKeys=list(env)),patch.object(m.subprocess,'Popen') as launch,self.assertRaisesRegex(RuntimeError,'Hosted browser exact private CA required'):m.ph_runtime_browser(p,env)
+    launch.assert_not_called()
+   env={'CINENEST_CUSTOMER_CA':str(ca)};ca.chmod(0o644)
+   with patch.object(m.subprocess,'Popen') as launch,self.assertRaises(RuntimeError):m.ph_runtime_browser(p,env)
+   launch.assert_not_called();ca.chmod(0o600)
+   with patch.object(m.os,'getuid',return_value=0),patch.object(m.subprocess,'Popen') as launch,self.assertRaises(RuntimeError):m.ph_runtime_browser(p,env)
+   launch.assert_not_called();target=p/'other.crt';ca.rename(target);ca.symlink_to(target)
+   with patch.object(m.subprocess,'Popen') as launch,self.assertRaises(RuntimeError):m.ph_runtime_browser(p,env)
+   launch.assert_not_called()
+ def test_failure_kind_only_preserves_fixed_safe_classes(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)
+   for kind,expected in [('TimeoutError','TimeoutError'),('AssertionError','AssertionError'),('PRIVATE_TOKEN_VALUE','UNKNOWN')]:
+    (p/'browser-results.json').write_text(json.dumps({'status':'FAIL','failureKind':kind,'groups':[]}))
+    with patch.object(m,'ROOT',p):d=m.staff_result_diagnostics(p)
+    self.assertEqual(d['failureKind'],expected);self.assertNotIn('PRIVATE_TOKEN_VALUE',json.dumps(d))
+ def test_real_node_requires_private_ca_and_still_rejects_wrong_hostname(self):
+  import subprocess,ssl,socket,threading,shutil
+  node=shutil.which('node');self.assertIsNotNone(node)
+  with tempfile.TemporaryDirectory(prefix='cn-node-ca-tls-unit-') as t:
+   p=Path(t);subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost','-keyout',str(p/'key.pem'),'-out',str(p/'cert.pem')],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True,timeout=15)
+   context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.load_cert_chain(str(p/'cert.pem'),str(p/'key.pem'))
+   def probe(trust,hostname):
+    server=socket.socket();server.bind(('127.0.0.1',0));server.listen(1);server.settimeout(5);port=server.getsockname()[1];errors=[]
+    def serve():
+     try:
+      raw,_=server.accept()
+      with raw:
+       with context.wrap_socket(raw,server_side=True) as peer:peer.recv(4096);peer.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK')
+     except ssl.SSLError:pass
+     except Exception as e:errors.append(type(e).__name__)
+     finally:server.close()
+    worker=threading.Thread(target=serve);worker.start();env={k:os.environ[k] for k in ['PATH','HOME','LANG','LC_ALL'] if k in os.environ}
+    if trust:env['NODE_EXTRA_CA_CERTS']=str(p/'cert.pem')
+    js="const https=require('node:https');https.get({host:'127.0.0.1',port:Number(process.argv[1]),servername:process.argv[2]},r=>{r.resume();console.log(r.statusCode);}).on('error',e=>{console.log(['DEPTH_ZERO_SELF_SIGNED_CERT','SELF_SIGNED_CERT_IN_CHAIN','UNABLE_TO_VERIFY_LEAF_SIGNATURE','ERR_TLS_CERT_ALTNAME_INVALID'].includes(e.code)?e.code:'UNCLASSIFIED');process.exitCode=1;});"
+    try:r=subprocess.run([node,'-e',js,str(port),hostname],env=env,capture_output=True,text=True,timeout=8)
+    finally:worker.join(6);self.assertFalse(worker.is_alive());self.assertFalse(errors)
+    return r.returncode,r.stdout.strip()
+   code,kind=probe(False,'localhost');self.assertNotEqual(code,0);self.assertIn(kind,['DEPTH_ZERO_SELF_SIGNED_CERT','SELF_SIGNED_CERT_IN_CHAIN','UNABLE_TO_VERIFY_LEAF_SIGNATURE'])
+   self.assertEqual(probe(True,'localhost'),(0,'200'));code,kind=probe(True,'unapproved.invalid');self.assertNotEqual(code,0);self.assertEqual(kind,'ERR_TLS_CERT_ALTNAME_INVALID')
 
 if __name__=='__main__':unittest.main()
