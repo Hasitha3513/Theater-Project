@@ -180,8 +180,11 @@ def staff_result_diagnostics(path):
     broker=path/'broker-private.log'
     if broker.is_file() and not broker.is_symlink() and broker.stat().st_size<=2*1024**2:
         text=broker.read_text(errors='replace')[-65536:]
-        fixed={'LEGACY_RECEIVER_CGROUP_REJECTED':'Owned nonroot unit environment receiver required','HOSTED_RECEIVER_CGROUP_REJECTED':'Hosted browser exact cgroup rejected','HOSTED_RECEIVER_LIMITS_REJECTED':'Hosted browser identity or limits rejected','HOSTED_RECEIVER_ENV_REJECTED':'Hosted browser environment rejected'}
+        fixed={'HOSTED_RECEIVER_DISPATCH_CONTEXT_REJECTED':'Exact hosted identity/ref/first-attempt context required','HOSTED_RECEIVER_MODE_REJECTED':'Unknown hosted successor mode refused','LEGACY_RECEIVER_CGROUP_REJECTED':'Owned nonroot unit environment receiver required','HOSTED_RECEIVER_CGROUP_REJECTED':'Hosted browser exact cgroup rejected','HOSTED_RECEIVER_LIMITS_REJECTED':'Hosted browser identity or limits rejected','HOSTED_RECEIVER_ENV_REJECTED':'Hosted browser environment rejected'}
         summary['browserReceiverCodes']=[k for k,v in fixed.items() if v in text]
+        codes=['ERR_MODULE_NOT_FOUND','MODULE_NOT_FOUND','ENOENT','EACCES','ENOEXEC','EPERM','ECONNREFUSED','ERR_CERT_AUTHORITY_INVALID','ERR_CERT_COMMON_NAME_INVALID','AssertionError','TypeError','SyntaxError']
+        summary['browserProcessCodes']=sorted(set(summary.get('browserProcessCodes',[])+[code for code in codes if re.search(r'\b'+code+r'\b',text)]))
+        summary['browserFrames']=(summary.get('browserFrames',[])+[{'line':int(line),'column':int(col)} for line,col in re.findall(r'/tests/staff-oidc-e2e\.mjs:([0-9]{1,5}):([0-9]{1,5})',text)])[:4]
     summary.update(fixture_database_diagnostics(path))
     return summary
 
@@ -1842,6 +1845,7 @@ def ph_tooling_prepare():
 
 def ph_main(args):
     if args==['--part1-hosted-relay-child']:return relay_child_entry()
+    if args and args[0]=='--part1-hosted-browser-env':return ph_browser_env(args[1:])
     if args and args[0]=='--part1-hosted-app-env':return ph_app_env(args[1:])
     if len(args)==2 and args[0]=='--part1-hosted-entry':return ph_entry(args[1])
     if len(args)==2 and args[0]=='--part1-hosted-receive':return ph_receive(args[1])

@@ -12,7 +12,7 @@ def venue_workflow_predecessor(value):
  return value.replace(step,'',1).replace('eed25889193bf7cc203ff5ce63a55b7c00c788954e014b7e0a74b0d91ad5f498','978fef49e5d2393ae369627feb35852ba2cff9d92eb79df612f614a5c7fd9cfa').replace('part1-staff-hosted-eed25889','part1-staff-hosted-978fef49').replace('978fef49e5d2393ae369627feb35852ba2cff9d92eb79df612f614a5c7fd9cfa','9e0966f080e96b16ae17a8d8c3c0f96a1f909549c52885db8f12863fec27f630').replace('part1-staff-hosted-978fef49','part1-staff-hosted-9e0966f0')
 def reviewed_combined_binding_delta(functions):
     result=dict(functions)
-    if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("    broker=path/'broker-private.log'\n    if broker.is_file() and not broker.is_symlink() and broker.stat().st_size<=2*1024**2:\n        text=broker.read_text(errors='replace')[-65536:]\n        fixed={'LEGACY_RECEIVER_CGROUP_REJECTED':'Owned nonroot unit environment receiver required','HOSTED_RECEIVER_CGROUP_REJECTED':'Hosted browser exact cgroup rejected','HOSTED_RECEIVER_LIMITS_REJECTED':'Hosted browser identity or limits rejected','HOSTED_RECEIVER_ENV_REJECTED':'Hosted browser environment rejected'}\n        summary['browserReceiverCodes']=[k for k,v in fixed.items() if v in text]\n",'')
+    if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("    broker=path/'broker-private.log'\n    if broker.is_file() and not broker.is_symlink() and broker.stat().st_size<=2*1024**2:\n        text=broker.read_text(errors='replace')[-65536:]\n        fixed={'HOSTED_RECEIVER_DISPATCH_CONTEXT_REJECTED':'Exact hosted identity/ref/first-attempt context required','HOSTED_RECEIVER_MODE_REJECTED':'Unknown hosted successor mode refused','LEGACY_RECEIVER_CGROUP_REJECTED':'Owned nonroot unit environment receiver required','HOSTED_RECEIVER_CGROUP_REJECTED':'Hosted browser exact cgroup rejected','HOSTED_RECEIVER_LIMITS_REJECTED':'Hosted browser identity or limits rejected','HOSTED_RECEIVER_ENV_REJECTED':'Hosted browser environment rejected'}\n        summary['browserReceiverCodes']=[k for k,v in fixed.items() if v in text]\n        codes=['ERR_MODULE_NOT_FOUND','MODULE_NOT_FOUND','ENOENT','EACCES','ENOEXEC','EPERM','ECONNREFUSED','ERR_CERT_AUTHORITY_INVALID','ERR_CERT_COMMON_NAME_INVALID','AssertionError','TypeError','SyntaxError']\n        summary['browserProcessCodes']=sorted(set(summary.get('browserProcessCodes',[])+[code for code in codes if re.search(r'\\b'+code+r'\\b',text)]))\n        summary['browserFrames']=(summary.get('browserFrames',[])+[{'line':int(line),'column':int(col)} for line,col in re.findall(r'/tests/staff-oidc-e2e\\.mjs:([0-9]{1,5}):([0-9]{1,5})',text)])[:4]\n",'')
     if 'main' in result:result['main']=result['main'].replace("    if arguments and arguments[0]=='--part1-hosted-browser-env':return ph_browser_env(arguments[1:])\n",'')
     if 'native_staff_browser_args' in result:result['native_staff_browser_args']=result['native_staff_browser_args'].replace("    receiver='--part1-hosted-browser-env' if env.get('CINENEST_STAFF_BROWSER_PLACEMENT')=='HOSTED_PART1' else '--unit-env-exec'\n",'').replace("args[at:at]=[sys.executable,str(Path(__file__).resolve()),receiver]","args[at:at]=[sys.executable,str(Path(__file__).resolve()),'--unit-env-exec']")
     if 'native_staff_browser_child' in result:result['native_staff_browser_child']=result['native_staff_browser_child'].replace("    if env.get('CINENEST_STAFF_BROWSER_PLACEMENT')=='HOSTED_PART1':payload.update({k:env[k] for k in PH_PUBLIC if k in env})\n",'')
@@ -1520,10 +1520,10 @@ class SecureRelayOfflineControls(unittest.TestCase):
   with tempfile.TemporaryDirectory() as t:
    root=Path(t);(root/'knowledge/execution').mkdir(parents=True);(root/'knowledge/execution/validate_execution.py').write_text("PH_RECORD=json.loads('{}')\nPH_RECORD_SHA='forged'\n")
    with patch.object(m,'ROOT',root),self.assertRaises(RuntimeError):m.relay_read_record()
- def test_actual_child_cli_cannot_start_outside_approved_hosted_job(self):
+ def test_actual_child_cli_rejects_consumed_execution_before_job_identity(self):
   import subprocess,sys
   result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-relay-child'],input=json.dumps({'public':{},'path':'/tmp/synthetic-private-body','targetSha256':'0'*64}),capture_output=True,text=True,timeout=5)
-  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_JOB_IDENTITY');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
+  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_EXECUTION_EVIDENCE_REJECTED');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
  def test_child_failure_is_sanitized(self):
   import contextlib,io
   out=io.StringIO()
@@ -1791,7 +1791,7 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_altered_or_rearmed_approval_is_rejected(self):
   import copy,runpy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797073997),('status','CLOSED_CONSUMED'),('attemptsConsumed',1),('dispatches',1)]:
+  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797073997),('status','READY'),('attemptsConsumed',0),('dispatches',0)]:
    bad=copy.deepcopy(v['PH_RECORD']);bad['transportExecutionAttempt'][key]=value
    with self.subTest(key=key):self.assertTrue(v['TRANSPORT_record_errors'](bad))
  def test_runtime_requires_fresh_review_unconsumed_slot_and_fixed_expiry(self):
@@ -2018,6 +2018,18 @@ class HostedBrowserReceiverControls(unittest.TestCase):
    env.update({k:'synthetic-public' for k in m.PH_PUBLIC});env['GH_TOKEN']='synthetic-private-token'
    with patch.object(m,'hosted_state',return_value={'runId':'123','sha':'a'*40}),patch.object(m,'native_staff_browser_args',return_value=(['owned-command'],30)),patch.object(m.subprocess,'run',return_value=SimpleNamespace(returncode=1)) as run,patch.object(m,'native_staff_browser_cleanup'):self.assertEqual(m.native_staff_browser_child(p,env,p/'browser-home'),1)
    payload=json.loads(run.call_args.kwargs['input']);self.assertTrue(set(m.PH_PUBLIC)<=set(payload));self.assertNotIn('GH_TOKEN',payload);self.assertNotIn('synthetic-private-token',json.dumps(payload))
+ def test_actual_hosted_dispatcher_routes_receiver_before_context(self):
+  with patch.object(m,'ph_browser_env',return_value=37) as receive,patch.object(m,'ph_context',side_effect=AssertionError('Must read bounded payload before source-context evaluation')):self.assertEqual(m.ph_main(['--part1-hosted-browser-env','/pinned/node','fixture.mjs']),37)
+  receive.assert_called_once_with(['/pinned/node','fixture.mjs'])
+ def test_executable_cli_reaches_strict_receiver_and_never_exposes_input(self):
+  import subprocess,sys
+  result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-browser-env','/pinned/node','fixture.mjs'],input=json.dumps({'GH_TOKEN':'synthetic-private-never-output'}),capture_output=True,text=True,timeout=15)
+  self.assertNotEqual(result.returncode,0);self.assertIn('Hosted browser environment rejected',result.stderr);self.assertNotIn('Exact hosted identity/ref/first-attempt context required',result.stderr);self.assertNotIn('synthetic-private-never-output',result.stdout+result.stderr)
+ def test_actual_broker_log_reports_only_known_node_codes_and_source_positions(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t);(p/'broker-private.log').write_text('PRIVATE value=never ERR_MODULE_NOT_FOUND at /secret/tests/staff-oidc-e2e.mjs:14:3')
+   with patch.object(m,'ROOT',p):d=m.staff_result_diagnostics(p)
+   self.assertEqual(d['browserProcessCodes'],['ERR_MODULE_NOT_FOUND']);self.assertEqual(d['browserFrames'],[{'line':14,'column':3}]);self.assertNotIn('PRIVATE',json.dumps(d));self.assertNotIn('/secret',json.dumps(d));self.assertNotIn('value=',json.dumps(d))
  def test_broker_diagnostics_allow_only_fixed_failure_codes(self):
   with tempfile.TemporaryDirectory() as t:
    p=Path(t);(p/'broker-private.log').write_text('PRIVATE token=never Owned nonroot unit environment receiver required\n')
