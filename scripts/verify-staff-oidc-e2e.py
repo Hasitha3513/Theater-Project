@@ -2059,8 +2059,8 @@ def relay_execute(path,reference):
     finally:PH_ACTIVE_RELAY=None
 
 
-RELAY_RUNTIME_REQUEST='022ffd72a55cee604c993a722ddbcf34a8302d86b7ba05de9957ccdb5f887ac9'
-RELAY_RUNTIME_OWNER_EVIDENCE='4769ec9c0ed72b2815e273e77921514afffded1832dec9a42127ce0e51362dd8'
+RELAY_RUNTIME_REQUEST='8fa37d1385aee0aeee2d80fb323657545e02026fe3804c22ccd9376e2a49cce1'
+RELAY_RUNTIME_OWNER_EVIDENCE='6c43935c4330bb3afe90afaab51b6234e51c204f8982806c667709e4ac7d466c'
 
 def relay_read_record():
     # Parse only the inert canonical record, never execute/compile the historical validator.
@@ -2079,7 +2079,7 @@ def relay_child_authority():
     record=relay_read_record();source=record.get('transportSourceAuthority',{});approved=record.get('transportExecutionAttempt',{})
     if source.get('status')!='APPROVED' or source.get('requestSha256')!=RELAY_SOURCE_REQUEST or source.get('ownerEvidenceSha256')!='ac58c3447276a80c5e4558851e0af93f3fb3a2a661f8e6fd82d989f91d20c417' or digest_bytes(source.get('requestRaw','').encode())!=RELAY_SOURCE_REQUEST:raise RuntimeError('Relay genuine source evidence mismatch')
     if approved.get('status')!='READY' or approved.get('attemptsConsumed')!=0 or approved.get('ownerApproval')!='APPROVED' or approved.get('requestSha256')!=RELAY_RUNTIME_REQUEST or digest_bytes(approved.get('requestRaw','').encode())!=RELAY_RUNTIME_REQUEST or approved.get('ownerEvidenceSha256')!=RELAY_RUNTIME_OWNER_EVIDENCE or approved.get('mode') not in ['DB_TRANSPORT_ONLY','STAFF_SYNTHETIC_WITH_TRANSPORT']:raise RuntimeError('Relay genuine execution evidence mismatch')
-    if approved.get('dispatchNotAfterEpoch')!=1797033797 or not 1796947397<=time.time()<1797033797:raise RuntimeError('Combined hosted dispatch approval expired or not active')
+    if approved.get('dispatchNotAfterEpoch')!=1797042151 or not 1796955751<=time.time()<1797042151:raise RuntimeError('Combined hosted dispatch approval expired or not active')
     relay_limits(approved)
     fixed={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_ACTOR':'Hasitha3513','GITHUB_TRIGGERING_ACTOR':'Hasitha3513','GITHUB_REF':'refs/heads/'+PH_BRANCH,'CINENEST_PART1_HOSTED_REQUEST':RELAY_RUNTIME_REQUEST}
     if any(os.environ.get(k)!=v for k,v in fixed.items()):raise RuntimeError('Relay genuine job identity mismatch')
@@ -2247,7 +2247,7 @@ def relay_unit_arguments(path,target,seconds):
     ip=ipaddress.IPv4Address(target)
     if not ip.is_private or ip.is_loopback or ip.is_link_local:raise RuntimeError('Relay target invalid')
     unit='cinenest-part1-relay-'+os.environ['GITHUB_RUN_ID']
-    command=['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--wait','--pipe','--collect','--slice='+ph_slice(),'--unit='+unit,'--working-directory='+str(ROOT)]
+    command=['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--wait','--pipe','--slice='+ph_slice(),'--unit='+unit,'--working-directory='+str(ROOT)]
     properties=['Description='+relay_description(path,os.environ['GITHUB_RUN_ID']),'CPUQuota=10%','MemoryMax=64M','MemorySwapMax=0','TasksMax=32','RuntimeMaxSec='+str(seconds),'TimeoutStopSec=5','KillMode=control-group','NoNewPrivileges=yes','CapabilityBoundingSet=','PrivateDevices=yes','ProtectSystem=strict','ProtectHome=read-only','ReadWritePaths='+str(path),'IPAddressDeny=any','IPAddressAllow=localhost '+str(ip)+'/32','IPAccounting=yes','RestrictAddressFamilies=AF_INET AF_UNIX','RestrictSUIDSGID=yes','LockPersonality=yes','SystemCallArchitectures=native','SystemCallFilter=~@keyring @reboot @swap','InaccessiblePaths=-/home/hasitha-wijerathna/.local/share/cinenest/owner-keys -/home/hasitha-wijerathna/.config/gcloud -/home/runner/.config/gcloud -/home/runner/.aws -/home/runner/.ssh']
     command+=['--property='+p for p in properties]
     # Only public job identity and source/session identifiers; no bearer, DB password or credential environment.
@@ -2383,11 +2383,13 @@ def relay_stop(path):
     if info.get('unit')!=unit or any(info.get(k)!=state[k] for k in ['requestSha256','runId','sha','path']):raise RuntimeError('Relay cleanup identity mismatch')
     description=relay_description(path,state['runId'])
     if info.get('description')!=description:raise RuntimeError('Relay cleanup identity mismatch')
-    before=subprocess.run(['systemctl','show',unit,'--property=LoadState','--property=Description','--property=User'],capture_output=True,text=True,timeout=5)
+    before=subprocess.run(['systemctl','show',unit,'--property=LoadState','--property=Description','--property=User','--property=ActiveState'],capture_output=True,text=True,timeout=5)
     properties=dict(line.split('=',1) for line in before.stdout.splitlines() if '=' in line)
     already_absent=before.returncode==0 and properties.get('LoadState')=='not-found' or before.returncode!=0 and any(x in before.stderr.lower() for x in ['not found','could not be found'])
     if not already_absent:
         if before.returncode!=0 or properties.get('Description')!=description or properties.get('User')!=str(os.getuid()):raise RuntimeError('Relay cleanup foreign unit refused')
+        # Only the already verified owned failed unit may be released for collection.
+        if properties.get('ActiveState')=='failed':subprocess.run(['sudo','-n','systemctl','reset-failed',unit],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5)
         subprocess.run(['sudo','-n','systemctl','stop',unit],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10)
 
     check=subprocess.run(['systemctl','show',unit,'--property=LoadState','--property=ActiveState'],capture_output=True,text=True,timeout=10)
@@ -2595,9 +2597,9 @@ def ph_combined_ci(opener,headers):
         if not rows or rows[0].get('status')!='completed' or rows[0].get('conclusion')!='success':raise RuntimeError('Mandatory exact-head CI not successful')
 
 def ph_combined_history(history,run_id,sha):
-    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),48507305940:('d860f4c87d32a85a2ee83e266aa89bcc13082b6f','success'),48604767729:('0c54e9f523b14e4c982815fabf9e2a5b3c7579a2','failure'),int(run_id):(sha,None)}
+    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),48507305940:('d860f4c87d32a85a2ee83e266aa89bcc13082b6f','success'),48604767729:('0c54e9f523b14e4c982815fabf9e2a5b3c7579a2','failure'),48692726308:('9e886d95cf174477d1fe8bc27dce71323610714b','failure'),int(run_id):(sha,None)}
     rows=history.get('workflow_runs',[])
-    if history.get('total_count')!=11 or len(rows)!=11 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Combined hosted attempt already dispatched or history ambiguous')
+    if history.get('total_count')!=12 or len(rows)!=12 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Combined hosted attempt already dispatched or history ambiguous')
     if any(x.get('head_sha')!=ids[x['id']][0] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!=ids[x['id']][1]) for x in rows):raise RuntimeError('Combined consumed/current source history differs')
 
 def relay_limits(approved):
