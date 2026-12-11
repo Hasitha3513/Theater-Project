@@ -2059,8 +2059,8 @@ def relay_execute(path,reference):
     finally:PH_ACTIVE_RELAY=None
 
 
-RELAY_RUNTIME_REQUEST='8fa37d1385aee0aeee2d80fb323657545e02026fe3804c22ccd9376e2a49cce1'
-RELAY_RUNTIME_OWNER_EVIDENCE='6c43935c4330bb3afe90afaab51b6234e51c204f8982806c667709e4ac7d466c'
+RELAY_RUNTIME_REQUEST='9e0966f080e96b16ae17a8d8c3c0f96a1f909549c52885db8f12863fec27f630'
+RELAY_RUNTIME_OWNER_EVIDENCE='2e7b0710d671f0429d0c38cccbd40404267c2029aecf27f250da7cee0917b94f'
 
 def relay_read_record():
     # Parse only the inert canonical record, never execute/compile the historical validator.
@@ -2079,7 +2079,7 @@ def relay_child_authority():
     record=relay_read_record();source=record.get('transportSourceAuthority',{});approved=record.get('transportExecutionAttempt',{})
     if source.get('status')!='APPROVED' or source.get('requestSha256')!=RELAY_SOURCE_REQUEST or source.get('ownerEvidenceSha256')!='ac58c3447276a80c5e4558851e0af93f3fb3a2a661f8e6fd82d989f91d20c417' or digest_bytes(source.get('requestRaw','').encode())!=RELAY_SOURCE_REQUEST:raise RuntimeError('Relay genuine source evidence mismatch')
     if approved.get('status')!='READY' or approved.get('attemptsConsumed')!=0 or approved.get('ownerApproval')!='APPROVED' or approved.get('requestSha256')!=RELAY_RUNTIME_REQUEST or digest_bytes(approved.get('requestRaw','').encode())!=RELAY_RUNTIME_REQUEST or approved.get('ownerEvidenceSha256')!=RELAY_RUNTIME_OWNER_EVIDENCE or approved.get('mode') not in ['DB_TRANSPORT_ONLY','STAFF_SYNTHETIC_WITH_TRANSPORT']:raise RuntimeError('Relay genuine execution evidence mismatch')
-    if approved.get('dispatchNotAfterEpoch')!=1797042151 or not 1796955751<=time.time()<1797042151:raise RuntimeError('Combined hosted dispatch approval expired or not active')
+    if approved.get('dispatchNotAfterEpoch')!=1797046087 or not 1796959687<=time.time()<1797046087:raise RuntimeError('Combined hosted dispatch approval expired or not active')
     relay_limits(approved)
     fixed={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_ACTOR':'Hasitha3513','GITHUB_TRIGGERING_ACTOR':'Hasitha3513','GITHUB_REF':'refs/heads/'+PH_BRANCH,'CINENEST_PART1_HOSTED_REQUEST':RELAY_RUNTIME_REQUEST}
     if any(os.environ.get(k)!=v for k,v in fixed.items()):raise RuntimeError('Relay genuine job identity mismatch')
@@ -2284,10 +2284,20 @@ def relay_wait_database(identifier):
 
 def relay_password_checks(path,identifier,env):
     state,approved=relay_authority()
-    if not isinstance(identifier,str) or __import__('re').fullmatch('[a-f0-9]{64}',identifier) is None or approved.get('authenticationProbes')!=2 or state.get('relayContainerId')!=identifier or state.get('relayDatabaseReady')!='PASS':raise RuntimeError('Separate bounded PostgreSQL authentication authority missing')
+    if not isinstance(identifier,str) or __import__('re').fullmatch('[a-f0-9]{64}',identifier) is None or approved.get('authenticationProbes')!=2 or state.get('relayContainerId')!=identifier or state.get('relayDatabaseReady')!='PASS' or state.get('relayTransportReady')!='PASS' or not isinstance(state.get('relayNetworkId'),str) or __import__('re').fullmatch('[a-f0-9]{64}',state['relayNetworkId']) is None:raise RuntimeError('Separate bounded PostgreSQL authentication authority missing')
+    # Test the same authenticated server interface used by the relay, not initdb's
+    # separate container-loopback trust path. Preserve the exact TLS hostname.
+    try:target=relay_read_target(path,state.get('relayTargetSha256'))
+    except (OSError,ValueError,TypeError):raise RuntimeError('Relay authentication target unavailable') from None
+    if not isinstance(target,dict):raise RuntimeError('Relay authentication target invalid')
+    if any(target.get(k)!=state.get(k) for k in ['requestSha256','runId','sha','path']) or target.get('containerId')!=identifier or target.get('networkId')!=state.get('relayNetworkId') or target.get('targetPort')!=5432:raise RuntimeError('Relay authentication target/session mismatch')
+    try:
+        address=__import__('ipaddress').IPv4Address(target['target'])
+        if not any(address in __import__('ipaddress').ip_network(n) for n in ['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16']):raise ValueError()
+    except (KeyError,TypeError,ValueError):raise RuntimeError('Relay authentication target invalid') from None
     password=env.get('POSTGRES_PASSWORD')
     if not isinstance(password,str) or not password:raise RuntimeError('Synthetic database password unavailable')
-    base=['docker','exec','--env','PGPASSWORD','--env','LC_ALL=C',identifier,'psql','--no-password','-X','-t','-A','host=localhost hostaddr=127.0.0.1 port=5432 dbname=cinenest_test user=cinenest_test sslmode=verify-full sslrootcert=/tmp/cinenest-tls/ca.crt','--command','SELECT 1']
+    base=['docker','exec','--env','PGPASSWORD','--env','LC_ALL=C',identifier,'psql','--no-password','-X','-t','-A','host=localhost hostaddr='+str(address)+' port=5432 dbname=cinenest_test user=cinenest_test sslmode=verify-full sslrootcert=/tmp/cinenest-tls/ca.crt','--command','SELECT 1']
     for invalid in [False,True]:
         pdb_count('authenticationProbes',2)
         private=original_runtime_environment();private.update(PGPASSWORD='invalid-'+__import__('secrets').token_hex(24) if invalid else password,LC_ALL='C',LANG='C')
@@ -2520,13 +2530,15 @@ class HostedRelayTransport(utility.QualificationTransport):
         seconds=min(480 if self.approval['mode']=='DB_TRANSPORT_ONLY' else 1680,int(deadline-time.monotonic()),int(ph_budget(ph_state())))
         if seconds<5:raise RuntimeError('Relay cleanup reserve unavailable')
         target.update({k:self.binding[k] for k in ['requestSha256','runId','sha','path']});target['deadlineEpoch']=time.time()+seconds
-        utility.private_json(path/'relay-target.json',target);unit,command,public=relay_unit_arguments(path,target['target'],seconds)
+        utility.private_json(path/'relay-target.json',target)
+        target_sha=digest(path/'relay-target.json');state=ph_state();state['relayTargetSha256']=target_sha;ph_save(state)
+        unit,command,public=relay_unit_arguments(path,target['target'],seconds)
         relay_require_absent(unit)
         utility.private_json(path/'relay-process.json',dict({k:self.binding[k] for k in ['requestSha256','runId','sha','path']},unit=unit,description=relay_description(path,self.binding['runId'])))
         proc=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env={'PATH':os.environ['PATH'],'HOME':os.environ['HOME']})
         self.process=proc;self.capture=RelayOutputCapture(proc.stdout)
         try:
-            proc.stdin.write(json.dumps({'public':public,'path':str(path),'targetSha256':digest(path/'relay-target.json')}).encode());proc.stdin.close()
+            proc.stdin.write(json.dumps({'public':public,'path':str(path),'targetSha256':target_sha}).encode());proc.stdin.close()
             limit=time.monotonic()+min(30,seconds)
             while time.monotonic()<limit:
                 ready=path/'relay-ready.json'
@@ -2597,9 +2609,9 @@ def ph_combined_ci(opener,headers):
         if not rows or rows[0].get('status')!='completed' or rows[0].get('conclusion')!='success':raise RuntimeError('Mandatory exact-head CI not successful')
 
 def ph_combined_history(history,run_id,sha):
-    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),48507305940:('d860f4c87d32a85a2ee83e266aa89bcc13082b6f','success'),48604767729:('0c54e9f523b14e4c982815fabf9e2a5b3c7579a2','failure'),48692726308:('9e886d95cf174477d1fe8bc27dce71323610714b','failure'),int(run_id):(sha,None)}
+    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),48507305940:('d860f4c87d32a85a2ee83e266aa89bcc13082b6f','success'),48604767729:('0c54e9f523b14e4c982815fabf9e2a5b3c7579a2','failure'),48692726308:('9e886d95cf174477d1fe8bc27dce71323610714b','failure'),48700894496:('d62bf45f7e3a23952b7c5891069595eeea60e57f','failure'),int(run_id):(sha,None)}
     rows=history.get('workflow_runs',[])
-    if history.get('total_count')!=12 or len(rows)!=12 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Combined hosted attempt already dispatched or history ambiguous')
+    if history.get('total_count')!=13 or len(rows)!=13 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Combined hosted attempt already dispatched or history ambiguous')
     if any(x.get('head_sha')!=ids[x['id']][0] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!=ids[x['id']][1]) for x in rows):raise RuntimeError('Combined consumed/current source history differs')
 
 def relay_limits(approved):
