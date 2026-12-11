@@ -46,6 +46,10 @@ class DatabaseScopedAuthorization implements ScopedAuthorization {
     @Transactional
     public boolean permits(UUID actor, UUID venue, String action, boolean lock) {
         if (actor == null || venue == null) return false;
+        if(Set.of("inventory.read","inventory.block.create").contains(action)){
+            var caller=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if(CredentialEpochSessions.operational(caller))return matchedOperationalGrant(actor,venue,action,lock).isPresent();
+        }
         if(Set.of("operations.synthetic.read","operations.synthetic.record","operations.synthetic.assign","operations.synthetic.review","operations.synthetic.handoff.retry").contains(action)){
             var caller=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
             if(CredentialEpochSessions.operational(caller)){
@@ -139,7 +143,7 @@ class DatabaseScopedAuthorization implements ScopedAuthorization {
             case "commercial.policy.activate", "commercial.policy.approval.intake",
                  "bank.trusted.read", "bank.trusted.ingest", "bank.trusted.verify", "bank.trusted.allocate",
                  "bank.trusted.reconcile", "bank.trusted.evidence.read", "bank.trusted.refund.reserve", "bank.trusted.refund.review",
-                 "booking.cinema.read", "guest.cinema.read", "guest.eligibility.review", "guest.cinema.admission.read", "guest.cinema.check-in", "booking.cinema.session.read", "booking.cinema.session.start", "booking.cinema.session.checkout",
+                 "booking.cinema.read", "inventory.read", "inventory.block.create", "guest.cinema.read", "guest.eligibility.review", "guest.cinema.admission.read", "guest.cinema.check-in", "booking.cinema.session.read", "booking.cinema.session.start", "booking.cinema.session.checkout",
                  "operations.synthetic.read", "operations.synthetic.record", "operations.synthetic.assign", "operations.synthetic.review", "operations.synthetic.handoff.retry" -> "STAFF";
             case "commercial.hold.create", "commercial.quote.issue" -> "CUSTOMER";
             default -> null;

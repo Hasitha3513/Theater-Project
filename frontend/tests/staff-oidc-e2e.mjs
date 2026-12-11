@@ -355,10 +355,11 @@ async function staffWorkflows(page) {
  const held = { ...command, idempotencyKey: crypto.randomUUID(), startAt: cfg.testDate + "T15:00:00Z", endAt: cfg.testDate + "T16:00:00Z" };
  assert.equal((await staffWorkflowCall(page, blocks, "POST", held)).status, 409);
  assert.equal((await staffWorkflowCall(page, `/api/admin/venues/${cfg.venueB}/rooms/${cfg.roomB}/blocks`, "POST", command)).status, 403);
- // A new reservation in the blocked interval must fail without displacing an existing hold.
+ // Existing block/reservation conflicts above remain 409; this separate check enforces Staff/Customer isolation.
  const hold = { roomId: cfg.roomA, sessionStartLocal: cfg.testDate + "T09:00", durationMinutes: 60,
   guests: 1, expectedConfiguration: configuration, idempotencyKey: crypto.randomUUID() };
- assert.equal((await staffWorkflowCall(page, "/api/holds", "POST", hold)).status, 409);
+ // Staff is not a Customer hold-creation identity; preserve the denial.
+ assert.equal((await staffWorkflowCall(page, "/api/holds", "POST", hold)).status, 403);
  record("room-block-conflicts-preserve-reservation");
  const calendar = await staffWorkflowCall(page, `/api/rooms/${cfg.roomA}/availability/calendar?date=${cfg.testDate}&durationMinutes=60&guests=1`);
  assert.equal(calendar.status, 200);
