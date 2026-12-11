@@ -9,7 +9,7 @@ def venue_workflow_predecessor(value):
  # ONLY the new exact venue regression step, then compare every remaining byte.
  step="      - name: Venue-code fixture regression\n        if: env.V42_FOCUSED != 'true' && steps.classify.outputs.category != 'INERT_ONLY'\n        run: python3 -B scripts/test-staff-oidc-e2e.py VenueCodeFixtureControls\n"
  if value.count(step)!=1:raise AssertionError('Exact admitted venue regression step missing or duplicated')
- return value.replace(step,'',1).replace('978fef49e5d2393ae369627feb35852ba2cff9d92eb79df612f614a5c7fd9cfa','9e0966f080e96b16ae17a8d8c3c0f96a1f909549c52885db8f12863fec27f630').replace('part1-staff-hosted-978fef49','part1-staff-hosted-9e0966f0')
+ return value.replace(step,'',1).replace('eed25889193bf7cc203ff5ce63a55b7c00c788954e014b7e0a74b0d91ad5f498','978fef49e5d2393ae369627feb35852ba2cff9d92eb79df612f614a5c7fd9cfa').replace('part1-staff-hosted-eed25889','part1-staff-hosted-978fef49').replace('978fef49e5d2393ae369627feb35852ba2cff9d92eb79df612f614a5c7fd9cfa','9e0966f080e96b16ae17a8d8c3c0f96a1f909549c52885db8f12863fec27f630').replace('part1-staff-hosted-978fef49','part1-staff-hosted-9e0966f0')
 def reviewed_combined_binding_delta(functions):
     result=dict(functions)
     if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("    broker=path/'broker-private.log'\n    if broker.is_file() and not broker.is_symlink() and broker.stat().st_size<=2*1024**2:\n        text=broker.read_text(errors='replace')[-65536:]\n        fixed={'LEGACY_RECEIVER_CGROUP_REJECTED':'Owned nonroot unit environment receiver required','HOSTED_RECEIVER_CGROUP_REJECTED':'Hosted browser exact cgroup rejected','HOSTED_RECEIVER_LIMITS_REJECTED':'Hosted browser identity or limits rejected','HOSTED_RECEIVER_ENV_REJECTED':'Hosted browser environment rejected'}\n        summary['browserReceiverCodes']=[k for k,v in fixed.items() if v in text]\n",'')
@@ -1520,10 +1520,10 @@ class SecureRelayOfflineControls(unittest.TestCase):
   with tempfile.TemporaryDirectory() as t:
    root=Path(t);(root/'knowledge/execution').mkdir(parents=True);(root/'knowledge/execution/validate_execution.py').write_text("PH_RECORD=json.loads('{}')\nPH_RECORD_SHA='forged'\n")
    with patch.object(m,'ROOT',root),self.assertRaises(RuntimeError):m.relay_read_record()
- def test_actual_child_cli_rejects_consumed_execution_before_job_identity(self):
+ def test_actual_child_cli_cannot_start_outside_approved_hosted_job(self):
   import subprocess,sys
   result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-relay-child'],input=json.dumps({'public':{},'path':'/tmp/synthetic-private-body','targetSha256':'0'*64}),capture_output=True,text=True,timeout=5)
-  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_EXECUTION_EVIDENCE_REJECTED');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
+  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_JOB_IDENTITY');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
  def test_child_failure_is_sanitized(self):
   import contextlib,io
   out=io.StringIO()
@@ -1781,7 +1781,7 @@ class SecureRelayDatabaseControls(unittest.TestCase):
    p=Path(t);f=p/'relay-failure.json';f.write_text(json.dumps({'code':'synthetic-private'}));f.chmod(0o600);self.assertNotIn('synthetic-private',json.dumps(m.relay_diagnostics(p)));f.chmod(0o644);self.assertEqual(m.relay_diagnostics(p)['code'],'RELAY_EVIDENCE_CUSTODY')
  def test_lightweight_reader_fits_approved_64mib_limit(self):
   import subprocess,sys
-  code="import resource,runpy,json;resource.setrlimit(resource.RLIMIT_AS,(64*1024**2,64*1024**2));m=runpy.run_path('scripts/verify-staff-oidc-e2e.py');r=m['relay_read_record']();assert r['transportExecutionAttempt']['requestSha256']=='978fef49e5d2393ae369627feb35852ba2cff9d92eb79df612f614a5c7fd9cfa';print(next(x.split()[1] for x in open('/proc/self/status') if x.startswith('VmHWM:')))"
+  code="import resource,runpy,json;resource.setrlimit(resource.RLIMIT_AS,(64*1024**2,64*1024**2));m=runpy.run_path('scripts/verify-staff-oidc-e2e.py');r=m['relay_read_record']();assert r['transportExecutionAttempt']['requestSha256']=='eed25889193bf7cc203ff5ce63a55b7c00c788954e014b7e0a74b0d91ad5f498';print(next(x.split()[1] for x in open('/proc/self/status') if x.startswith('VmHWM:')))"
   result=subprocess.run([sys.executable,'-B','-c',code],cwd=R,capture_output=True,text=True,timeout=10);self.assertEqual(result.returncode,0);self.assertLess(int(result.stdout.strip()),65536)
 
 class CombinedTransportAdmissionControls(unittest.TestCase):
@@ -1791,14 +1791,14 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_altered_or_rearmed_approval_is_rejected(self):
   import copy,runpy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797068442),('status','READY'),('attemptsConsumed',0),('dispatches',0)]:
+  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797073997),('status','CLOSED_CONSUMED'),('attemptsConsumed',1),('dispatches',1)]:
    bad=copy.deepcopy(v['PH_RECORD']);bad['transportExecutionAttempt'][key]=value
    with self.subTest(key=key):self.assertTrue(v['TRANSPORT_record_errors'](bad))
  def test_runtime_requires_fresh_review_unconsumed_slot_and_fixed_expiry(self):
   import copy,runpy
-  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));record=copy.deepcopy(v['PH_RECORD']);record['qualification']['correctedFixtureSourcePreparation']={'result':'PASS'};record['transportExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0);g=v['TRANSPORT_runtime_errors'].__globals__
-  with patch.dict(g,{'PH_errors':lambda:[],'PH_RECORD':record}),patch.object(m.time,'time',return_value=1796982042):self.assertEqual(v['TRANSPORT_runtime_errors'](),[])
-  for now in [1796982040,1797068441,1797068442]:
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));record=copy.deepcopy(v['PH_RECORD']);record['qualification']['receiverSourcePreparation']={'result':'PASS'};record['transportExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0);g=v['TRANSPORT_runtime_errors'].__globals__
+  with patch.dict(g,{'PH_errors':lambda:[],'PH_RECORD':record}),patch.object(m.time,'time',return_value=1796987597):self.assertEqual(v['TRANSPORT_runtime_errors'](),[])
+  for now in [1796987595,1797073996,1797073997]:
    with patch.dict(g,{'PH_errors':lambda:[],'PH_RECORD':record}),patch.object(m.time,'time',return_value=now):self.assertTrue(v['TRANSPORT_runtime_errors']())
   record['transportExecutionAttempt'].update(status='CLOSED_CONSUMED',attemptsConsumed=1,dispatches=1)
   with patch.dict(g,{'PH_errors':lambda:[],'PH_RECORD':record}):self.assertTrue(v['TRANSPORT_runtime_errors']())
@@ -1824,11 +1824,11 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
   listener=Listener()
   with patch.object(m,'relay_pump',return_value=0):result=m.relay_serve(listener,lambda:Client(),time.time()+8,512,threading.Event(),maximum_concurrent=4)
   self.assertEqual(listener.calls,512);self.assertEqual(result['accepted'],512);self.assertLessEqual(result['maximumConcurrentObserved'],4);self.assertTrue(result['stopped']);self.assertTrue(listener.closed)
- def test_single_new_history_slot_preserves_thirteen_consumed_runs(self):
+ def test_single_new_history_slot_preserves_fourteen_consumed_runs(self):
   import ast,inspect,copy
   node=next(n for n in ast.walk(ast.parse(inspect.getsource(m.ph_combined_history))) if isinstance(n,ast.Dict));ids={ast.literal_eval(k):ast.literal_eval(v) for k,v in zip(node.keys,node.values) if isinstance(k,ast.Constant)}
-  rows=[{'id':k,'head_sha':v[0],'conclusion':v[1],'head_branch':m.PH_BRANCH} for k,v in ids.items()]+[{'id':99999,'head_sha':'a'*40,'conclusion':None,'head_branch':m.PH_BRANCH}];history={'total_count':14,'workflow_runs':rows};m.ph_combined_history(history,'99999','a'*40)
-  for bad in [dict(history,total_count=15),dict(history,workflow_runs=rows[:-1]),dict(history,workflow_runs=[dict(rows[0],head_sha='b'*40),*rows[1:]])]:
+  rows=[{'id':k,'head_sha':v[0],'conclusion':v[1],'head_branch':m.PH_BRANCH} for k,v in ids.items()]+[{'id':99999,'head_sha':'a'*40,'conclusion':None,'head_branch':m.PH_BRANCH}];history={'total_count':15,'workflow_runs':rows};m.ph_combined_history(history,'99999','a'*40)
+  for bad in [dict(history,total_count=16),dict(history,workflow_runs=rows[:-1]),dict(history,workflow_runs=[dict(rows[0],head_sha='b'*40),*rows[1:]])]:
    with self.assertRaises(RuntimeError):m.ph_combined_history(bad,'99999','a'*40)
  def test_exact_head_ci_required_before_runtime_reservation(self):
   import io,copy
@@ -1927,7 +1927,7 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_new_slot_cannot_inherit_previous_preparation_or_override_old_history(self):
   import runpy,copy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));record=copy.deepcopy(v['PH_RECORD']);g=v['TRANSPORT_runtime_errors'].__globals__
-  record['qualification'].pop('correctedFixtureSourcePreparation',None)
+  record['qualification'].pop('receiverSourcePreparation',None)
   with patch.dict(g,{'PH_errors':lambda:[],'PH_RECORD':record}),patch.object(m.time,'time',return_value=record['transportExecutionAttempt']['approvedAtEpoch']+1):self.assertTrue(v['TRANSPORT_runtime_errors']())
   self.assertEqual(record['previousCombinedExecutionAttempt']['requestSha256'],'f3bbdaa80b4e40c8eb2996379a402e452010d4dfbfb58e5ddf5ccedba034d928');self.assertEqual(record['previousCombinedExecutionAttempt']['dispatches'],1)
   bad=copy.deepcopy(record);bad['transportExecutionAttempt']['requestSha256']=bad['previousCombinedExecutionAttempt']['requestSha256'];self.assertTrue(v['TRANSPORT_record_errors'](bad))
