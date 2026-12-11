@@ -143,6 +143,9 @@ jobs:
             node --version
             test "$(npm --version)" = "11.19.1"
           fi
+      - name: Venue-code fixture regression
+        if: env.V42_FOCUSED != 'true' && steps.classify.outputs.category != 'INERT_ONLY'
+        run: python3 -B scripts/test-staff-oidc-e2e.py VenueCodeFixtureControls
       - name: Bounded checksum-pinned Maven distribution preparation
         if: env.V42_FOCUSED != 'true' && steps.classify.outputs.category != 'INERT_ONLY'
         run: python3 -B scripts/verify-hosted-containers.py --prepare-toolchain

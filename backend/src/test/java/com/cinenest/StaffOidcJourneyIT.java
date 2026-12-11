@@ -36,7 +36,7 @@ class StaffOidcJourneyIT {
     static void seedStaffWorkflows(JdbcClient db){
         for(UUID venue:List.of(VENUE_A,VENUE_B)){
             MINIMUMS.put(venue,UUID.randomUUID());
-            db.sql("INSERT INTO cinenest_rooms.venue(venue_id,code,display_name,timezone,cleaning_buffer_minutes,enabled) VALUES(:v,:c,'Synthetic Staff test venue','UTC',0,true)").param("v",venue).param("c","S"+venue.toString().replace("-","")).update();
+            db.sql("INSERT INTO cinenest_rooms.venue(venue_id,code,display_name,timezone,cleaning_buffer_minutes,enabled) VALUES(:v,:c,'Synthetic Staff test venue','UTC',0,true)").param("v",venue).param("c","S"+venue.toString().replace("-","").toUpperCase(java.util.Locale.ROOT)).update();
             db.sql("INSERT INTO cinenest_rooms.venue_operating_window SELECT :v,d,0,1440 FROM generate_series(1,7)d").param("v",venue).update();
             db.sql("INSERT INTO cinenest_rooms.minimum_session_policy(policy_id,venue_id,revision,minimum_minutes,effective_from,approval_reference,approved_by) VALUES(:p,:v,1,60,clock_timestamp()-interval '1 hour','SYNTHETIC_TEST_ONLY',:a)").param("p",MINIMUMS.get(venue)).param("v",venue).param("a",STAFF).update();
         }

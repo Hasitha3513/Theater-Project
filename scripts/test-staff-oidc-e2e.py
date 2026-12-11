@@ -4,14 +4,15 @@ from pathlib import Path
 from unittest.mock import patch
 sys.dont_write_bytecode=True
 R=Path(__file__).resolve().parents[1];spec=importlib.util.spec_from_file_location('staff_runner',R/'scripts/verify-staff-oidc-e2e.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-def ph_legacy_workflow_projection(value):
- value=value.split('\n  part1-staff-hosted:',1)[0]
- block='      part1_staff_hosted:\n        description: Exact-admitted single-use Part1 synthetic Staff successor\n        type: boolean\n        default: false\n'
- if value.count(block)!=1:raise AssertionError('Exact new workflow input missing or duplicated')
- value=value.replace(block,'',1).replace(' || inputs.part1_staff_hosted','').replace(' && !inputs.part1_staff_hosted','')
- return value
+def venue_workflow_predecessor(value):
+ # The current reviewed baseline includes all13 consumed hosted slots. Remove
+ # ONLY the new exact venue regression step, then compare every remaining byte.
+ step="      - name: Venue-code fixture regression\n        if: env.V42_FOCUSED != 'true' && steps.classify.outputs.category != 'INERT_ONLY'\n        run: python3 -B scripts/test-staff-oidc-e2e.py VenueCodeFixtureControls\n"
+ if value.count(step)!=1:raise AssertionError('Exact admitted venue regression step missing or duplicated')
+ return value.replace(step,'',1)
 def reviewed_combined_binding_delta(functions):
     result=dict(functions)
+    if 'ph_admission' in result:result['ph_admission']=result['ph_admission'].replace("return dict(state,fixtureSqlAdmission=state.get('effectiveFixtureSqlAdmission',state['fixtureSqlAdmission']))",'return state')
     if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("    expected_groups=PART1_GROUPS if ph_combined_mode() else GROUPS\n",'').replace('expected_groups','GROUPS')
     if 'tls_readiness' in result:result['tls_readiness']=result['tls_readiness'].replace("pdb_count('tlsConnections',2);",'')
     if 'ph_cleanup' in result:result['ph_cleanup']=result['ph_cleanup'].replace("'database':relay_database_diagnostics(path,s),",'')
@@ -149,8 +150,8 @@ class StaffGuards(unittest.TestCase):
   # This source successor must preserve the entire current approved CI, including
   # later independently approved hosted/container amendments, not an obsolete prefix.
   current=(R/'.github/workflows/foundation.yml').read_text()
-  approved=subprocess.check_output(['git','show','8f345990e64cc678405ba5f93dd97babc4b0a186:.github/workflows/foundation.yml'],cwd=R,text=True)
-  self.assertEqual(ph_legacy_workflow_projection(current),approved)
+  approved=subprocess.check_output(['git','show','5f492b52c53d53215f0b2a86f582c5499f5f8106:.github/workflows/foundation.yml'],cwd=R,text=True)
+  self.assertEqual(venue_workflow_predecessor(current),approved)
   job=current.split('\n  staff-oidc:\n')[1]
   self.assertLess(job.index('--hosted-native-tools'),job.index('--hosted-execute'))
   self.assertIn('if: always()',job);self.assertNotIn('continue-on-error:',job);self.assertNotIn(': write',job);self.assertIn('timeout-minutes: 47',job)
@@ -466,7 +467,7 @@ class StaffGuards(unittest.TestCase):
  def test_native_staff_scope_keeps_smoke_job_and_default_ci_unchanged(self):
   import subprocess
   current=(R/'.github/workflows/foundation.yml').read_text();old=subprocess.check_output(['git','show','88f397935a35e7c9ca017a02cfe0eea3d044fa21:.github/workflows/foundation.yml'],cwd=R,text=True)
-  approved=subprocess.check_output(['git','show','8f345990e64cc678405ba5f93dd97babc4b0a186:.github/workflows/foundation.yml'],cwd=R,text=True);self.assertEqual(ph_legacy_workflow_projection(current),approved);self.assertEqual(ph_legacy_workflow_projection(current).split('\n  staff-native-smoke:\n')[1],approved.split('\n  staff-native-smoke:\n')[1]);self.assertIn('CINENEST_STAFF_NATIVE:',current)
+  approved=subprocess.check_output(['git','show','5f492b52c53d53215f0b2a86f582c5499f5f8106:.github/workflows/foundation.yml'],cwd=R,text=True);self.assertEqual(venue_workflow_predecessor(current),approved);self.assertEqual(venue_workflow_predecessor(current).split('\n  staff-native-smoke:\n')[1],approved.split('\n  staff-native-smoke:\n')[1]);self.assertIn('CINENEST_STAFF_NATIVE:',current)
  def test_stage_failure_diagnostics_excludes_raw_secrets_and_preserves_codes(self):
   with tempfile.TemporaryDirectory() as tmp:
    p=Path(tmp)/'log';p.write_text('PRIVATE token=hidden https://user:secret@private.invalid/\n[ERROR] Could not transfer artifact PRIVATE\n[ERROR] DependencyResolutionException\n')
@@ -1930,5 +1931,30 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
   d=m.relay_launch_diagnostics(raw,1);self.assertEqual(d['managerResult'],'oom-kill');self.assertEqual(d['managerExitStatus'],9);self.assertEqual(d['managerExitLabel'],'KILL');self.assertEqual(d['pythonStartupClass'],'MemoryError');self.assertNotIn('synthetic-private',json.dumps(d))
   d=m.relay_launch_diagnostics(b'Main processes terminated with: code=exited/status=203/EXEC\n',1);self.assertEqual(d['managerExitStatus'],203);self.assertEqual(d['managerExitLabel'],'EXEC')
   d=m.relay_launch_diagnostics(b'Main processes terminated with: code=exited/status=999/PRIVATE\n',1);self.assertEqual(d['managerExitStatus'],'UNKNOWN');self.assertEqual(d['managerExitLabel'],'UNKNOWN')
+
+class VenueCodeFixtureControls(unittest.TestCase):
+ def test_actual_expression_rejects_old_lowercase_and_passes_locale_independent_java_contract(self):
+  import re,subprocess,hashlib
+  fixture=(R/'backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java').read_text();old='"S"+venue.toString().replace("-","")';new=old+'.toUpperCase(java.util.Locale.ROOT)'
+  self.assertEqual(fixture.count(new),1)
+  schema=(R/'backend/src/main/resources/db/migration/V3__venue_room_catalog.sql').read_text();pattern=re.search(r"code VARCHAR\(64\).*?CHECK\(code ~ '([^']+)'\)",schema).group(1)
+  source='''import java.util.*;public class VenueCodeContract {public static void main(String[] args){Set<String> codes=new HashSet<>();for(Locale locale:List.of(Locale.ROOT,Locale.US,Locale.forLanguageTag("tr-TR"))){Locale.setDefault(locale);for(String id:List.of("12345678-abcd-4abc-8def-123456789abc","abcdefab-cdef-4abc-8def-abcdefabcdef","00000000-0000-4000-8000-000000000000")){UUID venue=UUID.fromString(id);String old=OLD;String code=NEW;if(!code.matches("PATTERN")||code.length()>64||!code.equals("S"+id.replace("-","").toUpperCase(Locale.ROOT)))throw new AssertionError();if(id.contains("a")&&old.matches("PATTERN"))throw new AssertionError();if(locale.equals(Locale.ROOT)&&!codes.add(code))throw new AssertionError();}}System.out.println("PASS locale-independent UUID venue contract; old lowercase rejected");}}'''.replace('OLD',old).replace('NEW',new).replace('PATTERN',pattern)
+  with tempfile.TemporaryDirectory(prefix='cinenest-venue-contract-') as t:
+   p=Path(t);(p/'VenueCodeContract.java').write_text(source)
+   compile=subprocess.run([str(Path(os.environ['JAVA_HOME'])/'bin/javac') if os.environ.get('JAVA_HOME') else 'javac','-J-Xmx256m','--release','25','-d',t,str(p/'VenueCodeContract.java')],capture_output=True,text=True,timeout=30);self.assertEqual(compile.returncode,0,compile.stderr)
+   run=subprocess.run([str(Path(os.environ['JAVA_HOME'])/'bin/java') if os.environ.get('JAVA_HOME') else 'java','-Xmx128m','-XX:ActiveProcessorCount=2','-cp',t,'VenueCodeContract'],capture_output=True,text=True,timeout=10);self.assertEqual(run.returncode,0,run.stderr);self.assertIn('old lowercase rejected',run.stdout)
+ def test_only_normalization_bytes_changed_and_sql_literals_grants_migrations_preserved(self):
+  import subprocess,hashlib,copy,runpy
+  f='backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java';old=subprocess.check_output(['git','show','fa223970e573d6578b92534cce890aa6872b20a6:'+f],cwd=R);current=(R/f).read_bytes();a=b'"S"+venue.toString().replace("-","")';b=a+b'.toUpperCase(java.util.Locale.ROOT)';self.assertEqual(current,old.replace(a,b,1));self.assertEqual(hashlib.sha256(old).hexdigest(),'45a86367972e55cc54fb736294e8d8a3b09f4856db202ab8635e178fb6d77ac4')
+  x=m.part1_fixture_sql_manifest(old,hashlib.sha256(old).hexdigest());y=m.part1_fixture_sql_manifest(current,hashlib.sha256(current).hexdigest());x.pop('fixtureSha256');y.pop('fixtureSha256');self.assertEqual(x,y)
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD'];self.assertEqual(v['PH_venue_fixture_errors'](state),[]);self.assertTrue(v['TRANSPORT_runtime_errors']())
+ def test_amendment_forgery_scope_expansion_and_runtime_rearm_fail_closed(self):
+  import runpy,copy
+  v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));state=v['PH_RECORD']
+  for key,value in [('status','REQUESTED'),('requestRaw','{}'),('ownerEvidenceRaw','forged'),('candidateSha256','0'*64),('fixture','unapproved.java')]:
+   bad=copy.deepcopy(state);bad['venueCodeAmendment'][key]=value
+   with self.subTest(key=key):self.assertTrue(v['PH_venue_fixture_errors'](bad))
+  bad=copy.deepcopy(state);bad['effectiveFixtureSqlAdmission']['manifest']['sqlLiterals'].append('GRANT ALL');self.assertTrue(v['PH_venue_fixture_errors'](bad))
+  bad=copy.deepcopy(state);bad['transportExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0);self.assertTrue(v['PH_venue_fixture_errors'](bad))
 
 if __name__=='__main__':unittest.main()

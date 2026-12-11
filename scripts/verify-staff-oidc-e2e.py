@@ -1320,7 +1320,7 @@ def ph_admission():
     state=v['PH_RECORD']
     if ph_combined_mode():
         if v['TRANSPORT_runtime_errors']():raise RuntimeError('Combined hosted authority missing, expired or consumed')
-        return state
+        return dict(state,fixtureSqlAdmission=state.get('effectiveFixtureSqlAdmission',state['fixtureSqlAdmission']))
     if state.get('qualification',{}).get('sourceTests')!='PASS' or state.get('qualification',{}).get('securityReview')!='PASS':raise RuntimeError('Hosted reviewed source qualification incomplete')
     if ph_db_only():
         db=state.get('databaseProjectionVerificationAttempt',{})
