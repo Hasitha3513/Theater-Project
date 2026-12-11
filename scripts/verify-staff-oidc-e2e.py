@@ -109,6 +109,28 @@ def tls_readiness(evidence,deadline):
     utility.private_json(evidence/'tls-readiness.json',{'status':'FAIL','category':last,'plaintextFallback':False,'sqlExecuted':False})
     raise RuntimeError('PostgreSQL verified TLS readiness timeout; no plaintext fallback')
 
+def fixture_database_diagnostics(path):
+    """Only fixed SQLSTATE/identifier/context enums leave the existing private XML."""
+    import re,xml.etree.ElementTree as ET
+    result={'databaseFailures':[],'rawTextIncluded':False}
+    report=ROOT/'backend/target/surefire-reports/TEST-com.cinenest.StaffOidcJourneyIT.xml'
+    if not report.is_file() or report.is_symlink() or report.stat().st_size>8*1024**2:return result
+    states={'23514','23505','23503','23502','42501','42703','42P01','28P01','08001','08006','22001','22P02','42804','42704','57014','53400','53200'}
+    names={'venue':'cinenest_rooms.venue','venue_operating_window':'cinenest_rooms.venue_operating_window','minimum_session_policy':'cinenest_rooms.minimum_session_policy','room':'cinenest_rooms.room','package':'cinenest_pricing.package','package_version':'cinenest_pricing.package_version','package_version_room':'cinenest_pricing.package_version_room','hold_policy':'cinenest_booking.hold_policy','inventory_block':'cinenest_booking.inventory_block','reservation_hold':'cinenest_booking.reservation_hold','trusted_bank_request':'cinenest_payments.trusted_bank_request','trusted_bank_booking':'cinenest_booking.trusted_bank_booking','access_grant':'cinenest_identity.access_grant'}
+    tables={**names,**{v:v for v in names.values()}}
+    constraints={'venue_code_check','room_code_check','reservation_hold_state_check','one_active_hold_per_owner','inventory_block_room_id_tstzrange_excl','venue_pkey','room_pkey','package_pkey','reservation_hold_pkey'}
+    try:
+        root=ET.parse(report).getroot()
+        for failure in (list(root.iter('error'))+list(root.iter('failure')))[:4]:
+            text=(failure.text or '')[:65536];message=failure.get('message','')[:65536];text=message+'\n'+text
+            sql=sorted(set(re.findall(r'\bSQL(?: state|State)\s*(?:\[|:|=)?\s*([0-9A-Z]{5})(?![0-9A-Za-z])',text)))
+            identifiers=re.findall(r'\b(?:relation|table)\s+["\x27]([a-z_][a-z0-9_.]{0,100})["\x27]',text)
+            checks=re.findall(r'\bconstraint\s+["\x27]([a-z_][a-z0-9_]{0,100})["\x27]',text)
+            frames=[int(x) for x in re.findall(r'com\.cinenest\.StaffOidcJourneyIT\.seedStaffWorkflows\(StaffOidcJourneyIT\.java:([0-9]{1,5})\)',text)]
+            result['databaseFailures'].append({'sqlStates':[x for x in sql if x in states][:4] or ['UNKNOWN'],'tables':sorted({tables[x] for x in identifiers if x in tables})[:4],'constraints':sorted({x for x in checks if x in constraints})[:4],'operation':'SEED_STAFF_WORKFLOWS' if frames else 'UNKNOWN','fixtureLines':frames[:4]})
+    except (OSError,ValueError,ET.ParseError):return {'databaseFailures':[],'rawTextIncluded':False}
+    return result
+
 def staff_result_diagnostics(path):
     import re,xml.etree.ElementTree as ET
     expected_groups=PART1_GROUPS if ph_combined_mode() else GROUPS
@@ -155,6 +177,7 @@ def staff_result_diagnostics(path):
         codes=['ERR_MODULE_NOT_FOUND','MODULE_NOT_FOUND','ENOENT','EACCES','ENOEXEC','EPERM','ECONNREFUSED','ERR_CERT_AUTHORITY_INVALID','ERR_CERT_COMMON_NAME_INVALID','AssertionError','TypeError','SyntaxError']
         summary['browserProcessCodes']=[code for code in codes if re.search(r'\b'+code+r'\b',text)]
         summary['browserFrames']=[{'line':int(line),'column':int(col)} for line,col in re.findall(r'/tests/staff-oidc-e2e\.mjs:([0-9]{1,5}):([0-9]{1,5})',text)][:4]
+    summary.update(fixture_database_diagnostics(path))
     return summary
 
 def stage_failure_diagnostics(log,code):
@@ -2059,8 +2082,8 @@ def relay_execute(path,reference):
     finally:PH_ACTIVE_RELAY=None
 
 
-RELAY_RUNTIME_REQUEST='9e0966f080e96b16ae17a8d8c3c0f96a1f909549c52885db8f12863fec27f630'
-RELAY_RUNTIME_OWNER_EVIDENCE='2e7b0710d671f0429d0c38cccbd40404267c2029aecf27f250da7cee0917b94f'
+RELAY_RUNTIME_REQUEST='978fef49e5d2393ae369627feb35852ba2cff9d92eb79df612f614a5c7fd9cfa'
+RELAY_RUNTIME_OWNER_EVIDENCE='9776f5f8495d6ca515286d83a8a74f17d81fe9678b04ea83e38a286d78dccdfb'
 
 def relay_read_record():
     # Parse only the inert canonical record, never execute/compile the historical validator.
@@ -2079,7 +2102,7 @@ def relay_child_authority():
     record=relay_read_record();source=record.get('transportSourceAuthority',{});approved=record.get('transportExecutionAttempt',{})
     if source.get('status')!='APPROVED' or source.get('requestSha256')!=RELAY_SOURCE_REQUEST or source.get('ownerEvidenceSha256')!='ac58c3447276a80c5e4558851e0af93f3fb3a2a661f8e6fd82d989f91d20c417' or digest_bytes(source.get('requestRaw','').encode())!=RELAY_SOURCE_REQUEST:raise RuntimeError('Relay genuine source evidence mismatch')
     if approved.get('status')!='READY' or approved.get('attemptsConsumed')!=0 or approved.get('ownerApproval')!='APPROVED' or approved.get('requestSha256')!=RELAY_RUNTIME_REQUEST or digest_bytes(approved.get('requestRaw','').encode())!=RELAY_RUNTIME_REQUEST or approved.get('ownerEvidenceSha256')!=RELAY_RUNTIME_OWNER_EVIDENCE or approved.get('mode') not in ['DB_TRANSPORT_ONLY','STAFF_SYNTHETIC_WITH_TRANSPORT']:raise RuntimeError('Relay genuine execution evidence mismatch')
-    if approved.get('dispatchNotAfterEpoch')!=1797046087 or not 1796959687<=time.time()<1797046087:raise RuntimeError('Combined hosted dispatch approval expired or not active')
+    if approved.get('dispatchNotAfterEpoch')!=1797068441 or not 1796982041<=time.time()<1797068441:raise RuntimeError('Combined hosted dispatch approval expired or not active')
     relay_limits(approved)
     fixed={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_ACTOR':'Hasitha3513','GITHUB_TRIGGERING_ACTOR':'Hasitha3513','GITHUB_REF':'refs/heads/'+PH_BRANCH,'CINENEST_PART1_HOSTED_REQUEST':RELAY_RUNTIME_REQUEST}
     if any(os.environ.get(k)!=v for k,v in fixed.items()):raise RuntimeError('Relay genuine job identity mismatch')
@@ -2609,9 +2632,9 @@ def ph_combined_ci(opener,headers):
         if not rows or rows[0].get('status')!='completed' or rows[0].get('conclusion')!='success':raise RuntimeError('Mandatory exact-head CI not successful')
 
 def ph_combined_history(history,run_id,sha):
-    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),48507305940:('d860f4c87d32a85a2ee83e266aa89bcc13082b6f','success'),48604767729:('0c54e9f523b14e4c982815fabf9e2a5b3c7579a2','failure'),48692726308:('9e886d95cf174477d1fe8bc27dce71323610714b','failure'),48700894496:('d62bf45f7e3a23952b7c5891069595eeea60e57f','failure'),int(run_id):(sha,None)}
+    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),48507305940:('d860f4c87d32a85a2ee83e266aa89bcc13082b6f','success'),48604767729:('0c54e9f523b14e4c982815fabf9e2a5b3c7579a2','failure'),48692726308:('9e886d95cf174477d1fe8bc27dce71323610714b','failure'),48700894496:('d62bf45f7e3a23952b7c5891069595eeea60e57f','failure'),48710748043:('fa223970e573d6578b92534cce890aa6872b20a6','failure'),int(run_id):(sha,None)}
     rows=history.get('workflow_runs',[])
-    if history.get('total_count')!=13 or len(rows)!=13 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Combined hosted attempt already dispatched or history ambiguous')
+    if history.get('total_count')!=14 or len(rows)!=14 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Combined hosted attempt already dispatched or history ambiguous')
     if any(x.get('head_sha')!=ids[x['id']][0] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!=ids[x['id']][1]) for x in rows):raise RuntimeError('Combined consumed/current source history differs')
 
 def relay_limits(approved):
