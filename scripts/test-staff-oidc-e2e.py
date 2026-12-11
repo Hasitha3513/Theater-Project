@@ -873,9 +873,9 @@ class Part1HostedSuccessorGuards(unittest.TestCase):
 
  def ci_packet(self):
   v=__import__('runpy').run_path(str(R/'knowledge/execution/validate_execution.py'));ci=json.loads((R/'knowledge/execution/status.json').read_text())['serverlessImplementation']['ciSqlQualification'];return v,ci
- def test_ci_binding_changes_only_three_admitted_source_fingerprints(self):
+ def test_ci_binding_changes_only_four_admitted_source_fingerprints(self):
   import copy
-  v,ci=self.ci_packet();prior=json.loads(v['PH_PRIOR_CI']['requestRaw']);expected=copy.deepcopy(prior);expected['sourceSha256'][m.SQL_INPUT]=m.digest(R/m.SQL_INPUT);expected['preservedHelperSha256']['scripts/verify-staff-oidc-e2e.py']=m.digest(R/'scripts/verify-staff-oidc-e2e.py');expected['preservedHelperSha256']['scripts/verify-customer-credential.py']=m.digest(R/'scripts/verify-customer-credential.py')
+  v,ci=self.ci_packet();prior=json.loads(v['PH_PRIOR_CI']['requestRaw']);expected=copy.deepcopy(prior);expected['sourceSha256'][m.SQL_INPUT]=m.digest(R/m.SQL_INPUT);expected['sourceSha256']['frontend/lib/staff-oidc-backend.ts']=m.digest(R/'frontend/lib/staff-oidc-backend.ts');expected['preservedHelperSha256']['scripts/verify-staff-oidc-e2e.py']=m.digest(R/'scripts/verify-staff-oidc-e2e.py');expected['preservedHelperSha256']['scripts/verify-customer-credential.py']=m.digest(R/'scripts/verify-customer-credential.py')
   actual=json.loads(ci['requestRaw']);self.assertEqual(actual,expected);self.assertEqual(actual['maximumSecondsIncludingCleanup'],900);self.assertEqual(actual['runtimeSessions'],1);self.assertEqual(actual['spending'],0);self.assertFalse(actual['cloudOperations']);self.assertEqual(actual['testsExpected'],14)
  def test_actual_serverless_packet_verifier_accepts_bound_source_offline(self):
   spec=importlib.util.spec_from_file_location('ci_packet_verifier',R/'scripts/verify-serverless.py');ci_runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(ci_runner);v,ci=self.ci_packet()
@@ -2142,6 +2142,11 @@ class DuplicateCookieAmendmentControls(unittest.TestCase):
  def test_prior_booking_attempt_cannot_be_rearmed(self):
   import runpy,copy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));r=copy.deepcopy(v['PH_RECORD']);r['previousBookingInventoryExecutionAttempt'].update(status='READY',dispatches=0,attemptsConsumed=0);self.assertTrue(v['TRANSPORT_record_errors'](r))
+ def test_mandatory_ci_rejects_staff_frontend_source_drift(self):
+  spec=importlib.util.spec_from_file_location('cookie_ci_verifier_negative',R/'scripts/verify-serverless.py');runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner);ci=json.loads((R/'knowledge/execution/status.json').read_text())['serverlessImplementation']['ciSqlQualification'];read=Path.read_bytes
+  def changed(p):return b'UNAPPROVED' if p==R/'frontend/lib/staff-oidc-backend.ts' else read(p)
+  env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'pull_request','RUNNER_ENVIRONMENT':'github-hosted','ImageOS':'ubuntu24'}
+  with patch.dict(os.environ,env),patch('platform.machine',return_value='x86_64'),patch.object(os,'getuid',return_value=1001),patch.object(Path,'read_bytes',changed),self.assertRaisesRegex(ValueError,'Runtime source drift'):runner.verified_sql_packet(ci['requestRaw'].encode())
  def test_new_client_denial_precedes_transport_catch_and_preserves_other_refusals(self):
   source=(R/'frontend/lib/staff-oidc-backend.ts').read_text();start=source.index('export async function forwardStaffOidc');body=source[start:];self.assertLess(body.index('return empty(400)'),body.index('staffTransport(request)'));self.assertIn('return empty(503)',body);self.assertIn('return empty(404)',body);self.assertIn('return empty(405)',body);self.assertIn('if (cookies.length > 1) return empty(400)',body);self.assertIn('throw Error("unavailable")',source)
 
