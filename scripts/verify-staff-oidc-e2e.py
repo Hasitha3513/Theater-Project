@@ -2059,8 +2059,8 @@ def relay_execute(path,reference):
     finally:PH_ACTIVE_RELAY=None
 
 
-RELAY_RUNTIME_REQUEST='f3bbdaa80b4e40c8eb2996379a402e452010d4dfbfb58e5ddf5ccedba034d928'
-RELAY_RUNTIME_OWNER_EVIDENCE='0c9f739361f7417029a1811be08757e81482e151c73244cb6e773202681fa478'
+RELAY_RUNTIME_REQUEST='022ffd72a55cee604c993a722ddbcf34a8302d86b7ba05de9957ccdb5f887ac9'
+RELAY_RUNTIME_OWNER_EVIDENCE='4769ec9c0ed72b2815e273e77921514afffded1832dec9a42127ce0e51362dd8'
 
 def relay_read_record():
     # Parse only the inert canonical record, never execute/compile the historical validator.
@@ -2079,7 +2079,7 @@ def relay_child_authority():
     record=relay_read_record();source=record.get('transportSourceAuthority',{});approved=record.get('transportExecutionAttempt',{})
     if source.get('status')!='APPROVED' or source.get('requestSha256')!=RELAY_SOURCE_REQUEST or source.get('ownerEvidenceSha256')!='ac58c3447276a80c5e4558851e0af93f3fb3a2a661f8e6fd82d989f91d20c417' or digest_bytes(source.get('requestRaw','').encode())!=RELAY_SOURCE_REQUEST:raise RuntimeError('Relay genuine source evidence mismatch')
     if approved.get('status')!='READY' or approved.get('attemptsConsumed')!=0 or approved.get('ownerApproval')!='APPROVED' or approved.get('requestSha256')!=RELAY_RUNTIME_REQUEST or digest_bytes(approved.get('requestRaw','').encode())!=RELAY_RUNTIME_REQUEST or approved.get('ownerEvidenceSha256')!=RELAY_RUNTIME_OWNER_EVIDENCE or approved.get('mode') not in ['DB_TRANSPORT_ONLY','STAFF_SYNTHETIC_WITH_TRANSPORT']:raise RuntimeError('Relay genuine execution evidence mismatch')
-    if approved.get('dispatchNotAfterEpoch')!=1797006158 or not 1796919758<=time.time()<1797006158:raise RuntimeError('Combined hosted dispatch approval expired or not active')
+    if approved.get('dispatchNotAfterEpoch')!=1797033797 or not 1796947397<=time.time()<1797033797:raise RuntimeError('Combined hosted dispatch approval expired or not active')
     relay_limits(approved)
     fixed={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'Hasitha3513/Theater-Project','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_ACTOR':'Hasitha3513','GITHUB_TRIGGERING_ACTOR':'Hasitha3513','GITHUB_REF':'refs/heads/'+PH_BRANCH,'CINENEST_PART1_HOSTED_REQUEST':RELAY_RUNTIME_REQUEST}
     if any(os.environ.get(k)!=v for k,v in fixed.items()):raise RuntimeError('Relay genuine job identity mismatch')
@@ -2576,9 +2576,9 @@ def ph_combined_ci(opener,headers):
         if not rows or rows[0].get('status')!='completed' or rows[0].get('conclusion')!='success':raise RuntimeError('Mandatory exact-head CI not successful')
 
 def ph_combined_history(history,run_id,sha):
-    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),48507305940:('d860f4c87d32a85a2ee83e266aa89bcc13082b6f','success'),int(run_id):(sha,None)}
+    ids={48343723272:('81219eaee4f51e338a474bb71e3864d87cdf44e8','failure'),48446589825:('00d48f9ac59b042024fb08143c339e95b0cd4d34','failure'),48459225727:('19978cd07e3f072e65476e709d5dc5e786a995b3','failure'),48464582666:('3bbab9e9318656a52e0ec6d1a2f107b0db7ebe53','success'),48473392685:('2368f53a65c1e44e9c9143ec09a1e53b816a7704','failure'),48478963143:('7456ce68f3f39fdc96088afb26e210674817ccdd','failure'),48486981713:('cb3cacbe7781f0e261f4b13818989e4a6931fbbc','failure'),48495930579:('e60871b9d8877cb247e9c934c040eed9eccc733b','failure'),48507305940:('d860f4c87d32a85a2ee83e266aa89bcc13082b6f','success'),48604767729:('0c54e9f523b14e4c982815fabf9e2a5b3c7579a2','failure'),int(run_id):(sha,None)}
     rows=history.get('workflow_runs',[])
-    if history.get('total_count')!=10 or len(rows)!=10 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Combined hosted attempt already dispatched or history ambiguous')
+    if history.get('total_count')!=11 or len(rows)!=11 or {x.get('id') for x in rows}!=set(ids):raise RuntimeError('Combined hosted attempt already dispatched or history ambiguous')
     if any(x.get('head_sha')!=ids[x['id']][0] or x.get('head_branch')!=PH_BRANCH or (x['id']!=int(run_id) and x.get('conclusion')!=ids[x['id']][1]) for x in rows):raise RuntimeError('Combined consumed/current source history differs')
 
 def relay_limits(approved):
