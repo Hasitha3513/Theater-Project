@@ -1516,7 +1516,7 @@ class SecureRelayOfflineControls(unittest.TestCase):
  def test_actual_child_cli_cannot_start_outside_approved_hosted_job(self):
   import subprocess,sys
   result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-relay-child'],input=json.dumps({'public':{},'path':'/tmp/synthetic-private-body','targetSha256':'0'*64}),capture_output=True,text=True,timeout=5)
-  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_JOB_IDENTITY');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
+  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_EXECUTION_EVIDENCE_REJECTED');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
  def test_child_failure_is_sanitized(self):
   import contextlib,io
   out=io.StringIO()
@@ -1525,12 +1525,26 @@ class SecureRelayOfflineControls(unittest.TestCase):
  def test_resource_and_network_unit_properties_are_narrow(self):
   with patch.dict(m.os.environ,{'GITHUB_RUN_ID':'12345'}):unit,args,public=m.relay_unit_arguments(Path('/tmp/synthetic'),'172.20.0.2',30)
   self.assertEqual(unit,'cinenest-part1-relay-12345');self.assertIn('--slice=cinenest-part1-12345.slice',args);self.assertNotIn('--collect',args)
-  for p in ['CPUQuota=10%','MemoryMax=64M','MemorySwapMax=0','TasksMax=32','NoNewPrivileges=yes','CapabilityBoundingSet=','PrivateDevices=yes','IPAddressDeny=any','IPAddressAllow=localhost 172.20.0.2/32','IPAccounting=yes','RestrictAddressFamilies=AF_INET AF_UNIX']:self.assertIn('--property='+p,args)
+  for p in ['CPUQuota=10%','MemoryMax=64M','MemorySwapMax=0','TasksMax=32','NoNewPrivileges=yes','CapabilityBoundingSet=','PrivateDevices=yes','IPAddressDeny=any','IPAddressAllow=127.0.0.0/8 ::1/128 172.20.0.2/32','IPAccounting=yes','RestrictAddressFamilies=AF_INET AF_UNIX']:self.assertIn('--property='+p,args)
   self.assertFalse(any(k in public for k in ['GH_TOKEN','POSTGRES_PASSWORD','CINENEST_DB_PASSWORD','GOOGLE_APPLICATION_CREDENTIALS']))
   with self.assertRaises(RuntimeError):m.relay_unit_arguments(Path('/tmp/synthetic'),'127.0.0.1',30)
   with self.assertRaises(RuntimeError):m.relay_unit_arguments(Path('/tmp/synthetic'),'172.20.0.2',1801)
  def effective(self):
   return {'Description':'owned','User':str(m.os.getuid()),'NoNewPrivileges':'yes','PrivateDevices':'yes','CapabilityBoundingSet':'','MemoryMax':'67108864','MemorySwapMax':'0','TasksMax':'32','CPUQuotaPerSecUSec':'100ms','IPAccounting':'yes','IPIngressPackets':'0','IPEgressPackets':'0','IPAddressDeny':'0.0.0.0/0 ::/0','IPAddressAllow':'127.0.0.0/8 ::1/128 172.20.0.2/32','RestrictAddressFamilies':'AF_INET AF_UNIX'}
+ def test_systemd249_mixed_alias_contract_rejects_old_argument_and_accepts_exact_numeric_policy(self):
+  import ipaddress
+  # Independent systemd v249 bus-unit-util.c654-760 contract: aliases are whole-value
+  # branches; only the generic branch splits a numeric-prefix list. No live service.
+  def parse(value):
+   if value=='any':return {ipaddress.ip_network('0.0.0.0/0'),ipaddress.ip_network('::/0')}
+   if value=='localhost':return {ipaddress.ip_network('127.0.0.0/8'),ipaddress.ip_network('::1/128')}
+   return {ipaddress.ip_network(word,strict=False) for word in value.split()}
+  with self.assertRaises(ValueError):parse('localhost 172.20.0.2/32')
+  with patch.dict(m.os.environ,{'GITHUB_RUN_ID':'12345'}):_,args,_=m.relay_unit_arguments(Path('/tmp/synthetic'),'172.20.0.2',30)
+  allow=[x.split('=',2)[2] for x in args if x.startswith('--property=IPAddressAllow=')];deny=[x.split('=',2)[2] for x in args if x.startswith('--property=IPAddressDeny=')]
+  self.assertEqual(len(allow),1);self.assertEqual(parse(allow[0]),{ipaddress.ip_network('127.0.0.0/8'),ipaddress.ip_network('::1/128'),ipaddress.ip_network('172.20.0.2/32')});self.assertEqual(deny,['any']);self.assertEqual(parse(deny[0]),{ipaddress.ip_network('0.0.0.0/0'),ipaddress.ip_network('::/0')})
+  self.assertNotIn('localhost ',allow[0]);self.assertIn('--property=NoNewPrivileges=yes',args);self.assertIn('--property=MemoryMax=64M',args)
+
  def test_effective_policy_mismatch_fails_closed(self):
   values=self.effective()
   with patch.object(m,'PH_ORIGINAL_RUN',return_value='\n'.join(k+'='+v for k,v in values.items())):m.relay_verify_unit('synthetic','172.20.0.2','owned')
@@ -1739,7 +1753,7 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_altered_or_rearmed_approval_is_rejected(self):
   import copy,runpy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797042152),('status','CLOSED_CONSUMED'),('attemptsConsumed',1),('dispatches',1)]:
+  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797042152),('status','READY'),('attemptsConsumed',0),('dispatches',0)]:
    bad=copy.deepcopy(v['PH_RECORD']);bad['transportExecutionAttempt'][key]=value
    with self.subTest(key=key):self.assertTrue(v['TRANSPORT_record_errors'](bad))
  def test_runtime_requires_fresh_review_unconsumed_slot_and_fixed_expiry(self):
@@ -1859,11 +1873,11 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_closed_consumed_slot_cannot_be_rearmed_or_have_history_removed(self):
   import runpy,copy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));self.assertEqual(v['PH_RECORD']['previousCombinedExecutionAttempt']['status'],'CLOSED_CONSUMED')
-  for mutate in [lambda r:r['previousCombinedExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0),lambda r:r['qualification'].pop('combinedDatabaseStaffRun'),lambda r:r['previousRelayStartupExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0),lambda r:r['qualification'].pop('relayStartupSuccessorRun')]:
+  for mutate in [lambda r:r['previousCombinedExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0),lambda r:r['qualification'].pop('combinedDatabaseStaffRun'),lambda r:r['previousRelayStartupExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0),lambda r:r['qualification'].pop('relayStartupSuccessorRun'),lambda r:r['transportExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0),lambda r:r['qualification'].pop('relayPrelaunchRun')]:
    bad=copy.deepcopy(v['PH_RECORD']);mutate(bad);self.assertTrue(v['TRANSPORT_record_errors'](bad))
 
  def test_prelaunch_supervisor_failures_are_fixed_classifications_without_raw_values(self):
-  for phrase,category in [('sudo: The no new privileges flag is set','PRIVILEGE_BLOCKED'),('sudo: a password is required','PRIVILEGE_BLOCKED'),('Failed to connect to bus','MANAGER_BUS_UNAVAILABLE'),('Unknown assignment: synthetic-private','PROPERTY_REJECTED'),('Failed to resolve user synthetic-private','IDENTITY_RESOLUTION_FAILED'),('Unit synthetic-private already exists','UNIT_COLLISION'),('Failed to execute synthetic-private','EXECUTABLE_UNAVAILABLE'),('No space left on device','LOCAL_STORAGE_EXHAUSTED'),('Cannot allocate memory','MEMORY_EXHAUSTED'),('Failed to start transient service unit','UNIT_CREATION_FAILED')]:
+  for phrase,category in [('sudo: The no new privileges flag is set','PRIVILEGE_BLOCKED'),('sudo: a password is required','PRIVILEGE_BLOCKED'),('Failed to connect to bus','MANAGER_BUS_UNAVAILABLE'),('Unknown assignment: synthetic-private','PROPERTY_REJECTED'),('Failed to parse IP address prefix: synthetic-private','PROPERTY_REJECTED'),('Failed to resolve user synthetic-private','IDENTITY_RESOLUTION_FAILED'),('Unit synthetic-private already exists','UNIT_COLLISION'),('Failed to execute synthetic-private','EXECUTABLE_UNAVAILABLE'),('No space left on device','LOCAL_STORAGE_EXHAUSTED'),('Cannot allocate memory','MEMORY_EXHAUSTED'),('Failed to start transient service unit','UNIT_CREATION_FAILED')]:
    raw=(phrase+' synthetic-private').encode();d=m.relay_launch_diagnostics(raw,1);self.assertEqual(d['supervisorFailureClass'],category);self.assertEqual(d['retainedOutputBytes'],len(raw));self.assertNotIn('synthetic-private',json.dumps(d));self.assertFalse(d['rawTextIncluded'])
   self.assertEqual(m.relay_launch_diagnostics(b'synthetic-private',1)['supervisorFailureClass'],'UNKNOWN')
  def test_collected_unit_defaults_are_not_policy_failure_evidence(self):

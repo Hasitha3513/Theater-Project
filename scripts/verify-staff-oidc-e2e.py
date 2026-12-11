@@ -2248,7 +2248,7 @@ def relay_unit_arguments(path,target,seconds):
     if not ip.is_private or ip.is_loopback or ip.is_link_local:raise RuntimeError('Relay target invalid')
     unit='cinenest-part1-relay-'+os.environ['GITHUB_RUN_ID']
     command=['sudo','-n','systemd-run','--uid='+str(os.getuid()),'--gid='+str(os.getgid()),'--wait','--pipe','--slice='+ph_slice(),'--unit='+unit,'--working-directory='+str(ROOT)]
-    properties=['Description='+relay_description(path,os.environ['GITHUB_RUN_ID']),'CPUQuota=10%','MemoryMax=64M','MemorySwapMax=0','TasksMax=32','RuntimeMaxSec='+str(seconds),'TimeoutStopSec=5','KillMode=control-group','NoNewPrivileges=yes','CapabilityBoundingSet=','PrivateDevices=yes','ProtectSystem=strict','ProtectHome=read-only','ReadWritePaths='+str(path),'IPAddressDeny=any','IPAddressAllow=localhost '+str(ip)+'/32','IPAccounting=yes','RestrictAddressFamilies=AF_INET AF_UNIX','RestrictSUIDSGID=yes','LockPersonality=yes','SystemCallArchitectures=native','SystemCallFilter=~@keyring @reboot @swap','InaccessiblePaths=-/home/hasitha-wijerathna/.local/share/cinenest/owner-keys -/home/hasitha-wijerathna/.config/gcloud -/home/runner/.config/gcloud -/home/runner/.aws -/home/runner/.ssh']
+    properties=['Description='+relay_description(path,os.environ['GITHUB_RUN_ID']),'CPUQuota=10%','MemoryMax=64M','MemorySwapMax=0','TasksMax=32','RuntimeMaxSec='+str(seconds),'TimeoutStopSec=5','KillMode=control-group','NoNewPrivileges=yes','CapabilityBoundingSet=','PrivateDevices=yes','ProtectSystem=strict','ProtectHome=read-only','ReadWritePaths='+str(path),'IPAddressDeny=any','IPAddressAllow=127.0.0.0/8 ::1/128 '+str(ip)+'/32','IPAccounting=yes','RestrictAddressFamilies=AF_INET AF_UNIX','RestrictSUIDSGID=yes','LockPersonality=yes','SystemCallArchitectures=native','SystemCallFilter=~@keyring @reboot @swap','InaccessiblePaths=-/home/hasitha-wijerathna/.local/share/cinenest/owner-keys -/home/hasitha-wijerathna/.config/gcloud -/home/runner/.config/gcloud -/home/runner/.aws -/home/runner/.ssh']
     command+=['--property='+p for p in properties]
     # Only public job identity and source/session identifiers; no bearer, DB password or credential environment.
     values={k:os.environ[k] for k in PH_PUBLIC+['PATH','HOME','ImageOS','ImageVersion'] if k in os.environ}
@@ -2444,7 +2444,7 @@ def relay_launch_diagnostics(raw,exit_code,truncated=False,reader_stopped=True):
     for category,phrases in [
         ('PRIVILEGE_BLOCKED',('no new privileges flag is set','a password is required','interactive authentication required','authentication is required','access denied','permission denied')),
         ('MANAGER_BUS_UNAVAILABLE',('failed to connect to bus','failed to get d-bus connection')),
-        ('PROPERTY_REJECTED',('unknown assignment','failed to parse assignment','failed to parse property','invalid property assignment','unknown property')),
+        ('PROPERTY_REJECTED',('failed to parse ip address prefix','unknown assignment','failed to parse assignment','failed to parse property','invalid property assignment','unknown property')),
         ('IDENTITY_RESOLUTION_FAILED',('failed to resolve user','failed to resolve group','invalid user','unknown user','unknown group')),
         ('UNIT_COLLISION',('already exists',)),
         ('EXECUTABLE_UNAVAILABLE',('failed to execute','failed at step exec','command not found')),
