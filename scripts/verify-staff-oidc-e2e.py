@@ -2143,16 +2143,19 @@ def relay_diagnostics(path):
         if filename=='relay-launch-failure.json':
             out['launch']=relay_launch_diagnostics(b'',d.get('supervisorExitCode'),d.get('outputTruncated')is True,d.get('readerStopped')is True)
             out['launch']['code']=d.get('code') if isinstance(d.get('code'),str) and d['code'] in set(RELAY_FAILURE_CODES.values())|{'RELAY_UNCLASSIFIED_SAFE_STOP'} else 'RELAY_STARTUP_FAILED'
+            out['launch']['supervisorFailureClass']=d.get('supervisorFailureClass') if d.get('supervisorFailureClass') in ['PRIVILEGE_BLOCKED','MANAGER_BUS_UNAVAILABLE','PROPERTY_REJECTED','IDENTITY_RESOLUTION_FAILED','UNIT_COLLISION','EXECUTABLE_UNAVAILABLE','LOCAL_STORAGE_EXHAUSTED','MEMORY_EXHAUSTED','UNIT_CREATION_FAILED'] else 'UNKNOWN'
+            n=d.get('retainedOutputBytes');out['launch']['retainedOutputBytes']=n if type(n)is int and 0<=n<=65536 else 'UNKNOWN'
             out['launch']['childClassification']=d.get('childClassification') if d.get('childClassification') in ['RuntimeError','ValueError','TypeError','KeyError','OSError','TimeoutExpired','CalledProcessError','JSONDecodeError'] else 'UNKNOWN'
             for key,allowed in [('managerResult',{'success','exit-code','oom-kill','timeout','signal','core-dump','resources'}),('managerExitLabel',{'EXEC','CHDIR','USER','GROUP','LIMITS','NAMESPACE','SECCOMP','CAPABILITIES','KILL','TERM','ABRT','SEGV'}),('pythonStartupClass',{'MemoryError','ModuleNotFoundError','ImportError','SyntaxError','PermissionError','FileNotFoundError','OSError','RuntimeError','ValueError','KeyError','TypeError'})]:out['launch'][key]=d.get(key) if isinstance(d.get(key),str) and d[key] in allowed else 'UNKNOWN'
             value=d.get('managerExitStatus');out['launch']['managerExitStatus']=value if type(value)is int and 0<=value<=255 else 'UNKNOWN'
             # Unit facts are generated from a fixed property allowlist; never copy arbitrary receipt fields.
             out['launch']['parentFailureCode']=d.get('parentFailureCode') if isinstance(d.get('parentFailureCode'),str) and d['parentFailureCode'] in set(RELAY_FAILURE_CODES.values())|{'RELAY_UNCLASSIFIED_SAFE_STOP'} else 'RELAY_UNCLASSIFIED_SAFE_STOP'
-            facts=d.get('unit',{});facts=facts if isinstance(facts,dict) else {};out['launch']['unit']={'status':facts.get('status') if facts.get('status') in ['AVAILABLE','UNAVAILABLE'] else 'UNKNOWN'}
-            for key in ['configuredUidMatches','cpuQuotaMatches','ipAccountingEnabled']:out['launch']['unit'][key]=facts.get(key) if type(facts.get(key))is bool else 'UNKNOWN'
+            facts=d.get('unit',{});facts=facts if isinstance(facts,dict) else {};unit_available=facts.get('status')=='AVAILABLE' and facts.get('LoadState')=='loaded';out['launch']['unit']={'status':'AVAILABLE' if unit_available else 'UNAVAILABLE'}
+            out['launch']['unit']['unitPresence']='PRESENT' if unit_available else 'NOT_FOUND' if facts.get('LoadState')=='not-found' or facts.get('unitPresence')=='NOT_FOUND' else 'UNVERIFIED'
+            for key in ['configuredUidMatches','cpuQuotaMatches','ipAccountingEnabled']:out['launch']['unit'][key]=facts.get(key) if unit_available and type(facts.get(key))is bool else 'UNKNOWN'
             for key in ['ExecMainCode','ExecMainStatus','MemoryMax','MemoryPeak','TasksMax','IPIngressPackets','IPEgressPackets']:
-                value=facts.get(key);out['launch']['unit'][key]=value if type(value)is int and 0<=value<2**64-1 else 'UNKNOWN'
-            for key,allowed in [('LoadState',{'loaded','not-found','error','masked'}),('ActiveState',{'active','activating','deactivating','inactive','failed'}),('Result',{'success','exit-code','signal','core-dump','watchdog','timeout','oom-kill','resources','start-limit-hit','protocol'})]:out['launch']['unit'][key]=facts.get(key) if isinstance(facts.get(key),str) and facts[key] in allowed else 'UNKNOWN'
+                value=facts.get(key);out['launch']['unit'][key]=value if unit_available and type(value)is int and 0<=value<2**64-1 else 'UNKNOWN'
+            for key,allowed in [('LoadState',{'loaded','not-found','error','masked'}),('ActiveState',{'active','activating','deactivating','inactive','failed'}),('Result',{'success','exit-code','signal','core-dump','watchdog','timeout','oom-kill','resources','start-limit-hit','protocol'})]:out['launch']['unit'][key]=facts.get(key) if unit_available and isinstance(facts.get(key),str) and facts[key] in allowed else 'UNKNOWN'
         if filename=='relay-result.json':
             for key,limit in [('accepted',512),('maximumConcurrentObserved',4),('bufferLimit',RELAY_BUFFER)]:
                 value=d.get(key);out[key]=value if type(value)is int and 0<=value<=limit else 'UNKNOWN'
@@ -2433,7 +2436,20 @@ def relay_launch_diagnostics(raw,exit_code,truncated=False,reader_stopped=True):
     result={'stage':'RELAY_SUPERVISOR','code':'RELAY_STARTUP_FAILED','childClassification':'UNKNOWN','supervisorExitCode':exit_code if type(exit_code)is int and -255<=exit_code<=255 else 'UNKNOWN','outputTruncated':bool(truncated),'readerStopped':bool(reader_stopped),'rawTextIncluded':False,'automaticRetry':False}
     import re
     text=re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]','',raw[:65536].decode('utf-8',errors='replace'))
-    result.update(managerResult='UNKNOWN',managerExitStatus='UNKNOWN',managerExitLabel='UNKNOWN',pythonStartupClass='UNKNOWN')
+    result.update(managerResult='UNKNOWN',managerExitStatus='UNKNOWN',managerExitLabel='UNKNOWN',pythonStartupClass='UNKNOWN',supervisorFailureClass='UNKNOWN',retainedOutputBytes=len(raw[:65536]))
+    # Classify only fixed public launcher messages; never expose matched text or values.
+    lower=text.lower()
+    for category,phrases in [
+        ('PRIVILEGE_BLOCKED',('no new privileges flag is set','a password is required','interactive authentication required','authentication is required','access denied','permission denied')),
+        ('MANAGER_BUS_UNAVAILABLE',('failed to connect to bus','failed to get d-bus connection')),
+        ('PROPERTY_REJECTED',('unknown assignment','failed to parse assignment','failed to parse property','invalid property assignment','unknown property')),
+        ('IDENTITY_RESOLUTION_FAILED',('failed to resolve user','failed to resolve group','invalid user','unknown user','unknown group')),
+        ('UNIT_COLLISION',('already exists',)),
+        ('EXECUTABLE_UNAVAILABLE',('failed to execute','failed at step exec','command not found')),
+        ('LOCAL_STORAGE_EXHAUSTED',('no space left on device',)),
+        ('MEMORY_EXHAUSTED',('out of memory','cannot allocate memory')),
+        ('UNIT_CREATION_FAILED',('failed to start transient service unit','failed to create transient service'))]:
+        if any(phrase in lower for phrase in phrases):result['supervisorFailureClass']=category;break
     hit=re.search(r'(?m)^Finished with result: (success|exit-code|oom-kill|timeout|signal|core-dump|resources)\s*$',text)
     if hit:result['managerResult']=hit[1]
     hit=re.search(r'(?m)^Main processes terminated with: code=(?:exited|killed|dumped)/status=([0-9]{1,3})(?:/([A-Z_]{1,32}))?\s*$',text)
@@ -2457,7 +2473,10 @@ def relay_unit_failure_facts(unit):
     names=['LoadState','ActiveState','Result','ExecMainCode','ExecMainStatus','MemoryMax','MemoryPeak','TasksMax','CPUQuotaPerSecUSec','User','IPAccounting','IPIngressPackets','IPEgressPackets']
     try:raw=PH_ORIGINAL_RUN(['systemctl','show',unit,*['--property='+k for k in names]],timeout=3)
     except (OSError,subprocess.SubprocessError):return {'status':'UNAVAILABLE','rawTextIncluded':False}
-    data=dict(line.split('=',1) for line in raw.splitlines() if '=' in line);out={'status':'AVAILABLE','rawTextIncluded':False}
+    data=dict(line.split('=',1) for line in raw.splitlines() if '=' in line)
+    # Default properties of a collected/not-found unit are not actual policy evidence.
+    if data.get('LoadState')!='loaded':return {'status':'UNAVAILABLE','unitPresence':'NOT_FOUND' if data.get('LoadState')=='not-found' else 'UNVERIFIED','rawTextIncluded':False}
+    out={'status':'AVAILABLE','unitPresence':'PRESENT','rawTextIncluded':False}
     for k,allowed in [('LoadState',{'loaded','not-found','error','masked'}),('ActiveState',{'active','activating','deactivating','inactive','failed'}),('Result',{'success','exit-code','signal','core-dump','watchdog','timeout','oom-kill','resources','start-limit-hit','protocol'})]:out[k]=data.get(k) if data.get(k) in allowed else 'UNKNOWN'
     for k,maximum in [('ExecMainCode',255),('ExecMainStatus',255),('MemoryMax',8589934592),('MemoryPeak',8589934592),('TasksMax',8192),('IPIngressPackets',2**64-2),('IPEgressPackets',2**64-2)]:
         value=data.get(k,'');out[k]=int(value) if value.isascii() and value.isdigit() and int(value)<=maximum else 'UNKNOWN'

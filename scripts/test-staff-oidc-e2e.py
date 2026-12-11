@@ -1516,7 +1516,7 @@ class SecureRelayOfflineControls(unittest.TestCase):
  def test_actual_child_cli_cannot_start_outside_approved_hosted_job(self):
   import subprocess,sys
   result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-relay-child'],input=json.dumps({'public':{},'path':'/tmp/synthetic-private-body','targetSha256':'0'*64}),capture_output=True,text=True,timeout=5)
-  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_JOB_IDENTITY');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
+  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_EXECUTION_EVIDENCE_REJECTED');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
  def test_child_failure_is_sanitized(self):
   import contextlib,io
   out=io.StringIO()
@@ -1725,7 +1725,7 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_altered_or_rearmed_approval_is_rejected(self):
   import copy,runpy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797033798),('status','CLOSED_CONSUMED'),('attemptsConsumed',1),('dispatches',1)]:
+  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797033798),('status','READY'),('attemptsConsumed',0),('dispatches',0)]:
    bad=copy.deepcopy(v['PH_RECORD']);bad['transportExecutionAttempt'][key]=value
    with self.subTest(key=key):self.assertTrue(v['TRANSPORT_record_errors'](bad))
  def test_runtime_requires_fresh_review_unconsumed_slot_and_fixed_expiry(self):
@@ -1845,8 +1845,18 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_closed_consumed_slot_cannot_be_rearmed_or_have_history_removed(self):
   import runpy,copy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'));self.assertEqual(v['PH_RECORD']['previousCombinedExecutionAttempt']['status'],'CLOSED_CONSUMED')
-  for mutate in [lambda r:r['previousCombinedExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0),lambda r:r['qualification'].pop('combinedDatabaseStaffRun')]:
+  for mutate in [lambda r:r['previousCombinedExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0),lambda r:r['qualification'].pop('combinedDatabaseStaffRun'),lambda r:r['transportExecutionAttempt'].update(status='READY',attemptsConsumed=0,dispatches=0),lambda r:r['qualification'].pop('relayStartupSuccessorRun')]:
    bad=copy.deepcopy(v['PH_RECORD']);mutate(bad);self.assertTrue(v['TRANSPORT_record_errors'](bad))
+
+ def test_prelaunch_supervisor_failures_are_fixed_classifications_without_raw_values(self):
+  for phrase,category in [('sudo: The no new privileges flag is set','PRIVILEGE_BLOCKED'),('sudo: a password is required','PRIVILEGE_BLOCKED'),('Failed to connect to bus','MANAGER_BUS_UNAVAILABLE'),('Unknown assignment: synthetic-private','PROPERTY_REJECTED'),('Failed to resolve user synthetic-private','IDENTITY_RESOLUTION_FAILED'),('Unit synthetic-private already exists','UNIT_COLLISION'),('Failed to execute synthetic-private','EXECUTABLE_UNAVAILABLE'),('No space left on device','LOCAL_STORAGE_EXHAUSTED'),('Cannot allocate memory','MEMORY_EXHAUSTED'),('Failed to start transient service unit','UNIT_CREATION_FAILED')]:
+   raw=(phrase+' synthetic-private').encode();d=m.relay_launch_diagnostics(raw,1);self.assertEqual(d['supervisorFailureClass'],category);self.assertEqual(d['retainedOutputBytes'],len(raw));self.assertNotIn('synthetic-private',json.dumps(d));self.assertFalse(d['rawTextIncluded'])
+  self.assertEqual(m.relay_launch_diagnostics(b'synthetic-private',1)['supervisorFailureClass'],'UNKNOWN')
+ def test_collected_unit_defaults_are_not_policy_failure_evidence(self):
+  with patch.object(m,'PH_ORIGINAL_RUN',return_value='LoadState=not-found\nActiveState=inactive\nResult=success\nExecMainStatus=0\n'):d=m.relay_unit_failure_facts('cinenest-part1-relay-123')
+  self.assertEqual(d,{'status':'UNAVAILABLE','unitPresence':'NOT_FOUND','rawTextIncluded':False});self.assertNotIn('configuredUidMatches',d)
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t);f=p/'relay-launch-failure.json';f.write_text(json.dumps({'unit':{'status':'AVAILABLE','LoadState':'not-found','Result':'success','ExecMainStatus':0,'configuredUidMatches':False}}));f.chmod(0o600);unit=m.relay_diagnostics(p)['launch']['unit'];self.assertEqual(unit['status'],'UNAVAILABLE');self.assertEqual(unit['unitPresence'],'NOT_FOUND');self.assertEqual(unit['Result'],'UNKNOWN');self.assertEqual(unit['ExecMainStatus'],'UNKNOWN');self.assertEqual(unit['configuredUidMatches'],'UNKNOWN')
 
  def test_new_slot_cannot_inherit_previous_preparation_or_override_old_history(self):
   import runpy,copy
