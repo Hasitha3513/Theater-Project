@@ -177,6 +177,11 @@ def staff_result_diagnostics(path):
         codes=['ERR_MODULE_NOT_FOUND','MODULE_NOT_FOUND','ENOENT','EACCES','ENOEXEC','EPERM','ECONNREFUSED','ERR_CERT_AUTHORITY_INVALID','ERR_CERT_COMMON_NAME_INVALID','AssertionError','TypeError','SyntaxError']
         summary['browserProcessCodes']=[code for code in codes if re.search(r'\b'+code+r'\b',text)]
         summary['browserFrames']=[{'line':int(line),'column':int(col)} for line,col in re.findall(r'/tests/staff-oidc-e2e\.mjs:([0-9]{1,5}):([0-9]{1,5})',text)][:4]
+    broker=path/'broker-private.log'
+    if broker.is_file() and not broker.is_symlink() and broker.stat().st_size<=2*1024**2:
+        text=broker.read_text(errors='replace')[-65536:]
+        fixed={'LEGACY_RECEIVER_CGROUP_REJECTED':'Owned nonroot unit environment receiver required','HOSTED_RECEIVER_CGROUP_REJECTED':'Hosted browser exact cgroup rejected','HOSTED_RECEIVER_LIMITS_REJECTED':'Hosted browser identity or limits rejected','HOSTED_RECEIVER_ENV_REJECTED':'Hosted browser environment rejected'}
+        summary['browserReceiverCodes']=[k for k,v in fixed.items() if v in text]
     summary.update(fixture_database_diagnostics(path))
     return summary
 
@@ -964,7 +969,8 @@ def native_staff_browser_args(path,s,env,home):
     allowed=['CINENEST_CUSTOMER_CONTROL_KEY','CINENEST_CUSTOMER_CA','CINENEST_CUSTOMER_TLS_CERT','CINENEST_CUSTOMER_TLS_KEY','CINENEST_STAFF_BROWSER_CONFIG','CINENEST_STAFF_OIDC_RUN','PLAYWRIGHT_MODULE_PATH','NODE_EXTRA_CA_CERTS','CINENEST_STAFF_BROWSER_PLACEMENT']
     env.update(PLAYWRIGHT_BROWSERS_PATH=str(p/'browsers'),CINENEST_STAFF_NATIVE_BINARY=str(b),CINENEST_STAFF_NATIVE_UNIT='cinenest-native-'+s['runId'],CINENEST_STAFF_NATIVE_HOME=str(home))
     allowed+=['PLAYWRIGHT_BROWSERS_PATH','CINENEST_STAFF_NATIVE_BINARY','CINENEST_STAFF_NATIVE_UNIT','CINENEST_STAFF_NATIVE_HOME']
-    at=args.index(shutil.which('node'));args[at:at]=[sys.executable,str(Path(__file__).resolve()),'--unit-env-exec']
+    receiver='--part1-hosted-browser-env' if env.get('CINENEST_STAFF_BROWSER_PLACEMENT')=='HOSTED_PART1' else '--unit-env-exec'
+    at=args.index(shutil.which('node'));args[at:at]=[sys.executable,str(Path(__file__).resolve()),receiver]
     return args,active
 
 def native_staff_browser_child(path,env,home):
@@ -972,6 +978,7 @@ def native_staff_browser_child(path,env,home):
     ref=path/'native-browser-unit.json'
     utility.private_json(ref,{'unit':'cinenest-native-'+s['runId'],'runId':s['runId'],'sha':s['sha']})
     payload={k:v for k,v in env.items() if k in ['CINENEST_CUSTOMER_CONTROL_KEY','CINENEST_CUSTOMER_CA','CINENEST_CUSTOMER_TLS_CERT','CINENEST_CUSTOMER_TLS_KEY','CINENEST_STAFF_BROWSER_CONFIG','CINENEST_STAFF_OIDC_RUN','PLAYWRIGHT_MODULE_PATH','NODE_EXTRA_CA_CERTS','CINENEST_STAFF_BROWSER_PLACEMENT','PLAYWRIGHT_BROWSERS_PATH','CINENEST_STAFF_NATIVE_BINARY','CINENEST_STAFF_NATIVE_UNIT','CINENEST_STAFF_NATIVE_HOME']}
+    if env.get('CINENEST_STAFF_BROWSER_PLACEMENT')=='HOSTED_PART1':payload.update({k:env[k] for k in PH_PUBLIC if k in env})
     try:
         result=subprocess.run(args,env=env,input=json.dumps(payload).encode(),timeout=active+20)
         utility.private_json(path/'native-browser-unit-result.json',{'status':'EXITED','exitCode':result.returncode,'runId':s['runId'],'sourceSha':s['sha']})
@@ -1017,6 +1024,7 @@ def unit_env_exec(arguments):
 def main(argv=None):
     arguments=list(sys.argv[1:] if argv is None else argv)
     if arguments and arguments[0]=='--unit-env-exec':return unit_env_exec(arguments[1:])
+    if arguments and arguments[0]=='--part1-hosted-browser-env':return ph_browser_env(arguments[1:])
     if arguments and arguments[0].startswith('--native-'):
         if len(arguments)!=1:raise RuntimeError('Exact native-only mode required')
         return native_main(arguments[0])
@@ -1580,10 +1588,44 @@ def ph_runtime_browser(path,env):
     home=hosted_nss(path,path/'tls/ca.crt');wrapper=path/'hosted-browser.py'
     # The unprivileged app only signals the already-owned bounded broker; it never sudoes.
     wrapper.write_text('#!'+sys.executable+'\nimport pathlib,os,json,time,sys\nif sys.argv[1:]!=["tests/staff-oidc-e2e.mjs"]:raise SystemExit(2)\np=pathlib.Path('+repr(str(path))+')\nfd=os.open(p/"browser-requested",os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600);os.close(fd)\nend=time.monotonic()+230\nwhile time.monotonic()<end:\n f=p/"broker-result.json"\n if f.is_file():raise SystemExit(0 if json.loads(f.read_text()).get("exitCode")==0 else 1)\n time.sleep(.1)\nraise SystemExit(2)\n');wrapper.chmod(0o700)
-    env.update(CINENEST_NODE=str(wrapper),CINENEST_STAFF_BROWSER_PLACEMENT='HOSTED_PART1',CINENEST_STAFF_BROWSER_CONFIG=str(path/'staff-browser-config.json'))
+    env.update(CINENEST_NODE=str(wrapper),CINENEST_STAFF_OIDC_RUN=str(path),CINENEST_STAFF_BROWSER_PLACEMENT='HOSTED_PART1',CINENEST_STAFF_BROWSER_CONFIG=str(path/'staff-browser-config.json'))
     log=os.open(path/'broker-private.log',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     try:return subprocess.Popen([sys.executable,str(Path(__file__).resolve()),'--part1-hosted-browser-broker'],env=env,stdout=log,stderr=subprocess.STDOUT)
     finally:os.close(log)
+def ph_browser_identity_errors(state,reference,values,group,uid,status,limits,arguments,node):
+    """Pure negative-control contract; live authority is obtained by ph_state first."""
+    import re
+    run=state.get('runId','');head=state.get('sha','');path=state.get('path','');unit='cinenest-native-'+run
+    expected='0::/cinenest.slice/cinenest-part1.slice/cinenest-part1-'+run+'.slice/'+unit+'.service'
+    if not re.fullmatch('[0-9]+',run) or not re.fullmatch('[a-f0-9]{40}',head) or not state.get('consumed') or state.get('smoke')!='PASS':return ['BROWSER_SESSION']
+    if group!=expected or uid<=0 or uid!=state.get('browserOwnerUid'):return ['BROWSER_IDENTITY']
+    if reference!={'unit':unit,'runId':run,'sha':head}:return ['BROWSER_REFERENCE']
+    if values.get('CINENEST_STAFF_BROWSER_PLACEMENT')!='HOSTED_PART1' or values.get('CINENEST_STAFF_OIDC_RUN')!=path or values.get('CINENEST_STAFF_BROWSER_CONFIG')!=str(Path(path)/'staff-browser-config.json'):return ['BROWSER_INPUT_PATH']
+    if status.get('NoNewPrivs','').strip()!='1' or status.get('Seccomp','').strip()!='2' or not re.fullmatch('0+',status.get('CapEff','').strip()):return ['BROWSER_ISOLATION']
+    if limits!={'cpu':1,'memory':2147483648,'swap':0,'tasks':256}:return ['BROWSER_LIMITS']
+    if not node or arguments!=[node,str(ROOT/'frontend/tests/staff-oidc-e2e.mjs')]:return ['BROWSER_EXECUTABLE']
+    return []
+
+def ph_browser_env(arguments):
+    raw=sys.stdin.buffer.read(65537)
+    if len(raw)>65536:raise RuntimeError('Hosted browser input bound exceeded')
+    values=json.loads(raw)
+    allowed=set(PH_PUBLIC+['CINENEST_CUSTOMER_CONTROL_KEY','CINENEST_CUSTOMER_CA','CINENEST_CUSTOMER_TLS_CERT','CINENEST_CUSTOMER_TLS_KEY','CINENEST_STAFF_BROWSER_CONFIG','CINENEST_STAFF_OIDC_RUN','PLAYWRIGHT_MODULE_PATH','NODE_EXTRA_CA_CERTS','CINENEST_STAFF_BROWSER_PLACEMENT','PLAYWRIGHT_BROWSERS_PATH','CINENEST_STAFF_NATIVE_BINARY','CINENEST_STAFF_NATIVE_UNIT','CINENEST_STAFF_NATIVE_HOME'])
+    if not isinstance(values,dict) or any(k not in allowed or not isinstance(v,str) or '\x00' in v for k,v in values.items()):raise RuntimeError('Hosted browser environment rejected')
+    os.environ.update(values)
+    state=ph_state() # Genuine source/Owner/job/caller/checkout/private session verification.
+    ph_budget(state)
+    path=utility.owned_path(state['path']);ref=path/'native-browser-unit.json'
+    if ref.is_symlink() or not ref.is_file() or ref.stat().st_uid!=os.getuid() or ref.stat().st_mode&0o077:raise RuntimeError('Hosted browser reference custody rejected')
+    state=dict(state,browserOwnerUid=path.stat().st_uid)
+    group=Path('/proc/self/cgroup').read_text().strip();expected='0::/cinenest.slice/cinenest-part1.slice/'+ph_slice()+'/cinenest-native-'+state['runId']+'.service'
+    if group!=expected:raise RuntimeError('Hosted browser exact cgroup rejected')
+    root=Path('/sys/fs/cgroup'+group[3:]);cpu=(root/'cpu.max').read_text().split()
+    limits={'cpu':int(cpu[0])/int(cpu[1]),'memory':int((root/'memory.max').read_text()),'swap':int((root/'memory.swap.max').read_text()),'tasks':int((root/'pids.max').read_text())}
+    status=dict(line.split(':',1) for line in Path('/proc/self/status').read_text().splitlines() if ':' in line)
+    if ph_browser_identity_errors(state,json.loads(ref.read_text()),values,group,os.getuid(),status,limits,arguments,shutil.which('node')):raise RuntimeError('Hosted browser identity or limits rejected')
+    os.execvpe(arguments[0],arguments,dict(os.environ))
+
 def ph_browser_broker(path):
     s=ph_state()
     if not s['consumed'] or s['smoke']!='PASS':raise RuntimeError('Runtime and actual sandbox proof required')

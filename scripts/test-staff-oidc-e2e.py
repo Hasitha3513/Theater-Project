@@ -12,6 +12,11 @@ def venue_workflow_predecessor(value):
  return value.replace(step,'',1).replace('978fef49e5d2393ae369627feb35852ba2cff9d92eb79df612f614a5c7fd9cfa','9e0966f080e96b16ae17a8d8c3c0f96a1f909549c52885db8f12863fec27f630').replace('part1-staff-hosted-978fef49','part1-staff-hosted-9e0966f0')
 def reviewed_combined_binding_delta(functions):
     result=dict(functions)
+    if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("    broker=path/'broker-private.log'\n    if broker.is_file() and not broker.is_symlink() and broker.stat().st_size<=2*1024**2:\n        text=broker.read_text(errors='replace')[-65536:]\n        fixed={'LEGACY_RECEIVER_CGROUP_REJECTED':'Owned nonroot unit environment receiver required','HOSTED_RECEIVER_CGROUP_REJECTED':'Hosted browser exact cgroup rejected','HOSTED_RECEIVER_LIMITS_REJECTED':'Hosted browser identity or limits rejected','HOSTED_RECEIVER_ENV_REJECTED':'Hosted browser environment rejected'}\n        summary['browserReceiverCodes']=[k for k,v in fixed.items() if v in text]\n",'')
+    if 'main' in result:result['main']=result['main'].replace("    if arguments and arguments[0]=='--part1-hosted-browser-env':return ph_browser_env(arguments[1:])\n",'')
+    if 'native_staff_browser_args' in result:result['native_staff_browser_args']=result['native_staff_browser_args'].replace("    receiver='--part1-hosted-browser-env' if env.get('CINENEST_STAFF_BROWSER_PLACEMENT')=='HOSTED_PART1' else '--unit-env-exec'\n",'').replace("args[at:at]=[sys.executable,str(Path(__file__).resolve()),receiver]","args[at:at]=[sys.executable,str(Path(__file__).resolve()),'--unit-env-exec']")
+    if 'native_staff_browser_child' in result:result['native_staff_browser_child']=result['native_staff_browser_child'].replace("    if env.get('CINENEST_STAFF_BROWSER_PLACEMENT')=='HOSTED_PART1':payload.update({k:env[k] for k in PH_PUBLIC if k in env})\n",'')
+    if 'ph_runtime_browser' in result:result['ph_runtime_browser']=result['ph_runtime_browser'].replace("CINENEST_NODE=str(wrapper),CINENEST_STAFF_OIDC_RUN=str(path),","CINENEST_NODE=str(wrapper),")
     if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("    summary.update(fixture_database_diagnostics(path))\n",'')
     if 'ph_admission' in result:result['ph_admission']=result['ph_admission'].replace("return dict(state,fixtureSqlAdmission=state.get('effectiveFixtureSqlAdmission',state['fixtureSqlAdmission']))",'return state')
     if 'staff_result_diagnostics' in result:result['staff_result_diagnostics']=result['staff_result_diagnostics'].replace("    expected_groups=PART1_GROUPS if ph_combined_mode() else GROUPS\n",'').replace('expected_groups','GROUPS')
@@ -1515,10 +1520,10 @@ class SecureRelayOfflineControls(unittest.TestCase):
   with tempfile.TemporaryDirectory() as t:
    root=Path(t);(root/'knowledge/execution').mkdir(parents=True);(root/'knowledge/execution/validate_execution.py').write_text("PH_RECORD=json.loads('{}')\nPH_RECORD_SHA='forged'\n")
    with patch.object(m,'ROOT',root),self.assertRaises(RuntimeError):m.relay_read_record()
- def test_actual_child_cli_cannot_start_outside_approved_hosted_job(self):
+ def test_actual_child_cli_rejects_consumed_execution_before_job_identity(self):
   import subprocess,sys
   result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-relay-child'],input=json.dumps({'public':{},'path':'/tmp/synthetic-private-body','targetSha256':'0'*64}),capture_output=True,text=True,timeout=5)
-  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_JOB_IDENTITY');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
+  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_EXECUTION_EVIDENCE_REJECTED');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
  def test_child_failure_is_sanitized(self):
   import contextlib,io
   out=io.StringIO()
@@ -1786,7 +1791,7 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_altered_or_rearmed_approval_is_rejected(self):
   import copy,runpy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797068442),('status','CLOSED_CONSUMED'),('attemptsConsumed',1),('dispatches',1)]:
+  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797068442),('status','READY'),('attemptsConsumed',0),('dispatches',0)]:
    bad=copy.deepcopy(v['PH_RECORD']);bad['transportExecutionAttempt'][key]=value
    with self.subTest(key=key):self.assertTrue(v['TRANSPORT_record_errors'](bad))
  def test_runtime_requires_fresh_review_unconsumed_slot_and_fixed_expiry(self):
@@ -1972,5 +1977,51 @@ class FixtureDatabaseDiagnosticControls(unittest.TestCase):
    with patch.object(m,'ROOT',root):d=m.fixture_database_diagnostics(root)
    self.assertEqual(d['databaseFailures'],[{'sqlStates':['UNKNOWN'],'tables':[],'constraints':[],'operation':'UNKNOWN','fixtureLines':[]}]);self.assertNotIn('secret',json.dumps(d));p.write_text('<broken')
    with patch.object(m,'ROOT',root):self.assertEqual(m.fixture_database_diagnostics(root)['databaseFailures'],[])
+
+class HostedBrowserReceiverControls(unittest.TestCase):
+ def facts(self):
+  state={'runId':'123','sha':'a'*40,'path':'/tmp/cinenest-customer-credential-test','consumed':True,'smoke':'PASS','browserOwnerUid':1001};ref={'unit':'cinenest-native-123','runId':'123','sha':'a'*40};values={'CINENEST_STAFF_BROWSER_PLACEMENT':'HOSTED_PART1','CINENEST_STAFF_OIDC_RUN':state['path'],'CINENEST_STAFF_BROWSER_CONFIG':state['path']+'/staff-browser-config.json'};group='0::/cinenest.slice/cinenest-part1.slice/cinenest-part1-123.slice/cinenest-native-123.service';status={'NoNewPrivs':'1','Seccomp':'2','CapEff':'0000000000000000'};limits={'cpu':1,'memory':2147483648,'swap':0,'tasks':256};args=['/pinned/node',str(R/'frontend/tests/staff-oidc-e2e.mjs')];return [state,ref,values,group,1001,status,limits,args,'/pinned/node']
+ def test_approved_hosted_placement_is_distinct_from_legacy_and_exactly_accepted(self):
+  import inspect,re
+  facts=self.facts();self.assertEqual(m.ph_browser_identity_errors(*facts),[]);self.assertNotRegex(facts[3],r'0::/system.slice/(?:cinenest-customer-credential-[A-Za-z0-9_-]+-worker-[a-z-]+|cinenest-native-[0-9]+)\.service');self.assertIn('0::/system.slice/',inspect.getsource(m.unit_env_exec))
+ def test_wrong_owner_slice_run_reference_caps_limits_or_command_are_rejected(self):
+  import copy
+  cases=[(0,'consumed',False),(0,'smoke','FAIL'),(0,'runId','124'),(1,'sha','b'*40),(2,'CINENEST_STAFF_OIDC_RUN','/tmp/foreign'),(2,'CINENEST_STAFF_BROWSER_PLACEMENT','OWNER_LOCAL'),(5,'NoNewPrivs','0'),(5,'Seccomp','0'),(5,'CapEff','0001'),(6,'cpu',2),(6,'memory',2147483649),(6,'swap',1),(6,'tasks',257)]
+  for index,key,value in cases:
+   facts=copy.deepcopy(self.facts());facts[index][key]=value
+   with self.subTest(index=index,key=key):self.assertTrue(m.ph_browser_identity_errors(*facts))
+  for index,value in [(3,'0::/system.slice/cinenest-native-123.service'),(3,'0::/cinenest.slice/cinenest-part1.slice/cinenest-part1-999.slice/cinenest-native-123.service'),(4,0),(4,1002),(7,['/pinned/node','unapproved.mjs'])]:
+   facts=self.facts();facts[index]=value;self.assertTrue(m.ph_browser_identity_errors(*facts))
+ def test_forbidden_environment_and_missing_genuine_session_never_execute(self):
+  import io
+  from types import SimpleNamespace
+  for values in [{'GH_TOKEN':'synthetic-never-output'},{'NODE_OPTIONS':'synthetic-never-output'},{'LD_PRELOAD':'synthetic-never-output'}]:
+   with patch.object(m.sys,'stdin',SimpleNamespace(buffer=io.BytesIO(json.dumps(values).encode()))),patch.object(m,'ph_state') as state,patch.object(m.os,'execvpe') as execute,self.assertRaises(RuntimeError):m.ph_browser_env(['/pinned/node','unapproved'])
+   state.assert_not_called();execute.assert_not_called()
+  with patch.object(m.sys,'stdin',SimpleNamespace(buffer=io.BytesIO(b'{}'))),patch.object(m,'ph_state',side_effect=RuntimeError('Genuine session unavailable')),patch.object(m.os,'execvpe') as execute,self.assertRaises(RuntimeError):m.ph_browser_env(['/pinned/node','unapproved'])
+  execute.assert_not_called()
+ def test_broker_receives_same_run_and_config_before_worker_environment_copy(self):
+  from unittest.mock import Mock
+  with tempfile.TemporaryDirectory(prefix='cinenest-browser-receiver-') as t:
+   p=Path(t);env={};child=Mock()
+   with patch.object(m,'hosted_nss',return_value=p/'browser-home'),patch.object(m.subprocess,'Popen',return_value=child) as launch:self.assertIs(m.ph_runtime_browser(p,env),child)
+   self.assertEqual(launch.call_args.kwargs['env']['CINENEST_STAFF_OIDC_RUN'],str(p));self.assertEqual(env['CINENEST_STAFF_BROWSER_CONFIG'],str(p/'staff-browser-config.json'));self.assertEqual(env['CINENEST_STAFF_BROWSER_PLACEMENT'],'HOSTED_PART1')
+ def test_only_dedicated_cli_uses_hosted_receiver(self):
+  with patch.object(m,'ph_browser_env',return_value=37) as receiver:self.assertEqual(m.main(['--part1-hosted-browser-env','/pinned/node','fixture.mjs']),37)
+  receiver.assert_called_once_with(['/pinned/node','fixture.mjs'])
+ def test_hosted_command_and_payload_use_dedicated_receiver_without_tokens(self):
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory(prefix='cinenest-browser-wiring-') as t:
+   p=Path(t);(p/'session-started.json').write_text(json.dumps({'epoch':1000}));env={'CINENEST_STAFF_BROWSER_PLACEMENT':'HOSTED_PART1'}
+   with patch.dict(m.os.environ,{'GITHUB_RUN_ID':'123'}),patch.object(m,'native_staff_artifacts',return_value=(p/'tools',p/'tools/browsers/chrome')),patch.object(m,'native_unit_args',side_effect=m.ph_native_unit_args),patch.object(m.shutil,'which',return_value='/pinned/node'),patch.object(m.time,'time',return_value=1001):args,active=m.native_staff_browser_args(p,{'runId':'123'},env,p/'browser-home')
+   self.assertIn('--part1-hosted-browser-env',args);self.assertNotIn('--unit-env-exec',args);self.assertIn('--slice=cinenest-part1-123.slice',args);self.assertIn('--property=NoNewPrivileges=yes',args);self.assertLessEqual(active,450)
+   env.update({k:'synthetic-public' for k in m.PH_PUBLIC});env['GH_TOKEN']='synthetic-private-token'
+   with patch.object(m,'hosted_state',return_value={'runId':'123','sha':'a'*40}),patch.object(m,'native_staff_browser_args',return_value=(['owned-command'],30)),patch.object(m.subprocess,'run',return_value=SimpleNamespace(returncode=1)) as run,patch.object(m,'native_staff_browser_cleanup'):self.assertEqual(m.native_staff_browser_child(p,env,p/'browser-home'),1)
+   payload=json.loads(run.call_args.kwargs['input']);self.assertTrue(set(m.PH_PUBLIC)<=set(payload));self.assertNotIn('GH_TOKEN',payload);self.assertNotIn('synthetic-private-token',json.dumps(payload))
+ def test_broker_diagnostics_allow_only_fixed_failure_codes(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t);(p/'broker-private.log').write_text('PRIVATE token=never Owned nonroot unit environment receiver required\n')
+   with patch.object(m,'ROOT',p):d=m.staff_result_diagnostics(p)
+   self.assertEqual(d['browserReceiverCodes'],['LEGACY_RECEIVER_CGROUP_REJECTED']);self.assertNotIn('PRIVATE',json.dumps(d));self.assertNotIn('token=',json.dumps(d))
 
 if __name__=='__main__':unittest.main()
