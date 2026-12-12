@@ -7,7 +7,7 @@
   "recordedDate": "2026-10-14",
   "designTokenVersion": "1.0.0",
   "chartSpecVersion": "1.2.0",
-  "versionRationale": "Owner-requested P0\u2013P10 roadmap/74 template criteria and D0\u2013D6 demonstration planning in four canonical files; missing HTML explicit, no implementation authority",
+  "versionRationale": "Owner-requested P0–P10 roadmap/74 template criteria and D0–D6 demonstration planning in four canonical files; missing HTML explicit, no implementation authority",
   "decisionStatuses": [
     "APPROVED",
     "DOCUMENTED_DRAFT",
@@ -292,7 +292,7 @@
       "path": "ARCHITECTURE.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "d8b11f1f5d698f7250b7236476d5ea103d2cbf8d933a53a4e2f90c83e937b52a",
+      "sha256": "d655937b4f295ff6954080365bbcc640b95e7db5829d44f3d6b4ef8e44f3e4b2",
       "authority": "canonical-prose"
     },
     {
@@ -418,7 +418,7 @@
       "path": "PROGRESS.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "eb470339a4ef098fb553a660fb8ccd476e6df19f07f7dceab2c1341271f5f836",
+      "sha256": "df5294ae8da44b3b1af87ee909b333fe929a1f9cf496730e414e5f4d4202e110",
       "authority": "canonical-prose"
     },
     {
@@ -467,7 +467,7 @@
       "path": "execution/change-sets.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "07b920c17275fca155a8a92e8e6852e4794dc27c74c6b8ab50eaef4ad99d6bf8",
+      "sha256": "7fd870b6de511375479027fcf50de3db021a79c9555b8cfb69fa1f1e1d8f9168",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -558,7 +558,7 @@
       "path": "execution/status.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "99ff902e18e5f38576f9d63c5b19d3e189614ef14ce16aa90976aeea75377322",
+      "sha256": "818d8b6dc6af317f0ec656ffbd9710ad1f96abed151d6a3a2d89a57f6bdd6d43",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -572,14 +572,14 @@
       "path": "execution/validate_execution.py",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "35004d92110577eff50472c7dca5fe78a4a8272bdd219b5e501ac15c74fa560b",
+      "sha256": "11a461dc7f6e44eb12ce216599f19318e3c4a687da0759a6f7f186418960ff45",
       "authority": "structured-asset-or-evidence"
     },
     {
       "path": "guides/USER_GUIDE.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "9a0290d716519495c7c198d63283be02654800a5296d8972eea26c5123d02041",
+      "sha256": "a5ce545821684fd51236502b6ed0bdce9a8806a00c5cdf2c9da8970a6972a352",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -592,7 +592,7 @@
       "path": "product/FEATURE_CATALOG.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "f27ac9e8344168cff51b8813a2853209acce74d408221a36751a9ca1fe759636",
+      "sha256": "6ffeb852d09c98395709c059a239d62cc0561ccca1e7a812bb6cfe4d2b361d56",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -820,7 +820,7 @@
       "authority": "structured-asset-or-evidence"
     },
     {
-      "path": "\u0db1\u0dc0\u0dd3\u0db1 \u0dc3\u0dca\u0dc0\u0dba\u0d82\u0d9a\u0dca_\u0dbb\u0dd3\u0dba \u0db4\u0dde\u0daf\u0dca\u0d9c\u0dbd\u0dd2\u0d9a \u0dc3\u0dd2\u0db1\u0db8\u0dcf \u0dc1\u0dcf\u0dbd\u0dcf \u0dc3\u0dc4 IoT \u0db4\u0daf\u0dca\u0db0\u0dad\u0dd2 \u0dba\u0ddd\u0da2\u0db1\u0dcf \u0dc0\u0dcf\u0dbb\u0dca\u0dad\u0dcf\u0dc0 (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf",
+      "path": "නවීන ස්වයංක්_රීය පෞද්ගලික සිනමා ශාලා සහ IoT පද්ධති යෝජනා වාර්තාව (Smart Automated Private Cinema & IoT System Architecture Proposal).pdf",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
       "sha256": "84cc8394eb94068ee01be729344b9c740cde5bb4ea9c63dc11ab589d268a3ba2",
@@ -2886,7 +2886,7 @@
   },
   "unmanagedWorkspaceAssets": {
     "Mini movie theater Ruels and Conditions.docx": "e72c5f997506d9c531819bc00b17acd5ffa2ec9ae05317875f684c696f611cbf",
-    "\u0db1\u0dc0\u0dd3\u0db1 \u0dc3\u0dca\u0dc0\u0dba\u0d82\u0d9a\u0dca_\u0dbb\u0dd3\u0dba \u0db4\u0dde\u0daf\u0dca\u0d9c\u0dbd\u0dd2\u0d9a \u0dc3\u0dd2\u0db1\u0db8\u0dcf \u0dc1\u0dcf\u0dbd\u0dcf \u0dc3\u0dc4 IoT \u0db4\u0daf\u0dca\u0db0\u0dad\u0dd2 \u0dba\u0ddd\u0da2\u0db1\u0dcf \u0dc0\u0dcf\u0dbb\u0dca\u0dad\u0dcf\u0dc0 (Smart Automated Private Cinema & IoT System Architecture Proposal).docx": "8812affb45f73b368df10f50fdf792af1fe5b1be2774d662464487302c8ca5b1"
+    "නවීන ස්වයංක්_රීය පෞද්ගලික සිනමා ශාලා සහ IoT පද්ධති යෝජනා වාර්තාව (Smart Automated Private Cinema & IoT System Architecture Proposal).docx": "8812affb45f73b368df10f50fdf792af1fe5b1be2774d662464487302c8ca5b1"
   },
   "roadmapMaintenance": {
     "sourceId": "S17",
