@@ -24106,4 +24106,100 @@ def TRANSPORT_runtime_errors():
     return []
 receipt_admission_successor_errors=PH_errors
 inert_ci_main=PH_main
-if __name__=='__main__':raise SystemExit(PH_main())
+# Exact Owner-approved production Customer mounted-key source successor; predecessor bytes frozen.
+MK_BASE='868fb930b6761c2d35d57451c7dda25015593df3'
+MK_KEY='productionCustomerMountedKeys'
+MK_REQUEST_SHA='97900199755aa9c1d3ac99995778edb19b393af48a14541b783bb8751aa1a34b'
+MK_OWNER_SHA='edd5978f979ea4c8b8d731e7c4ff6bb185cef12a556838f288aa7447762bd736'
+MK_RECORD_SHA='01052fcadc3d2c67db923855de1ee3ab2546ad8aabebc1b5d62380bf22cc5c7e'
+MK_TAIL_SHA='31eb6c1ba3de377dcb4767cbf8ae7c15df9af919a6fae9179c19f6a7b6e9b527'
+MK_PATHS=['backend/src/main/java/com/cinenest/identity/internal/CustomerCredentialMountedKeys.java','backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialMountedKeysTest.java','knowledge/ARCHITECTURE.md','knowledge/PROGRESS.md','knowledge/execution/status.json','knowledge/execution/change-sets.json','knowledge/execution/validate_execution.py','knowledge/manifest.json','knowledge/product/FEATURE_CATALOG.md']
+
+def MK_errors(record=None):
+    import hashlib,json,subprocess,re,copy
+    root=K.parent
+    sha=lambda b:hashlib.sha256(b).hexdigest()
+    canon=lambda x:json.dumps(x,sort_keys=True,separators=(',',':'))
+    git=lambda *args:subprocess.check_output(['git','-C',str(root),*args])
+    before=lambda n:git('show',MK_BASE+':'+n)
+    try:
+        state=json.loads((K/'execution/status.json').read_text())[MK_KEY] if record is None else record
+        if sha(canon(state).encode())!=MK_RECORD_SHA:return ['Mounted-key record integrity']
+        a=state['authority'];req=json.loads(a['requestRaw'])
+        if state['status']!='READY' or a['status']!='OWNER_APPROVED_SOURCE_ONLY' or a['owner']!='Hasitha3513' or a['requestSha256']!=MK_REQUEST_SHA or sha(a['requestRaw'].encode())!=MK_REQUEST_SHA or a['ownerEvidenceSha256']!=MK_OWNER_SHA or sha(a['ownerEvidenceRaw'].encode())!=MK_OWNER_SHA:return ['Mounted-key exact Owner evidence']
+        if state['orderedPaths']!=MK_PATHS or [x['path'] for x in req['exactPaths']]!=MK_PATHS or req['baselineMain']!=MK_BASE or state['baseline']!=MK_BASE:return ['Mounted-key exact scope']
+        if state['productionAuthorization']!='NONE' or any(state[k]!=0 for k in ['providerRequests','cloudSessions','newPaidResources','spendingUSD']) or state['sqlChanges'] or state['migrationChanges'] or state['softwareQualification']!='COMPLETE' or state['formalMvp']!='4/7' or state['productionChecklist']!='6/20' or state['publicGoLive']!='NO_GO' or state['ownerLocalSession']!='UNUSED':return ['Mounted-key authority or acceptance expansion']
+        for x in req['exactPaths']:
+            if x['mustNotExist']:
+                if x['baselineSha256'] is not None:return ['Mounted-key new source baseline']
+            elif sha(before(x['path']))!=x['baselineSha256']:return ['Mounted-key baseline changed']
+        for n,h in state['sourceSha256'].items():
+            if n not in MK_PATHS[:2] or req['candidates'].get(n.rsplit('/',1)[1])!=h or sha((root/n).read_bytes())!=h:return ['Mounted-key installed source drift']
+        if set(state['sourceSha256'])!=set(MK_PATHS[:2]):return ['Mounted-key missing source']
+        for name in ['status.json','change-sets.json']:
+            now=json.loads((K/'execution'/name).read_text())
+            if now.pop(MK_KEY)!=state or now!=json.loads(before('knowledge/execution/'+name)):return ['Mounted-key predecessor registry changed']
+        for name,delta in state['documentationDelta'].items():
+            if name not in MK_PATHS:return ['Mounted-key documentation scope']
+            expected=before(name).decode()
+            for anchor,insert in delta.get('insertions',[]):
+                if expected.count(anchor)!=1:return ['Mounted-key documentation anchor']
+                expected=expected.replace(anchor,anchor+insert,1)
+            if (root/name).read_text()!=expected+delta['append']:return ['Mounted-key unrelated documentation changes']
+        marker='# Exact Owner-approved production Customer mounted-key source successor; predecessor bytes frozen.'
+        text=(K/'execution/validate_execution.py').read_text();prefix,tail=text.split(marker,1)
+        old=before('knowledge/execution/validate_execution.py').decode();guard="if __name__=='__main__':raise SystemExit(PH_main())\n"
+        if not old.endswith(guard) or prefix!=old[:-len(guard)]:return ['Mounted-key predecessor validator changed']
+        normalized=re.sub(r"MK_TAIL_SHA='[a-f0-9]{64}'","MK_TAIL_SHA='"+'0'*64+"'",marker+tail,count=1)
+        if sha(normalized.encode())!=MK_TAIL_SHA:return ['Mounted-key validator tail integrity']
+        manifest=json.loads((K/'manifest.json').read_text());oldmanifest=json.loads(before('knowledge/manifest.json'))
+        actual={p.relative_to(K).as_posix() for p in K.rglob('*') if p.is_file() and '__pycache__' not in p.parts}
+        if actual!={row['path'] for row in manifest['files']}:return ['Mounted-key KB inventory']
+        normalized=copy.deepcopy(manifest)
+        oldrows={r['path']:r for r in oldmanifest['files']}
+        for row in normalized['files']:
+            p=K/row['path']
+            if p.is_symlink() or not p.is_file():return ['Mounted-key unsafe KB file']
+            if row['path']!='manifest.json' and sha(p.read_bytes())!=row['sha256']:return ['Mounted-key KB hash '+row['path']]
+            if 'knowledge/'+row['path'] in MK_PATHS and row['path']!='manifest.json':row['sha256']=oldrows[row['path']]['sha256']
+        if normalized!=oldmanifest:return ['Mounted-key unrelated manifest delta']
+        inventory={}
+        for row in git('ls-tree','-r','-z',MK_BASE).split(b'\0'):
+            if row:
+                meta,name=row.split(b'\t',1);inventory[name.decode()]=meta.split()
+        for name,(mode,kind,oid) in inventory.items():
+            p=root/name
+            if not p.is_file() or p.is_symlink() or not p.resolve().is_relative_to(root.resolve()) or kind!=b'blob' or bool(p.stat().st_mode&0o111)!=(mode==b'100755'):return ['Mounted-key unsafe source '+name]
+            if name not in MK_PATHS:
+                data=p.read_bytes()
+                if name=='.gitignore' and sha(data)==state['preservedIgnoreSha256']:continue
+                if hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest().encode()!=oid:return ['Mounted-key unrelated source change '+name]
+        changed=set(parse_git_paths(git('diff',MK_BASE,'--name-only').decode()));changed.discard('.gitignore')
+        untracked=parse_git_paths(git('ls-files','--others','--exclude-standard').decode())
+        staged=set(parse_git_paths(git('diff','--cached','--name-only').decode()))
+        if changed-set(MK_PATHS) or staged-set(MK_PATHS) or CSRF_unadmitted_source_paths([n for n in untracked if n not in MK_PATHS]):return ['Mounted-key unadmitted change']
+        for n in MK_PATHS[:2]:
+            p=root/n
+            if p.is_symlink() or not p.is_file() or p.stat().st_mode&0o111 or not p.resolve().is_relative_to(root.resolve()):return ['Mounted-key unsafe new source']
+        migrations=json.loads(before('knowledge/execution/status.json'))['part1StaffHostedSuccessor']['fixtureSqlAdmission']['manifest']['migrations']
+        if len(migrations)!=48 or {p.relative_to(root).as_posix() for p in (root/'backend/src/main/resources/db/migration').glob('V*.sql')}!=set(migrations) or any(sha((root/n).read_bytes())!=h for n,h in migrations.items()):return ['Mounted-key migration history changed']
+    except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):return ['Mounted-key malformed admission']
+    return []
+
+def MK_main():
+    import sys,copy,os,json
+    allowed=[[],['--mounted-keys-admission-only'],['--solo-candidate-checks'],['--serverless-admission-only'],['--staging-admission-only'],['--part1-hosted-admission-only'],['--part1-staff-admission-only'],['--hosted-container-admission-only']]
+    if sys.argv[1:] not in allowed:print('FAIL unknown mounted-key admission mode');return 1
+    errors=MK_errors()
+    if errors:print('\n'.join('FAIL '+x for x in errors));return 1
+    record=json.loads((K/'execution/status.json').read_text())[MK_KEY]
+    for key,value in [('status','BLOCKED'),('orderedPaths',[]),('sourceSha256',{}),('productionAuthorization','APPROVED'),('ownerLocalSession','CONSUMED'),('productionChecklist','20/20')]:
+        bad=copy.deepcopy(record);bad[key]=value
+        if not MK_errors(bad):raise ValueError('Mounted-key forged admission accepted')
+    if not sys.argv[1:] and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_WORKFLOW')=='CineNest foundation':
+        if SOLO_full_historical_replay():return 1
+    print('PASS exact nine-path mounted-key source admission and6negativecontrols; predecessor authority frozen, provider gates separate')
+    return 0
+receipt_admission_successor_errors=MK_errors
+inert_ci_main=MK_main
+if __name__=='__main__':raise SystemExit(MK_main())

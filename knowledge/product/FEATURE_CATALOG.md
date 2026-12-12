@@ -1013,3 +1013,8 @@ The source candidate protects Staff workspace rendering with a live Staff sessio
 
 ## Isolated Customer staging package — source only
 The separate staging build reuses existing manual synthetic Customer login,package browsing,advisory availability,explicit temporary holds/overlap rejection and synthetic quotations. Protected Bank GETs can show separately admitted seeded pending/unfunded/unconfirmed observations;this does not create a bank request or verify money. Ledger-dependent purchased-booking management,Staff,public signup/recovery,real payments/notifications/physical devices remain unavailable. No hosted URL,live login or provider acceptance is established. [Technical boundaries](../ARCHITECTURE.md#customer-staging-source);[actual evidence](../PROGRESS.md#customer-staging-source).
+
+
+### Production Customer mounted key-source adapter
+
+The Identity module now includes an explicitly selected production Customer KeySource for fixed protected secret mounts, with numeric reference validation, distinct32-byte keys, ownership/permission/symlink checks, bounded reads and sanitized failure. Default-off and Staff/test isolation remain enforced. This is source-qualified with synthetic JVM controls, not a provisioned secret store or deployed login service. No public UI workflow changes; existing User Guide remains applicable. See [technical contract](../ARCHITECTURE.md#production-customer-mounted-keys) and [evidence](../PROGRESS.md#production-customer-mounted-keys-source).
