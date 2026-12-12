@@ -160,16 +160,22 @@ final class CredentialEpochSessions {
 
     static boolean operationalRoute(String method, String path) {
         return switch (method) {
-            case "GET" -> staffCinemaRoute(method,path) || bankStaffRoute(method,path) || path.equals("/api/session/staff") || path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
+            case "GET" -> staffRoomBlockRoute(method,path) || staffCinemaRoute(method,path) || bankStaffRoute(method,path) || path.equals("/api/session/staff") || path.equals("/api/accounts/me") || path.equals("/api/session/csrf")
                 || path.matches("/api/catalog/(?:banners|venues|rooms(?:/[a-f0-9-]{36})?)")
                 || path.matches("/api/venues/[a-f0-9-]{36}/packages(?:/[a-f0-9-]{36})?")
                 || path.matches("/api/rooms/[a-f0-9-]{36}/availability(?:/calendar)?")
                 || path.matches("/api/holds/[a-f0-9-]{36}") || activationPath(path);
-            case "POST" -> staffCinemaRoute(method,path) || bankStaffRoute(method,path) || path.equals("/api/session/logout") || path.equals("/api/holds")
+            case "POST" -> staffRoomBlockRoute(method,path) || staffCinemaRoute(method,path) || bankStaffRoute(method,path) || path.equals("/api/session/logout") || path.equals("/api/holds")
                 || path.equals("/api/commercial-quotes") || path.matches("/api/holds/[a-f0-9-]{36}/release")
                 || activationPath(path);
             default -> false;
         };
+    }
+
+    private static boolean staffRoomBlockRoute(String method,String path){
+        String id="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",base="/api/admin/venues/"+id+"/rooms/"+id+"/blocks";
+        return method.equals("GET")&&path.matches(base+"(?:/"+id+")?")
+            ||method.equals("POST")&&path.matches(base);
     }
 
     static boolean customerJourneyRoute(String method,String path){

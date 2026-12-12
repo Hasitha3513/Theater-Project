@@ -19,17 +19,22 @@ class InventoryCalendar {
   this.jdbc=jdbc;this.rooms=rooms;this.auth=auth;snapshot=new TransactionTemplate(manager);snapshot.setReadOnly(true);snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);snapshot.setTimeout(10);
  }
  static InventoryFailure unavailable(){return new InventoryFailure(503,"Calendar unavailable");}
- private void eligible(UUID actor){if(!auth.eligible(actor,false))throw new InventoryFailure(403,"Access denied");}
+ private boolean staffRead(UUID actor,UUID venue){return auth.matchedOperationalGrant(actor,venue,"inventory.read",false)
+  .filter(g->actor.equals(g.account())&&venue.equals(g.venue())&&"inventory.read".equals(g.permission())).isPresent();}
+ private void eligible(UUID actor,UUID staffVenue){if(staffVenue==null? !auth.eligible(actor,false):!staffRead(actor,staffVenue))throw new InventoryFailure(403,"Access denied");}
  record Block(Instant start,Instant until,String kind,boolean pending){}
  byte[] read(UUID actor,UUID room,LocalDate date,int duration,int guests){
-  if(duration<1||duration>1440||guests<1)throw InventoryRules.invalid();eligible(actor);
-  byte[] result=snapshot.execute(status->observe(room,date,duration,guests));
+  if(duration<1||duration>1440||guests<1)throw InventoryRules.invalid();
+  UUID staffVenue=auth.operationalPrincipal(actor,false)?rooms.venue(room).orElseThrow(()->new InventoryFailure(403,"Access denied")):null;
+  eligible(actor,staffVenue);
+  byte[] result=snapshot.execute(status->observe(actor,staffVenue,room,date,duration,guests));
   // Outside the repeatable-read snapshot: suspension during observation cannot reuse snapshot eligibility.
-  eligible(actor);return result;
+  eligible(actor,staffVenue);return result;
  }
- private byte[] observe(UUID room,LocalDate date,int duration,int guests){
+ private byte[] observe(UUID actor,UUID staffVenue,UUID room,LocalDate date,int duration,int guests){
   Instant now=jdbc.sql("SELECT statement_timestamp()").query(OffsetDateTime.class).single().toInstant();
   var f=rooms.observe(room).orElseThrow(()->new InventoryFailure(404,"Room not found"));
+  if(staffVenue!=null&&(!staffVenue.equals(f.venueId())||!staffRead(actor,staffVenue)))throw new InventoryFailure(403,"Access denied");
   if(!f.enabled()||f.bufferMinutes()==null||f.windows().isEmpty())throw new InventoryFailure(404,"Room not found");
   if(f.minimums().isEmpty()||f.bufferMinutes()<0)throw new InventoryFailure(409,"Room configuration unavailable");
   if(guests>f.capacity())throw InventoryRules.invalid();

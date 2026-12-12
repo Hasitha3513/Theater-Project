@@ -392,10 +392,10 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: part1-staff-hosted-da4cdce8
+      group: part1-staff-hosted-af8993f3
       cancel-in-progress: false
     env:
-      CINENEST_PART1_HOSTED_REQUEST: da4cdce8e4f64631e3c3ca7237c50eee8f4106e28dfd90086b2eb3afd3518cce
+      CINENEST_PART1_HOSTED_REQUEST: af8993f35c5b0fa4c34c043fa67a454be2c95f6e8db3b94d988d7e35e9713c18
       CINENEST_PART1_EXPECTED_SHA: ${{ inputs.expected_sha }}
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
