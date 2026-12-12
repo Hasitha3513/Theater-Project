@@ -1524,7 +1524,7 @@ class SecureRelayOfflineControls(unittest.TestCase):
  def test_actual_child_cli_cannot_start_outside_approved_hosted_job(self):
   import subprocess,sys
   result=subprocess.run([sys.executable,'-B',str(R/'scripts/verify-staff-oidc-e2e.py'),'--part1-hosted-relay-child'],input=json.dumps({'public':{},'path':'/tmp/synthetic-private-body','targetSha256':'0'*64}),capture_output=True,text=True,timeout=5)
-  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_JOB_IDENTITY');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
+  self.assertNotEqual(result.returncode,0);self.assertEqual(json.loads(result.stdout)['code'],'RELAY_EXECUTION_EVIDENCE_REJECTED');self.assertNotIn('synthetic-private-body',result.stdout+result.stderr)
  def test_child_failure_is_sanitized(self):
   import contextlib,io
   out=io.StringIO()
@@ -1792,7 +1792,7 @@ class CombinedTransportAdmissionControls(unittest.TestCase):
  def test_altered_or_rearmed_approval_is_rejected(self):
   import copy,runpy
   v=runpy.run_path(str(R/'knowledge/execution/validate_execution.py'))
-  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797101429),('status','CLOSED_CONSUMED'),('attemptsConsumed',1),('dispatches',1)]:
+  for key,value in [('requestRaw','{}'),('ownerEvidenceRaw','forged'),('ownerApproval','REQUESTED'),('requestSha256','0'*64),('mode','DB_TRANSPORT_ONLY'),('maximumRelayConnections',513),('maximumConcurrentConnections',5),('authenticationProbes',3),('dispatchNotAfterEpoch',1797101429),('status','READY'),('attemptsConsumed',0),('dispatches',0)]:
    bad=copy.deepcopy(v['PH_RECORD']);bad['transportExecutionAttempt'][key]=value
    with self.subTest(key=key):self.assertTrue(v['TRANSPORT_record_errors'](bad))
  def test_runtime_requires_fresh_review_unconsumed_slot_and_fixed_expiry(self):
@@ -2175,5 +2175,21 @@ class RoomCalendarAmendmentControls(unittest.TestCase):
  def test_new_source_inventory_is_complete(self):
   v=self.record();r=v['PH_RECORD'];self.assertEqual(len(r['orderedPaths']),20)
   for n in r['roomCalendarAmendment']['additionalPathsExactly']:self.assertIn(n,r['sourceSha256'])
+
+
+ def test_software_complete_requires_genuine_current_run_and_verified_cleanup(self):
+  import copy
+  v=self.record();r=v['PH_RECORD'];p=r['qualification']['roomCalendarRun'];self.assertEqual((p['id'],p['status'],p['cleanup']),(48920410127,'PASS','PASS'));self.assertEqual((r['transportExecutionAttempt']['status'],r['transportExecutionAttempt']['attemptsConsumed'],r['transportExecutionAttempt']['dispatches']),('CLOSED_CONSUMED',1,1))
+  for field,value in [('status','FAIL_STOPPED'),('cleanup','FAIL'),('id',0),('sourceSha','0'*40),('attemptsConsumed',0),('sandboxGroupsPassed',0)]:
+   bad=copy.deepcopy(r);bad['qualification']['roomCalendarRun'][field]=value
+   with self.subTest(field=field):self.assertTrue(v['TRANSPORT_record_errors'](bad))
+ def test_unexecuted_browser_or_database_result_cannot_be_complete(self):
+  import copy
+  v=self.record()
+  for phase in ['browser','jdbc','tls','authentication']:
+   bad=copy.deepcopy(v['PH_RECORD']);p=bad['qualification']['roomCalendarRun']
+   if phase=='browser':p['diagnostics']['groups'][0]['status']='NOT_RUN'
+   else:p['database'][phase]='NOT_RUN'
+   with self.subTest(phase=phase):self.assertTrue(v['TRANSPORT_record_errors'](bad))
 
 if __name__=='__main__':unittest.main()

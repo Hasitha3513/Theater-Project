@@ -50183,7 +50183,7 @@
   "part1StaffHostedSuccessor": {
     "id": "CN-PART1-STAFF-HOSTED-RUNTIME-SUCCESSOR",
     "status": "READY",
-    "phase": "ROOM_ROUTE_CALENDAR_SOURCE_AND_RUNTIME_BINDING",
+    "phase": "ROOM_ROUTE_CALENDAR_CLOSED_SOFTWARE_QUALIFIED",
     "authority": {
       "owner": "Hasitha3513",
       "status": "APPROVED",
@@ -50230,7 +50230,7 @@
       "frontend/tests/staff-oidc-e2e.mjs": "01411d011c909429b5c591b9d8cad969cd5f5933e508b35aedd9e762d609bea0",
       "backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java": "8605893b69dc5ee5313ad4758407e2beeffca4e9d99163ec0192153d68002d24",
       "scripts/verify-staff-oidc-e2e.py": "5750febe0159b4cd36d4478f0391e79de198b801851c76ed351c89d6cf0c3d4a",
-      "scripts/test-staff-oidc-e2e.py": "c89d6803fecb9d84bdbe587865e72d9136aa9e2b84f52ba09a94abf8ccb4f0c2",
+      "scripts/test-staff-oidc-e2e.py": "e2713fe0fce12fe753ccdba2c0df5dfa99f84772337445ae8aef89886766175e",
       "backend/src/main/java/com/cinenest/booking/internal/RoomBlocks.java": "1e0974225fc775b14f869ab2299c77c5e63b59af0caf5b81af450aea1306abd4",
       ".github/workflows/foundation.yml": "056d15a30e6f49ed9ab615b2bcd0e7cfed48c7e50818de35a0b8588044684949",
       "scripts/verify-customer-credential.py": "2c5a745dc3cd7be3aee1028aaf7a245425fa1d9f06c3812de020557f257bea34",
@@ -50420,7 +50420,7 @@
     "localSession": "PRESERVE_UNUSED_NO_TRANSFER",
     "qualification": {
       "sourceTests": "PASS",
-      "staff": "NOT_RUN",
+      "staff": "PASS",
       "cleanup": "PASS",
       "focusedTests": 45,
       "affectedHistoricalNativeControls": 14,
@@ -50435,7 +50435,7 @@
       "javascriptSyntax": "PASS",
       "governance": "PASS",
       "knowledgeIntegrity": "PASS",
-      "runtime": "NOT_STARTED",
+      "runtime": "PASS_RUN48920410127_CONSUMED_NO_RETRY",
       "newHostedControls": 38,
       "hostedRun": {
         "id": 48343723272,
@@ -50879,7 +50879,7 @@
         "jobSeconds": 461,
         "historicalCleanupUncertainty": "PRESERVED"
       },
-      "softwareQualification": "INCOMPLETE",
+      "softwareQualification": "COMPLETE_APPROVED_SYNTHETIC_SOFTWARE_SCOPE",
       "relayFailureDiagnosticCorrection": {
         "status": "PASS_OFFLINE",
         "causeEvidence": "Supervisor stdout/stderr were DEVNULL; failure before trusted child evidence pointer yields no child reason",
@@ -51808,6 +51808,167 @@
         "customerEvidence": "Existing unchanged Customer suite retained; no new liveCustomer qualification claimed",
         "loopbackTlsRelayControls": 9,
         "compatibilityEvidence": "Retained five unchanged compatibility controls; fresh nine actual Node private-CA and relay socket testsPASS after sandbox socket denial escalated, security unchanged"
+      },
+      "roomCalendarRun": {
+        "id": 48920410127,
+        "sourceSha": "82d43f0b17f4599b05eb8ffc508ec7868edaca97",
+        "requestSha256": "af8993f35c5b0fa4c34c043fa67a454be2c95f6e8db3b94d988d7e35e9713c18",
+        "status": "PASS",
+        "attemptsConsumed": 1,
+        "dispatches": 1,
+        "cleanup": "PASS",
+        "diagnostics": {
+          "browser": "PASS",
+          "groups": [
+            {
+              "id": "configured-realm-and-unauthenticated-denial",
+              "status": "PASS"
+            },
+            {
+              "id": "native-login-pkce-session-fixation",
+              "status": "PASS"
+            },
+            {
+              "id": "session-csrf-and-ui-logout",
+              "status": "PASS"
+            },
+            {
+              "id": "oidc-negative-protocol-and-customer-denial",
+              "status": "PASS"
+            },
+            {
+              "id": "callback-replay-denial",
+              "status": "PASS"
+            },
+            {
+              "id": "staff-booking-list-detail-and-scope-denial",
+              "status": "PASS"
+            },
+            {
+              "id": "room-block-create-csrf-and-idempotent-audit",
+              "status": "PASS"
+            },
+            {
+              "id": "room-block-conflicts-preserve-reservation",
+              "status": "PASS"
+            },
+            {
+              "id": "availability-after-block-boundary-history-retained",
+              "status": "PASS"
+            },
+            {
+              "id": "pending-request-unfunded-database-truth",
+              "status": "PASS"
+            },
+            {
+              "id": "venue-scope-and-revoked-grant",
+              "status": "PASS"
+            },
+            {
+              "id": "session-expiry-and-credential-revocation",
+              "status": "PASS"
+            },
+            {
+              "id": "customer-host-isolation-and-no-secret-storage",
+              "status": "PASS"
+            }
+          ],
+          "junit": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "rawTextIncluded": false,
+          "failedGroup": "UNKNOWN",
+          "operation": "UNKNOWN",
+          "failureCode": "UNKNOWN",
+          "failureKind": "UNKNOWN",
+          "actualStatus": null,
+          "expectedStatus": null,
+          "protocolStatuses": {},
+          "fixtureFrames": [],
+          "junitAssertions": [],
+          "browserUnit": {
+            "status": "EXITED",
+            "exitCode": 0
+          },
+          "browserProcessCodes": [],
+          "browserFrames": [],
+          "browserReceiverCodes": [],
+          "databaseFailures": []
+        },
+        "database": {
+          "relayContainerRunning": "PASS",
+          "relayDatabaseReady": "PASS",
+          "relayTransportReady": "PASS",
+          "jdbc": "PASS",
+          "tls": "PASS",
+          "authentication": "PASS",
+          "rawTextIncluded": false,
+          "relayContainerId": "694df6b0b936360b17d095de4f0fbd77593b6b8d2e5dc6adffeac1ae1f8d1218",
+          "relayNetworkId": "8ba4f5bb62be7a49d3b27f611eeec442842efda965e53c74af3601628446ea92",
+          "counts": {
+            "readinessProbes": 1,
+            "tlsConnections": 2,
+            "authenticationProbes": 2
+          }
+        },
+        "relay": {
+          "status": "EVIDENCE_CAPTURED",
+          "rawTextIncluded": false,
+          "automaticRetry": false,
+          "accepted": 92,
+          "maximumConcurrentObserved": 4,
+          "bufferLimit": 65536,
+          "tlsTerminated": false,
+          "trafficLogged": false,
+          "cleanup": "PASS"
+        },
+        "sandboxGroupsPassed": 6,
+        "actualAvailableMemoryKiB": 14906376,
+        "resources": {
+          "uid": 1001,
+          "cpus": 4,
+          "diskFreeBytes": 91641647104,
+          "memAvailableKiB": 14906376,
+          "swapUsedKiB": 0,
+          "cgroupVersion": 2,
+          "kernel": "6.8.0-1073-azure",
+          "apparmor": "Y",
+          "usernsLimit": "63848",
+          "apparmorUsernsRestriction": "0",
+          "securityPolicyChanged": false,
+          "imageOS": "ubuntu22",
+          "imageVersion": "20261207.385.1"
+        },
+        "staffLogin": "PASS",
+        "staffBooking": "PASS_CURRENT_SOURCE_LIST_DETAIL_SCOPE_AND_MALFORMED_COOKIE_NEGATIVES",
+        "roomBlocking": "PASS_CREATE_IDEMPOTENT_AUDIT_CONFLICTS_AND_EXISTING_RESERVATION_PRESERVATION",
+        "availabilityRecovery": "PASS_AFTER_STORED_BLOCK_END_BOUNDARY_WITH_HISTORY_RETAINED",
+        "availabilityLimitation": "No delete/release API or elapsed-time expiry execution claimed; actual calendar observations before/after stored boundary passed",
+        "pendingPayment": "PASS_DB_REQUEST_UNFUNDED_NO_ALLOCATION_CREDIT_OR_BOOKING; no real settlement or separate Staff pending-payment UI assertion claimed",
+        "jdbcTransactions": "PASS_ACTUAL_PG_AUTH_JDBC_AND_REAL_ROLLBACK_ASSERTIONS_BOTH_BLOCK_AND_COMMAND_ABSENT_AFTER_FAILURE",
+        "audit": "PASS_SINGLE_CREATE_AUDIT_IDEMPOTENT_REPLAY_AND_CURRENT_DATABASE_ASSERTIONS",
+        "browserSecurity": "PASS_13_WORKFLOW_GROUPS_AND6SANDBOX_PRIVATE_CA_CONTROLS",
+        "toolingSummaryCaveat": "Full-mode tooling summary says NOT_RUN_OR_FAILED; actual GHA dependency/build stepSUCCESS, not a separate tooling-only run",
+        "ownerLocal": "UNUSED",
+        "extraDispatchAuthorized": false,
+        "additionalSpendingUSD": 0,
+        "actualBilling": "NOT_QUERIED",
+        "productionMutations": 0,
+        "customerEvidence": "Retained applicable unchanged Customer qualification; changed Staff fixture independently qualified now, not attributed to historical tests"
+      },
+      "roomCalendarCloseoutReview": {
+        "status": "PASS",
+        "focusedControls": 92,
+        "governanceNegativeGroups": 5,
+        "knowledgeManifest": "PASS",
+        "whitespace": "PASS",
+        "applicationSource": "UNCHANGED_FROM_QUALIFYING_82d43f0",
+        "review": "AI-assisted source/security and actual authenticated result reconciliation complete; no independent human review claimed",
+        "qualificationScope": "Approved synthetic workflow; availability stored-end boundary and DB-only unfunded truth limitations preserved; no elapsed expiry or real funds claim",
+        "publication": "Source-only closeout; exact-head CI and PR review readiness required; no merge authority"
       }
     },
     "review": "Existing114-file reading/visual coverage reconciled:98byte-identical ledger matches;7direct-text gaps freshlyread;SmartCinema14slides visuallyreviewed;8changedrecords reconciled against reviewed predecessor and boundedapproveddelta. Testinfrastructureonly; no productionbehavior change.",
@@ -51825,9 +51986,9 @@
       "runtimeAuthorization": "NONE_OWNER_SECTION7_REQUIRES_SEPARATE_ADMISSION"
     },
     "transportExecutionAttempt": {
-      "status": "READY",
-      "attemptsConsumed": 0,
-      "dispatches": 0,
+      "status": "CLOSED_CONSUMED",
+      "attemptsConsumed": 1,
+      "dispatches": 1,
       "ownerApproval": "APPROVED",
       "requestSha256": "af8993f35c5b0fa4c34c043fa67a454be2c95f6e8db3b94d988d7e35e9713c18",
       "requestRaw": "{\n  \"status\": \"REQUESTED_NOT_APPROVED_NOT_READY\",\n  \"repository\": \"Hasitha3513/Theater-Project\",\n  \"baselineHead\": \"f9df6726a5109f90e386926bc47ef54fa9ec1fde\",\n  \"predecessorRequestSha256\": \"da4cdce8e4f64631e3c3ca7237c50eee8f4106e28dfd90086b2eb3afd3518cce\",\n  \"predecessorConsumedRun\": 48840460071,\n  \"scope\": {\n    \"backend/src/main/java/com/cinenest/identity/internal/CredentialEpochSessions.java\": {\n      \"baselineSha256\": \"ff73febb7d15e2fa1057cce58ff28b235f09add38537e21615261605a911ca08\",\n      \"candidateSha256\": \"13f7bec1a031937773069670e06c8ee4e303c397b91023cb01e66779bee4750b\",\n      \"candidatePath\": \"/home/hasitha-wijerathna/Documents/Theater Project/.cache/neon-jdbc-qualification-20261202/read-only-diagnosis-20261208/part1-room-route-calendar.compatibility.proposed/CredentialEpochSessions.java\"\n    },\n    \"backend/src/main/java/com/cinenest/booking/internal/InventoryCalendar.java\": {\n      \"baselineSha256\": \"ba299db52f0915b6fd7827f7ff7bdaf9a4dfa73a8ab7c7ca8d677aab204d4c68\",\n      \"candidateSha256\": \"b5f294967b7bfe0ce1d958ec00ae10a8202547cd75f164c1c231b073857561da\",\n      \"candidatePath\": \"/home/hasitha-wijerathna/Documents/Theater Project/.cache/neon-jdbc-qualification-20261202/read-only-diagnosis-20261208/part1-room-route-calendar.compatibility.proposed/InventoryCalendar.java\"\n    },\n    \"backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java\": {\n      \"baselineSha256\": \"cc281adce2a32d6f35fb7da7498e7ccb6e5b52314b1682a68f77217f32489aaa\",\n      \"candidateSha256\": \"8605893b69dc5ee5313ad4758407e2beeffca4e9d99163ec0192153d68002d24\",\n      \"candidatePath\": \"/home/hasitha-wijerathna/Documents/Theater Project/.cache/neon-jdbc-qualification-20261202/read-only-diagnosis-20261208/part1-room-route-calendar.compatibility.proposed/StaffOidcJourneyIT.java\"\n    },\n    \"backend/src/test/java/com/cinenest/identity/internal/CredentialEpochSessionsTest.java\": {\n      \"baselineSha256\": \"7f80824031a8d6dac544044359453b13e8bfa2c77e09518894bb533328a817e4\",\n      \"candidateSha256\": \"dc3c4847ff945fa7ee5570e810317bacfbbd277b4aac90424ef04f607aefe703\",\n      \"candidatePath\": \"/home/hasitha-wijerathna/Documents/Theater Project/.cache/neon-jdbc-qualification-20261202/read-only-diagnosis-20261208/part1-room-route-calendar.compatibility.proposed/CredentialEpochSessionsTest.java\"\n    },\n    \"backend/src/test/java/com/cinenest/booking/internal/InventoryCalendarTest.java\": {\n      \"baselineSha256\": \"b3ed9f383d5ee8b762f88d70b363cbe567b0f498febcc1ba08af32e9b3804737\",\n      \"candidateSha256\": \"2c9bbf832ec832ad977fb2ac930dba4e2d72dbceaa3b294a40b47977f97d0186\",\n      \"candidatePath\": \"/home/hasitha-wijerathna/Documents/Theater Project/.cache/neon-jdbc-qualification-20261202/read-only-diagnosis-20261208/part1-room-route-calendar.compatibility.proposed/InventoryCalendarTest.java\"\n    }\n  },\n  \"additionalPathsExactly\": [\n    \"backend/src/main/java/com/cinenest/identity/internal/CredentialEpochSessions.java\",\n    \"backend/src/main/java/com/cinenest/booking/internal/InventoryCalendar.java\",\n    \"backend/src/test/java/com/cinenest/identity/internal/CredentialEpochSessionsTest.java\",\n    \"backend/src/test/java/com/cinenest/booking/internal/InventoryCalendarTest.java\"\n  ],\n  \"existingPathAmended\": \"backend/src/test/java/com/cinenest/StaffOidcJourneyIT.java\",\n  \"security\": \"Only GET room-block list/detail and POST collection enter existing credential-bound operational filter; authorization/CSRF/role/venue/current grants remain downstream. Calendar Staff reads require exact actor/venue/inventory.read proof before, within and after unchanged read-only repeatable-read observation; legacy synthetic eligibility unchanged. Fixture adds only explicit current-column SELECT on one joined extension table, no write grants/production mutations. No endpoint activates production RoomBlocks.\",\n  \"fixtureReadColumns\": [\n    \"reservation_id\",\n    \"booking_id\",\n    \"owner_id\",\n    \"venue_id\",\n    \"room_id\",\n    \"purchased_revision\",\n    \"lifecycle_version\",\n    \"original_block\",\n    \"tail_block\",\n    \"purchase_snapshot\",\n    \"quotation\",\n    \"configuration\",\n    \"timezone\",\n    \"guests\",\n    \"buffer_minutes\",\n    \"original_start\",\n    \"original_end\",\n    \"original_until\",\n    \"proposed_end\",\n    \"proposed_until\",\n    \"created_at\",\n    \"expires_at\",\n    \"policy_version\",\n    \"approval_reference\",\n    \"state\",\n    \"revision\"\n  ],\n  \"sqlDeltaReview\": {\n    \"status\": \"PASS_STATIC_ONLY\",\n    \"addedSqlLiterals\": [\n      \"SELECT(reservation_id,booking_id,owner_id,venue_id,room_id,purchased_revision,lifecycle_version,original_block,tail_block,purchase_snapshot,quotation,configuration,timezone,guests,buffer_minutes,original_start,original_end,original_until,proposed_end,proposed_until,created_at,expires_at,policy_version,approval_reference,state,revision) ON cinenest_booking.booking_extension_reservation\",\n      \"SELECT has_column_privilege(current_user,'cinenest_booking.booking_extension_reservation','tail_block','SELECT') AND has_column_privilege(current_user,'cinenest_booking.booking_extension_reservation','purchase_snapshot','SELECT') AND has_column_privilege(current_user,'cinenest_booking.booking_extension_reservation','quotation','SELECT') AND NOT has_table_privilege(current_user,'cinenest_booking.booking_extension_reservation','INSERT') AND NOT has_table_privilege(current_user,'cinenest_booking.booking_extension_reservation','UPDATE') AND NOT has_table_privilege(current_user,'cinenest_booking.booking_extension_reservation','DELETE')\"\n    ],\n    \"removedSqlLiterals\": [],\n    \"newGrant\": \"One explicit26-current-column SELECT on booking_extension_reservation for disposable staff_oidc_runtime only\",\n    \"productionSqlChanged\": false,\n    \"actualPgPrivilegeTest\": \"NOT_RUN_MANDATORY_FUTURE_HOSTED\"\n  },\n  \"evidence\": {\n    \"candidateCompile\": \"PASS_COMPILE_ONLY\",\n    \"candidateUnitTests\": {\n      \"exitCode\": 0,\n      \"result\": \"RESULT passed=27 failed=0\",\n      \"scope\": \"Actual proposed JVM source, synthetic mocked identity/JDBC and mock servlet/Spring MVC security objects; no application/PG/HTTP/provider session\"\n    },\n    \"baselineCause\": \"Actual current Staff credential filter rejects room-block route403 before downstream authorization. Calendar eligibility and missing fixture read grant are independent static findings, not hosted results.\"\n  },\n  \"sourceAcceptance\": [\n    \"Exact baseline/candidate fingerprints and current source review\",\n    \"Keep legacy Customer behavior and all session,CSRF,OIDC,TLS,realm and venue controls\",\n    \"Before/within/after calendar grant verification; unchanged readonly repeatable-read snapshot\",\n    \"No production grants/migration edits; disposable SELECT26 only; assert no write privileges\",\n    \"Compile and focused positive/negative tests; governance/KB/security/AI review; exact-head mandatory Foundation and Serverless CI\",\n    \"Update only existing admitted source-binding and evidence records; preserve unrelated work\"\n  ],\n  \"rollback\": \"Restore exact baseline source bytes and their bindings; do not reuse any consumed runtime. No database production rollback needed.\",\n  \"futureRuntime\": {\n    \"authorization\": \"ONE fresh hosted DB+Staff attempt only after explicit exact Owner approval and READY; no dispatch under requested status\",\n    \"totalMinutes\": 45,\n    \"runtimeAndCleanupMinutes\": 30,\n    \"cleanupReserveSeconds\": 120,\n    \"maxCpu\": 4,\n    \"maxRamGiB\": 8,\n    \"minimumAvailableRamGiB\": 8,\n    \"additionalSpendingUsd\": 0,\n    \"relayStaffStreams\": 4,\n    \"relayStaffConnections\": 512,\n    \"dbProbeStreams\": 2,\n    \"dbProbeConnections\": 2,\n    \"automaticRetries\": false,\n    \"secondDispatch\": false,\n    \"ownerLocalSession\": \"PRESERVE_UNUSED\",\n    \"infrastructure\": \"Existing pinned isolated disposable PostgreSQL, synthetic OIDC, private CA HTTPS, Chromium sandbox; no public services or production secrets\",\n    \"conditionalProgression\": \"Only after all preflight/PG/relay/authentication gates PASS: JDBC rollback-safe transactions, Staff HTTPS/OIDC, booking,pending payments, room blocks, overlap rejection, release/recovery,audit and browser negative controls; verified cleanup before deadline\"\n  },\n  \"exclusions\": [\n    \"Production deployments or provider mutations\",\n    \"Neon credentials/migrations\",\n    \"IAM/DNS/Cloud Tasks changes\",\n    \"Real payments,notifications,IoT\",\n    \"Merge authority\",\n    \"Any second hosted attempt\"\n  ],\n  \"priorConsumedRunIds\": [\n    48343723272,\n    48446589825,\n    48459225727,\n    48464582666,\n    48473392685,\n    48478963143,\n    48486981713,\n    48495930579,\n    48507305940,\n    48604767729,\n    48692726308,\n    48700894496,\n    48710748043,\n    48762298707,\n    48775023538,\n    48788793472,\n    48810715136,\n    48828609216,\n    48840460071\n  ]\n}\n",
