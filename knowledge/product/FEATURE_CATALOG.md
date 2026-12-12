@@ -1018,3 +1018,8 @@ The separate staging build reuses existing manual synthetic Customer login,packa
 ### Production Customer mounted key-source adapter
 
 The Identity module now includes an explicitly selected production Customer KeySource for fixed protected secret mounts, with numeric reference validation, distinct32-byte keys, ownership/permission/symlink checks, bounded reads and sanitized failure. Default-off and Staff/test isolation remain enforced. This is source-qualified with synthetic JVM controls, not a provisioned secret store or deployed login service. No public UI workflow changes; existing User Guide remains applicable. See [technical contract](../ARCHITECTURE.md#production-customer-mounted-keys) and [evidence](../PROGRESS.md#production-customer-mounted-keys-source).
+
+
+Customer credential persistence hardening — CN-CUSTOMER-ACCOUNT-BINDING-001: commit requires matching account snapshot and lease facts before SQL. Existing registration/login/verification/recovery UI contracts are unchanged; no new user action, runtime grants or row-isolation promise. Installed-source and disposable database qualification remain separately recorded in the execution registry.
+
+Customer commit-binding verification: installed23service/5architecture regressions and actual bounded PostgreSQL mixed-account rejection/unchanged evidence/subsequent valid verification PASS. This qualifies the adapter consistency correction; database row isolation, exact production runtime grants and real provider delivery remain unqualified. No UI workflow or formal acceptance changes.

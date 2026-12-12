@@ -24210,4 +24210,86 @@ def PH_errors(record=None):
     return MK_errors()
 receipt_admission_successor_errors=MK_errors
 inert_ci_main=MK_main
-if __name__=='__main__':raise SystemExit(MK_main())
+# Exact Owner-approved Customer account binding successor; frozen predecessor unchanged.
+CB_RECORD_SHA='d6eaf8f810c5e84d2087a3634397862b751c4eec52e1bdce83f352c4222911f8'
+CB_PREFIX_SHA='4d3e106f3180b4e0a567cdb61234f80783079fc7d9355d6f946c7da088ea52a9'
+CB_TAIL_SHA='0894069c78ad6b6afe5d6b44af9644ee5707b94dec3e6ea160bb6695e659ab3e'
+def CB_errors(record=None):
+    import hashlib,json,subprocess,copy,re
+    root=K.parent;sha=lambda b:hashlib.sha256(b).hexdigest();canon=lambda z:json.dumps(z,sort_keys=True,separators=(',',':'))
+    try:
+        state=json.loads((K/'execution/status.json').read_text())['customerAccountWriteBinding'] if record is None else record
+        if sha(canon(state).encode())!=CB_RECORD_SHA:return ['Binding record integrity']
+        if state['status']!='READY' or state['owner']!='Hasitha3513' or state['productionAuthorization']!='NONE' or state['providerMutations']!=0 or state['newPaidResources']!=0 or state['databaseRowIsolation']!='NOT_PROVIDED_NOT_CLAIMED' or state['formalMvp']!='4/7' or state['productionChecklist']!='6/20':return ['Binding authority boundary']
+        if sha(state['requestRaw'].encode())!=state['requestSha256'] or state['requestSha256']!='b2091e7f5386b6f5c2f3916dc16627960db9707817b7593d66e69b2350fccead' or sha(state['ownerEvidenceRaw'].encode())!=state['ownerEvidenceSha256']:return ['Binding Owner evidence']
+        req=json.loads(state['requestRaw']);paths=[x['path'] for x in req['additionalPaths']+req['existingApprovedPathPurposeSupplement']]
+        if len(paths)!=3 or set(state['sourceSha256'])!=set(paths) or state['parentRequestSha256']!=req['parentApprovalRequestSha256']:return ['Binding exact scope']
+        git=lambda *a:subprocess.check_output(['git','-C',str(root),*a]);before=lambda n:git('show',state['baseline']+':'+n)
+        for n,h in state['sourceSha256'].items():
+            p=root/n
+            if not p.is_file() or p.is_symlink() or sha(p.read_bytes())!=h:return ['Binding installed source drift']
+        for n,h in state['baselineSha256'].items():
+            if sha(before(n))!=h:return ['Binding baseline drift']
+        for name in ['status.json','change-sets.json']:
+            now=json.loads((K/'execution'/name).read_text())
+            baseline=json.loads(before('knowledge/execution/'+name));renewal=state.get('mandatoryCiSourceRenewal')
+            if renewal:
+                request=json.loads(renewal['requestRaw']);parent=baseline['serverlessImplementation'];expected=copy.deepcopy(parent)
+                if renewal['status']!='OWNER_APPROVED_READY' or sha(renewal['requestRaw'].encode())!=renewal['requestSha256'] or renewal['requestSha256']!='25059dc1a7687e0a7fc849751999b7226e1a5ccc91aba5c3619c88f3d6e4abec' or sha(renewal['ownerEvidenceRaw'].encode())!=renewal['ownerEvidenceSha256'] or json.loads(renewal['ownerEvidenceRaw'])['ownerAnswer']!='Approve the exact CI binding renewal':return ['Binding CI renewal authority']
+                if renewal['parentCiAuthorityByRegistry'][name]!=parent['ciSqlQualification'] or set(renewal['changedSourceSha256'])!=set(state['sourceSha256']):return ['Binding CI renewal scope']
+                authority=renewal['newCiAuthority'];packet=json.loads(authority['requestRaw']);oldpacket=json.loads(parent['ciSqlQualification']['requestRaw']);expectedPacket=copy.deepcopy(oldpacket)
+                for n,h in renewal['changedSourceSha256'].items():
+                    if h!=state['sourceSha256'][n]:return ['Binding CI source mismatch']
+                    expectedPacket['sourceSha256'][n]=h;expected['sourceSha256'][n]=h
+                expectedPacket['parentCiSqlRequestSha256']=parent['ciSqlQualification']['requestSha256']
+                if packet!=expectedPacket or authority['requestRaw']!=request['proposedCiPacketRaw'] or authority['status']!='APPROVED' or authority['requestSha256']!=request['proposedCiPacketSha256'] or sha(authority['requestRaw'].encode())!=authority['requestSha256'] or authority['ownerEvidenceRaw']!=renewal['ownerEvidenceRaw']:return ['Binding CI execution source drift']
+                expected['ciSqlQualificationHistory'].append(copy.deepcopy(parent['ciSqlQualification']));expected['ciSqlQualification']=authority
+                if now['serverlessImplementation']!=expected:return ['Binding unrelated CI authority change']
+                now['serverlessImplementation']=copy.deepcopy(parent)
+            if now.pop('customerAccountWriteBinding')!=state or now!=baseline:return ['Binding predecessor registry changed']
+        for n,h in state['documentationExpectedSha256'].items():
+            if sha((root/n).read_bytes())!=h:return ['Binding unrelated documentation change']
+        text=(K/'execution/validate_execution.py').read_text();marker='# Exact Owner-approved Customer account binding successor; frozen predecessor unchanged.';prefix,tail=text.split(marker,1)
+        if sha(prefix.encode())!=CB_PREFIX_SHA:return ['Binding predecessor validator changed']
+        normalized=re.sub(r"CB_TAIL_SHA='[a-f0-9]{64}'","CB_TAIL_SHA='"+'0'*64+"'",marker+tail,count=1)
+        if sha(normalized.encode())!=CB_TAIL_SHA:return ['Binding validator tail drift']
+        for n,h in state['migrationSha256'].items():
+            if sha((root/n).read_bytes())!=h:return ['Binding historical migration drift']
+        if len(state['migrationSha256'])!=48 or {p.relative_to(root).as_posix() for p in (root/'backend/src/main/resources/db/migration').glob('V*.sql')}!=set(state['migrationSha256']):return ['Binding migration inventory drift']
+        allowed=set(state['orderedPaths']);tracked=git('ls-tree','-rz',state['baseline']).split(b'\0')
+        for row in tracked:
+            if not row:continue
+            meta,n=row.split(b'\t',1);n=n.decode();mode,kind,oid=meta.split();p=root/n
+            if n in allowed:continue
+            if not p.is_file() or p.is_symlink():return ['Binding unrelated source removed']
+            data=p.read_bytes()
+            if n=='.gitignore' and sha(data)==state['preservedIgnoreSha256']:continue
+            if hashlib.sha1(('blob '+str(len(data))+'\0').encode()+data).hexdigest().encode()!=oid:return ['Binding unrelated source changed '+n]
+        changed=set(parse_git_paths(git('diff',state['baseline'],'--name-only').decode()));changed.discard('.gitignore')
+        staged=set(parse_git_paths(git('diff','--cached','--name-only').decode()))
+        untracked=parse_git_paths(git('ls-files','--others','--exclude-standard').decode())
+        if changed-allowed or staged-allowed or CSRF_unadmitted_source_paths([n for n in untracked if n not in allowed]):return ['Binding unadmitted actual changed path']
+        manifest=json.loads((K/'manifest.json').read_text());actual={p.relative_to(K).as_posix() for p in K.rglob('*') if p.is_file() and '__pycache__' not in p.parts}
+        if actual!={r['path'] for r in manifest['files']}:return ['Binding KB inventory drift']
+        for row in manifest['files']:
+            if row['path']!='manifest.json' and sha((K/row['path']).read_bytes())!=row['sha256']:return ['Binding manifest drift']
+    except (KeyError,TypeError,ValueError,OSError,subprocess.SubprocessError):return ['Binding malformed admission']
+    return []
+def CB_main():
+    import sys,json,copy,os
+    if sys.argv[1:] not in [[],['--customer-binding-admission-only'],['--solo-candidate-checks'],['--serverless-admission-only'],['--staging-admission-only'],['--mounted-keys-admission-only'],['--part1-hosted-admission-only'],['--part1-staff-admission-only'],['--hosted-container-admission-only']]:print('FAIL unknown binding mode');return 1
+    errors=CB_errors()
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    state=json.loads((K/'execution/status.json').read_text())['customerAccountWriteBinding']
+    for key,value in [('status','BLOCKED'),('sourceSha256',{}),('orderedPaths',[]),('productionAuthorization','APPROVED'),('providerMutations',1),('productionChecklist','20/20')]:
+        bad=copy.deepcopy(state);bad[key]=value
+        if not CB_errors(bad):raise ValueError('Forged binding admission accepted')
+    if not sys.argv[1:] and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_WORKFLOW')=='CineNest foundation':
+        if SOLO_full_historical_replay():return 1
+    print('PASS exact Customer binding source successor and6negativecontrols; runtime/provider authority separate');return 0
+CB_frozen_PH_errors=PH_errors
+def PH_errors(record=None):
+    return CB_frozen_PH_errors(record) if record is not None else CB_errors()
+receipt_admission_successor_errors=CB_errors
+inert_ci_main=CB_main
+if __name__=='__main__':raise SystemExit(CB_main())
