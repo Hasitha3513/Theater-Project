@@ -24111,8 +24111,8 @@ MK_BASE='868fb930b6761c2d35d57451c7dda25015593df3'
 MK_KEY='productionCustomerMountedKeys'
 MK_REQUEST_SHA='97900199755aa9c1d3ac99995778edb19b393af48a14541b783bb8751aa1a34b'
 MK_OWNER_SHA='edd5978f979ea4c8b8d731e7c4ff6bb185cef12a556838f288aa7447762bd736'
-MK_RECORD_SHA='01052fcadc3d2c67db923855de1ee3ab2546ad8aabebc1b5d62380bf22cc5c7e'
-MK_TAIL_SHA='31eb6c1ba3de377dcb4767cbf8ae7c15df9af919a6fae9179c19f6a7b6e9b527'
+MK_RECORD_SHA='769998bdc54633ae39a36f898c7fcecc29be745178eb7d4c8df3a25784fbcc09'
+MK_TAIL_SHA='d7451c7450341edcf55f416b0c29b5ff7b39a58f5d80c3c4d7b131ee30c4ab9f'
 MK_PATHS=['backend/src/main/java/com/cinenest/identity/internal/CustomerCredentialMountedKeys.java','backend/src/test/java/com/cinenest/identity/internal/CustomerCredentialMountedKeysTest.java','knowledge/ARCHITECTURE.md','knowledge/PROGRESS.md','knowledge/execution/status.json','knowledge/execution/change-sets.json','knowledge/execution/validate_execution.py','knowledge/manifest.json','knowledge/product/FEATURE_CATALOG.md']
 
 def MK_errors(record=None):
@@ -24200,6 +24200,14 @@ def MK_main():
         if SOLO_full_historical_replay():return 1
     print('PASS exact nine-path mounted-key source admission and6negativecontrols; predecessor authority frozen, provider gates separate')
     return 0
+# Existing source-admission callers retain the frozen hosted record and consumed runtime gates.
+# Only source validation delegates to the exact independently approved nine-path successor.
+def PH_errors(record=None):
+    import hashlib,json
+    state=PH_RECORD if record is None else record
+    if hashlib.sha256(json.dumps(state,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=PH_RECORD_SHA:
+        return ['Frozen hosted predecessor record changed']
+    return MK_errors()
 receipt_admission_successor_errors=MK_errors
 inert_ci_main=MK_main
 if __name__=='__main__':raise SystemExit(MK_main())
