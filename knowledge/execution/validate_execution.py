@@ -24292,4 +24292,97 @@ def PH_errors(record=None):
     return CB_frozen_PH_errors(record) if record is not None else CB_errors()
 receipt_admission_successor_errors=CB_errors
 inert_ci_main=CB_main
-if __name__=='__main__':raise SystemExit(CB_main())
+
+# Exact public-information source successor; prior authorities remain frozen.
+PI_BASE='07b172ac6f07d40fee82f3d99d2a39512b833d2f'
+PI_REQUEST_SHA='7a482b6ee899bfcf894df0ed46cf2ed2dba9000ce10a2fe79b3309b033fa7c21'
+PI_RECORD_SHA='8691a5d09fb206bb9242f3c7a1368e439d24d92813b405047d38190e4e3b9135'
+PI_PREFIX_SHA='a33196280d9e15880910e8dc239f997faf0642dfd79bd436a1d0b7fd2236da6d'
+PI_TAIL_SHA='eecdbd45bfc3d7283e33c529ceb552b4c1209e23ce384d1aeae6609d775f0671'
+PI_frozen_CB_errors=CB_errors
+
+def PI_errors(record=None):
+    import hashlib,json,subprocess,copy,re,os
+    root=K.parent
+    sha=lambda b:hashlib.sha256(b).hexdigest()
+    canon=lambda v:json.dumps(v,sort_keys=True,separators=(',',':')).encode()
+    before=lambda n:subprocess.check_output(['git','-C',str(root),'show',PI_BASE+':'+n])
+    try:
+        state=json.loads((K/'execution/status.json').read_text())['publicInformationRelease'] if record is None else record
+        if sha(canon(state))!=PI_RECORD_SHA:return ['Information exact source record drift']
+        req=json.loads(state['requestRaw']);paths=set(state['orderedPaths'])
+        if sha(state['requestRaw'].encode())!=PI_REQUEST_SHA or state['requestSha256']!=PI_REQUEST_SHA:return ['Information request integrity']
+        if state['status']!='READY_SOURCE_ONLY' or len(paths)!=18 or state['orderedPaths']!=[x['path']for x in req['sourceScope']]:return ['Information exact source scope']
+        owner=state['ownerApproval']
+        if owner.get('status')!='APPROVED_CONDITIONAL' or owner.get('requestSha256')!=PI_REQUEST_SHA or owner.get('owner')!='Hasitha Wijerathna / Hasitha3513':return ['Information exact Owner evidence']
+        if state['review']['status']!='PASS_VERIFIED_REUSE_AND_FRESH_DELTA_CONTENT_REVIEW' or state['review']['remainingDeltaCoverage'] or state['review']['byteIdenticalCurrentFiles']!=106:return ['Information review incomplete']
+        if state['website']!='NOT_LAUNCHED' or state['publicUrl'] is not None or state['providerMutations']!=0 or state['newPaidResources']!=0 or state['formalMvp']!='4/7' or state['productionChecklist']!='6/20' or state['commercialPlatform']!='NO_GO':return ['Information fabricated provider/acceptance result']
+        for row in req['sourceScope']:
+            n=row['path'];p=root/n
+            if p.is_symlink() or not p.is_file() or not p.resolve().is_relative_to(root.resolve()):return ['Information unsafe source '+n]
+            if row['baselineSha256'] is not None and sha(before(n))!=row['baselineSha256']:return ['Information baseline drift '+n]
+            if row['candidateSha256'] is not None and sha(p.read_bytes())!=row['candidateSha256']:return ['Information candidate drift '+n]
+        for n,h in state['documentationAppendSha256'].items():
+            old=before(n);current=(root/n).read_bytes()
+            if not current.startswith(old) or sha(current[len(old):])!=h:return ['Information unrelated prose edit']
+        for name in ['status.json','change-sets.json']:
+            v=json.loads((K/'execution'/name).read_text())
+            if v.pop('publicInformationRelease')!=state or v!=json.loads(before('knowledge/execution/'+name)):return ['Information predecessor registry changed']
+        code=(K/'execution/validate_execution.py').read_text();marker='# Exact public-information source successor; prior authorities remain frozen.'
+        prefix,tail=code.split(marker,1)
+        if sha(prefix.encode())!=PI_PREFIX_SHA:return ['Information predecessor validator changed']
+        norm=re.sub("PI_TAIL_SHA='[a-f0-9]{64}'","PI_TAIL_SHA='"+'0'*64+"'",marker+tail,count=1)
+        if sha(norm.encode())!=PI_TAIL_SHA:return ['Information source guard drift']
+        current=json.loads((K/'manifest.json').read_text());old=json.loads(before('knowledge/manifest.json'));normalized=copy.deepcopy(current);pins={x['path']:x.get('sha256')for x in old['files']}
+        for row in normalized['files']:
+            p=K/row['path']
+            if row['path']!='manifest.json' and sha(p.read_bytes())!=row['sha256']:return ['Information KB integrity']
+            if 'knowledge/'+row['path']in paths and row['path']!='manifest.json':row['sha256']=pins[row['path']]
+        if normalized!=old:return ['Information manifest authority/inventory drift']
+        inventory=subprocess.check_output(['git','-C',str(root),'ls-tree','-rz',PI_BASE]).split(b'\0')
+        for line in inventory:
+            if not line:continue
+            meta,n=line.split(b'\t',1);n=n.decode();mode,kind,oid=meta.split();p=root/n
+            if n in paths:continue
+            data=p.read_bytes()
+            if n=='.gitignore' and sha(data)==state['preservedIgnoreSha256']:continue
+            if p.is_symlink() or kind!=b'blob' or hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest().encode()!=oid:return ['Information unrelated source drift '+n]
+            try:
+                if p.read_text()!=data.decode('utf-8').replace('\r\n','\n').replace('\r','\n'):return ['Information source read-interface drift '+n]
+            except UnicodeError:pass
+        actualKb={p.relative_to(K).as_posix()for p in K.rglob('*')if p.is_file()and '__pycache__'not in p.parts}
+        if actualKb!={row['path']for row in current['files']}:return ['Information unadmitted KB inventory']
+        expectedMigrations=set()
+        for line in inventory:
+            if line:
+                n=line.split(b'\t',1)[1].decode()
+                if n.startswith('backend/src/main/resources/db/migration/V')and n.endswith('.sql'):expectedMigrations.add(n)
+        actualMigrations={p.relative_to(root).as_posix()for p in (root/'backend/src/main/resources/db/migration').glob('V*.sql')}
+        if actualMigrations!=expectedMigrations or len(actualMigrations)!=48:return ['Information migration inventory drift']
+        staged=set(parse_git_paths(subprocess.check_output(['git','-C',str(root),'diff','--cached','--name-only'],text=True)))
+        if staged-paths:return ['Information unrelated staged source']
+        untracked=parse_git_paths(subprocess.check_output(['git','-C',str(root),'ls-files','--others','--exclude-standard'],text=True))
+        if CSRF_unadmitted_source_paths([n for n in untracked if n not in paths]):return ['Information unadmitted new source']
+    except (KeyError,TypeError,ValueError,OSError,subprocess.SubprocessError):return ['Information malformed source admission']
+    return []
+
+def CB_errors(record=None):
+    return PI_frozen_CB_errors(record) if record is not None else PI_errors()
+
+def PI_main():
+    import sys,os,copy
+    allowed=[[],['--public-information-admission-only'],['--solo-candidate-checks'],['--serverless-admission-only'],['--staging-admission-only'],['--mounted-keys-admission-only'],['--part1-hosted-admission-only'],['--part1-staff-admission-only'],['--hosted-container-admission-only'],['--customer-binding-admission-only']]
+    if sys.argv[1:]not in allowed:print('FAIL unknown information admission mode');return 1
+    errors=PI_errors()
+    if errors:print('\n'.join('FAIL '+e for e in errors));return 1
+    state=json.loads((K/'execution/status.json').read_text())['publicInformationRelease']
+    for key,value in [('status','BLOCKED'),('orderedPaths',[]),('sourceSha256',{}),('ownerApproval',{}),('website','LAUNCHED'),('providerMutations',1),('productionChecklist','20/20')]:
+        bad=copy.deepcopy(state);bad[key]=value
+        if not PI_errors(bad):raise ValueError('Information forged source admission accepted')
+    if not sys.argv[1:]and os.environ.get('GITHUB_ACTIONS')=='true'and os.environ.get('GITHUB_WORKFLOW')=='CineNest foundation':
+        if SOLO_full_historical_replay():return 1
+    print('PASS exact18path information source admission and7negativecontrols;cloud/runtime/financial gates remain separate')
+    return 0
+
+receipt_admission_successor_errors=CB_errors
+if __name__=='__main__':raise SystemExit(PI_main())

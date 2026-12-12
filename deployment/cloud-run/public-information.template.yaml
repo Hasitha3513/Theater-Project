@@ -1,0 +1,41 @@
+# PROPOSED_ONLY_NOT_DEPLOYABLE_WITHOUT_EXACT_OWNER_RELEASE_AUTHORITY
+# Separate database-independent information service; never changes operational backends.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: cinenest-public-information
+  namespace: '980464067041'
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/maxScale: '1'
+    run.googleapis.com/invoker-iam-disabled: 'false'
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '1'
+        run.googleapis.com/cpu-throttling: 'true'
+        run.googleapis.com/startup-cpu-boost: 'false'
+    spec:
+      serviceAccountName: cn-public-information@project-f903a5f6-f535-4016-aae.iam.gserviceaccount.com
+      containerConcurrency: 4
+      timeoutSeconds: 10
+      containers:
+        - image: REQUIRES_EXACT_QUALIFIED_INFORMATION_IMAGE_SHA256
+          ports: [{containerPort: 8080}]
+          resources:
+            limits: {cpu: '1', memory: 256Mi}
+          env:
+            - {name: GOOGLE_CLOUD_PROJECT, value: project-f903a5f6-f535-4016-aae}
+            - {name: CINENEST_INFORMATION_START, value: '2026-12-12T10:00:00Z'}
+            - {name: CINENEST_INFORMATION_EXPIRY, value: '2026-12-13T10:00:00Z'}
+          startupProbe:
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 2
+            failureThreshold: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+# Only after exact Owner authority and private revision verification, change this
+# service's invoker-iam-disabled annotation false -> true for public information.
+# Do not change any operational service, org policy, project-wide IAM or domain.

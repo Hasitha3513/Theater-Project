@@ -1023,3 +1023,7 @@ The Identity module now includes an explicitly selected production Customer KeyS
 Customer credential persistence hardening — CN-CUSTOMER-ACCOUNT-BINDING-001: commit requires matching account snapshot and lease facts before SQL. Existing registration/login/verification/recovery UI contracts are unchanged; no new user action, runtime grants or row-isolation promise. Installed-source and disposable database qualification remain separately recorded in the execution registry.
 
 Customer commit-binding verification: installed23service/5architecture regressions and actual bounded PostgreSQL mixed-account rejection/unchanged evidence/subsequent valid verification PASS. This qualifies the adapter consistency correction; database row isolation, exact production runtime grants and real provider delivery remain unqualified. No UI workflow or formal acceptance changes.
+
+
+## Public information website source
+A separate information-only projection reuses existing CineNest design and displays Coming Soon messaging. It contains no real venue/package/price claims,sign-in,availability,booking,payment,refund or IoT actions. An illustrative hero is labeled as a concept. Source/build verification is separate from real public HTTPS deployment;no public URL is claimed. [Boundary](../ARCHITECTURE.md#public-information-release);[evidence](../PROGRESS.md#public-information-release).

@@ -166,6 +166,20 @@ jobs:
           npm run lint
           npm test
           npm audit --audit-level=high
+      - name: Isolated information-only production artifact and security controls
+        if: env.V42_FOCUSED != 'true' && steps.classify.outputs.category != 'INERT_ONLY'
+        env:
+          CINENEST_INFORMATION_STAGE: /tmp/cinenest-public-information-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          python3 scripts/build-public-information.py --source-root "$GITHUB_WORKSPACE" --stage "$CINENEST_INFORMATION_STAGE" --node "$(command -v node)" --cache-content "$HOME/.npm/_cacache/content-v2"
+          CINENEST_INFORMATION_SITE="$CINENEST_INFORMATION_STAGE/context/site" node --test --test-isolation=none deployment/public-information/server.test.mjs
+      - name: Information artifact task-owned cleanup
+        if: always() && env.V42_FOCUSED != 'true' && steps.classify.outputs.category != 'INERT_ONLY'
+        env:
+          CINENEST_INFORMATION_STAGE: /tmp/cinenest-public-information-ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          python3 -c 'import os,pathlib,re,shutil; p=pathlib.Path(os.environ["CINENEST_INFORMATION_STAGE"]); assert re.fullmatch(r"/tmp/cinenest-public-information-ci-[0-9]+-[0-9]+",str(p)); assert not p.is_symlink(); m=p/".cinenest-public-information-build-owned"; assert not p.exists() or (m.is_file() and not m.is_symlink() and m.read_text()==str(p)+"\n"); shutil.rmtree(p) if p.is_dir() else None'
       - name: Local launcher contracts
         if: env.V42_FOCUSED != 'true' && steps.classify.outputs.category != 'INERT_ONLY'
         run: |
