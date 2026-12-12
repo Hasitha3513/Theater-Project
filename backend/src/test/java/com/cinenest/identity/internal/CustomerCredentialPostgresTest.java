@@ -23,6 +23,16 @@ public class CustomerCredentialPostgresTest {
         String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(Path.of("src/main/resources/db/migration/V46__customer_credential_lifecycle.sql"))));
         if(!hash.equals(System.getenv("CINENEST_CUSTOMER_SQL_SHA256")))throw new IllegalStateException("Exact SQL admission required");
     }
+    static void bindingAdmission()throws Exception{
+        if(!System.getenv("CINENEST_CUSTOMER_RUN").equals(System.getenv("CINENEST_CUSTOMER_BINDING_RUN")))throw new IllegalStateException("Exact binding placement required");
+        var registry=com.nimbusds.jose.util.JSONObjectUtils.parse(Files.readString(Path.of("../knowledge/execution/status.json")));
+        var unit=(Map<?,?>)registry.get("customerAccountWriteBinding");
+        if(unit==null||!"READY".equals(unit.get("status"))||!"b2091e7f5386b6f5c2f3916dc16627960db9707817b7593d66e69b2350fccead".equals(unit.get("requestSha256"))||!"NONE".equals(unit.get("productionAuthorization")))throw new IllegalStateException("Exact binding admission required");
+        var sources=(Map<?,?>)unit.get("sourceSha256");for(var e:sources.entrySet()){
+            var file=Path.of("..").resolve((String)e.getKey());if(Files.isSymbolicLink(file)||!Files.isRegularFile(file)||!HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file))).equals(e.getValue()))throw new IllegalStateException("Binding source drift");
+        }
+        var pins=(Map<?,?>)unit.get("migrationSha256");if(pins.size()!=48)throw new IllegalStateException("Historical migration inventory");for(var e:pins.entrySet())if(!HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(Path.of("..").resolve((String)e.getKey())))).equals(e.getValue()))throw new IllegalStateException("Migration drift");
+    }
     public static final class Fixture implements AutoCloseable {
         public final String name="cn_customer_"+UUID.randomUUID().toString().replace("-","");
         public final String admin,url,adminUser=System.getenv("CINENEST_DB_USER"),adminPassword=System.getenv("CINENEST_DB_PASSWORD");
@@ -33,7 +43,7 @@ public class CustomerCredentialPostgresTest {
         final CustomerCredentialService service;final CustomerCredentialDeliveryDispatcher dispatcher;
         public Fixture()throws Exception{this(false,CustomerCredentialServiceTest.settings());}
         public Fixture(boolean upgrade,CustomerCredentialConfiguration.Settings settings)throws Exception{
-            sqlAdmission();com.cinenest.TrustedBankPostgresTest.sqlAdmission();admin=System.getenv("CINENEST_DB_URL");int slash=admin.indexOf('/',"jdbc:postgresql://".length()),query=admin.indexOf('?',slash);url=admin.substring(0,slash+1)+name+(query<0?"":admin.substring(query));
+            sqlAdmission();if(System.getenv("CINENEST_CUSTOMER_BINDING_RUN")!=null)bindingAdmission();else com.cinenest.TrustedBankPostgresTest.sqlAdmission();admin=System.getenv("CINENEST_DB_URL");int slash=admin.indexOf('/',"jdbc:postgresql://".length()),query=admin.indexOf('?',slash);url=admin.substring(0,slash+1)+name+(query<0?"":admin.substring(query));
             try(var c=DriverManager.getConnection(admin,adminUser,adminPassword);var s=c.createStatement()){s.execute("CREATE ROLE "+migrator+" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '"+migrationPassword+"'");s.execute("CREATE ROLE "+user+" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '"+password+"'");s.execute("CREATE DATABASE "+name+" OWNER "+migrator);}
             var migrationDs=new DriverManagerDataSource(url,migrator,migrationPassword);owner=JdbcClient.create(migrationDs);if(upgrade){Flyway.configure().dataSource(migrationDs).locations("classpath:db/migration").target("45").load().migrate();owner.sql("INSERT INTO cinenest_identity.account(account_id,synthetic,eligibility,revision) VALUES(:id,true,'INELIGIBLE',0)").param("id",UUID.randomUUID()).update();}Flyway.configure().dataSource(migrationDs).locations("classpath:db/migration").target("47").load().migrate();
             owner.sql("REVOKE CONNECT,TEMP ON DATABASE "+name+" FROM PUBLIC").update();owner.sql("REVOKE CREATE ON SCHEMA public FROM PUBLIC").update();owner.sql("GRANT CONNECT ON DATABASE "+name+" TO "+user).update();owner.sql("GRANT USAGE ON SCHEMA cinenest_identity,public TO "+user).update();owner.sql("GRANT SELECT ON public.flyway_schema_history TO "+user).update();owner.sql("GRANT SELECT,INSERT,UPDATE ON cinenest_identity.account,cinenest_identity.customer_credential,cinenest_identity.customer_capability,cinenest_identity.customer_outbox,cinenest_identity.customer_abuse TO "+user).update();owner.sql("GRANT SELECT,INSERT ON cinenest_identity.security_audit,cinenest_identity.customer_key_binding,cinenest_identity.customer_registration_retirement,cinenest_identity.customer_command,cinenest_identity.customer_audit TO "+user).update();owner.sql("GRANT SELECT,INSERT,UPDATE,DELETE ON cinenest_identity.http_session,cinenest_identity.http_session_attributes,cinenest_identity.customer_lease TO "+user).update();
@@ -90,6 +100,36 @@ public class CustomerCredentialPostgresTest {
             CustomerCredentialConfiguration.validateExistingSchema(CustomerCredentialConfiguration.schemaInspector(ds));
             f.owner.sql("INSERT INTO public.flyway_schema_history(installed_rank,version,description,type,script,checksum,installed_by,execution_time,success) SELECT max(installed_rank)+1,'48','unapproved future test fixture','SQL','V48__unapproved_fixture.sql',0,current_user,0,true FROM public.flyway_schema_history").update();
             assertThatThrownBy(()->CustomerCredentialConfiguration.validateExistingSchema(CustomerCredentialConfiguration.schemaInspector(ds))).isInstanceOf(org.flywaydb.core.api.FlywayException.class);
+        }
+    }
+
+
+    @Test void jdbcCommitRejectsCrossAccountSnapshotWithoutConsumingCapability()throws Exception{
+        try(var f=new Fixture()){
+            UUID a=f.register("binding-a@qualification.invalid"),b=f.register("binding-b@qualification.invalid");
+            String token=f.token("binding-b@qualification.invalid","VERIFY_EMAIL");
+            UUID command=UUID.randomUUID();var settings=CustomerCredentialServiceTest.settings();
+            UUID lease=f.repository.admit(command,"VERIFY",f.crypto.mac("ABUSE","binding")+":"+f.crypto.mac("ABUSE_ID","synthetic"),true,settings);
+            int commands=f.count("customer_command"),audit=f.count("customer_audit");
+            try{
+                assertThatThrownBy(()->f.repository.transaction(()->{
+                    var beforeA=f.repository.account(a,true).orElseThrow();
+                    var beforeB=f.repository.account(b,true).orElseThrow();
+                    var capability=f.repository.capability(CustomerCredentialSecurity.digest(token)).orElseThrow();
+                    var permit=f.repository.permit(lease,command,b,CustomerCredentialLifecycle.Action.VERIFY,settings.policy());
+                    var plan=new CustomerCredentialLifecycle(settings.core(),f.repository::now).prepare(
+                        new CustomerCredentialLifecycle.Command(command,b,CustomerCredentialLifecycle.Action.VERIFY,beforeB.revision(),beforeB.epoch(),null,token),
+                        new CustomerCredentialLifecycle.Snapshot(beforeB.core(),capability.core(),permit,settings.policy()));
+                    return f.repository.commit(plan,beforeA,"0".repeat(64),lease,null);
+                })).isInstanceOfSatisfying(CustomerCredentialService.Refused.class,e->assertThat(e.status).isEqualTo(409));
+            }finally{f.repository.release(lease);}
+            assertThat(f.repository.account(a,false).orElseThrow().state()).isEqualTo(CustomerCredentialLifecycle.State.PENDING);
+            assertThat(f.repository.account(b,false).orElseThrow().state()).isEqualTo(CustomerCredentialLifecycle.State.PENDING);
+            assertThat(f.repository.capability(CustomerCredentialSecurity.digest(token)).orElseThrow().core().consumed()).isFalse();
+            assertThat(f.count("customer_command")).isEqualTo(commands);assertThat(f.count("customer_audit")).isEqualTo(audit);
+            f.verify("binding-b@qualification.invalid");
+            assertThat(f.repository.account(b,false).orElseThrow().state()).isEqualTo(CustomerCredentialLifecycle.State.VERIFIED);
+            assertThat(f.repository.account(a,false).orElseThrow().state()).isEqualTo(CustomerCredentialLifecycle.State.PENDING);
         }
     }
 

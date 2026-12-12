@@ -112,4 +112,34 @@ class CustomerCredentialServiceTest {
         assertThatThrownBy(()->CustomerCredentialConfiguration.validateExistingSchema(broken,false)).hasMessage("CHECKSUM_SENTINEL");verify(broken,never()).migrate();verify(broken,never()).clean();verify(broken,never()).repair();
     }
 
+
+    @Test void jdbcCommitRejectsMixedAccountAndLeaseFacts(){RepositoryBindingChecks.main(new String[0]);}
+    static final class RepositoryBindingChecks {
+ static int cases;
+ static void ok(String name,Runnable test){test.run();cases++;System.out.println("PASS "+name);}
+ static void denied(Runnable test){try{test.run();}catch(CustomerCredentialService.Refused e){if(e.status==409)return;throw new AssertionError("wrong status");}throw new AssertionError("unexpected acceptance");}
+ static CustomerCredentialRepository.Head head(Plan p,UUID account,UUID address,State state,long revision,long epoch,String policy,String privacy,String delivery){return new CustomerCredentialRepository.Head(account,address,"synthetic-lookup",new byte[0],"TEST_ONLY",state,revision,epoch,null,privacy,policy,delivery,Instant.parse("2026-12-12T12:30:00Z"));}
+ public static void main(String[] args){
+  Instant now=Instant.parse("2026-12-12T12:00:00Z");UUID a=UUID.randomUUID(),b=UUID.randomUUID(),ref=UUID.randomUUID(),cmd=UUID.randomUUID(),lease=UUID.randomUUID();
+  var policy=new Policy(true,"POLICY","PRIVACY","DELIVERY",Duration.ofMinutes(15),2);
+  var core=new Account(a,State.ABSENT,0,0,ref,"PRIVACY",null);var permit=new Permit(lease,cmd,a,Action.REGISTER,"POLICY",now.minusSeconds(1),now.plusSeconds(20),true,false,0);
+  var p=new CustomerCredentialLifecycle(policy,()->now).prepare(new Command(cmd,a,Action.REGISTER,0,0,"Synthetic qualification password 2026!",null),new Snapshot(core,null,permit,"POLICY"));
+  var h=head(p,a,ref,State.ABSENT,0,0,"POLICY","PRIVACY","DELIVERY");
+  ok("valid matching lifecycle plan",()->JdbcCustomerCredentialRepository.requireCommitBinding(p,h,lease));
+  ok("different target account rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,head(p,b,ref,State.ABSENT,0,0,"POLICY","PRIVACY","DELIVERY"),lease)));
+  ok("different lease rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,h,UUID.randomUUID())));
+  ok("different address reference rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,head(p,a,UUID.randomUUID(),State.ABSENT,0,0,"POLICY","PRIVACY","DELIVERY"),lease)));
+  ok("stale revision rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,head(p,a,ref,State.ABSENT,1,0,"POLICY","PRIVACY","DELIVERY"),lease)));
+  ok("stale epoch rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,head(p,a,ref,State.ABSENT,0,1,"POLICY","PRIVACY","DELIVERY"),lease)));
+  ok("different lifecycle state rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,head(p,a,ref,State.PENDING,0,0,"POLICY","PRIVACY","DELIVERY"),lease)));
+  ok("different policy rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,head(p,a,ref,State.ABSENT,0,0,"OTHER","PRIVACY","DELIVERY"),lease)));
+  ok("different privacy rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,head(p,a,ref,State.ABSENT,0,0,"POLICY","OTHER","DELIVERY"),lease)));
+  ok("different delivery rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,head(p,a,ref,State.ABSENT,0,0,"POLICY","PRIVACY","OTHER"),lease)));
+  ok("missing plan rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(null,h,lease)));
+  ok("missing snapshot rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,null,lease)));
+  ok("missing lease rejected",()->denied(()->JdbcCustomerCredentialRepository.requireCommitBinding(p,h,null)));
+  System.out.println("RESULT "+cases+"/"+cases+" PASS; candidate consistency only; no database or HTTP qualification");
+ }
+}
+
 }

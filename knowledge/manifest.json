@@ -292,7 +292,7 @@
       "path": "ARCHITECTURE.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "148ba413b692e8813bc0f1aa1e6cb243bd7f519b28bcb0855e8e21924e74e52f",
+      "sha256": "d8b11f1f5d698f7250b7236476d5ea103d2cbf8d933a53a4e2f90c83e937b52a",
       "authority": "canonical-prose"
     },
     {
@@ -418,7 +418,7 @@
       "path": "PROGRESS.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "c3c8b2ccf1861a50df2bffc77f69a55cc792a199bbf98a52dd5dc0709cd5e17a",
+      "sha256": "2df3993e56e9f95beffb9bd752134a5d39df3b03e203e62eccce0bb016ed40d7",
       "authority": "canonical-prose"
     },
     {
@@ -467,7 +467,7 @@
       "path": "execution/change-sets.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "a40dc4c1016099040ce892b6195a3fd471c983b84ee3cc0afa53f197f9037211",
+      "sha256": "e5dbbe759ea3be262d0133fe2aba803b56c2f35765fe470788a8f03de6143b60",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -558,7 +558,7 @@
       "path": "execution/status.json",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "5e085cdef818661ddd2eaedb997886d89756a1180f50186978cc86cf4e559b9a",
+      "sha256": "662a1f6df1e5c771837c1dcbb9713a9c2443282f756d4aaed5ae126bcdc74ccf",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -572,7 +572,7 @@
       "path": "execution/validate_execution.py",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "12c9739e516ad5122acdc3a1bd487417d46b76d8ee7ce3b13ddfc4f54fd412dc",
+      "sha256": "d114c2459fffea5ad8154d7328669ec2f0f17245b640478a17c117ffc43b8940",
       "authority": "structured-asset-or-evidence"
     },
     {
@@ -592,7 +592,7 @@
       "path": "product/FEATURE_CATALOG.md",
       "kind": "documentation-specification",
       "implementationStatus": "NOT_VERIFIED",
-      "sha256": "e9d63fb454c49117ae02a9398b898dc75075c31f6aa2df280ddf20f1018ca6e1",
+      "sha256": "f27ac9e8344168cff51b8813a2853209acce74d408221a36751a9ca1fe759636",
       "authority": "structured-asset-or-evidence"
     },
     {

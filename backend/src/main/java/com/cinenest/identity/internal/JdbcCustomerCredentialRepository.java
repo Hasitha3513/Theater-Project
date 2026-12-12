@@ -65,8 +65,19 @@ final class JdbcCustomerCredentialRepository implements CustomerCredentialReposi
         if(wakeups!=null)wakeups.schedule(issue.outbox(),now().plusSeconds(30));
         record(command,digest,head.account(),"REGISTER",202,head.epoch(),UUID.randomUUID(),head.revision());if(jdbc.sql("UPDATE cinenest_identity.customer_lease SET consumed_at=clock_timestamp() WHERE lease_id=:id AND consumed_at IS NULL AND expires_at>clock_timestamp()").param("id",lease).update()!=1)throw new CustomerCredentialService.Refused(429);
     }
+    /** Adapter consistency check, not authentication or database row isolation. */
+    static void requireCommitBinding(Plan plan,Head before,UUID lease){
+        if(!CustomerCredentialLifecycle.validPlan(plan)||before==null||lease==null
+            ||!plan.account().equals(before.account())||!plan.permit().equals(lease)
+            ||!plan.protectedAddress().equals(before.address())
+            ||plan.expectedState()!=before.state()||plan.expectedAccountRevision()!=before.revision()
+            ||plan.previousEpoch()!=before.epoch()||!plan.policyRevision().equals(before.policy())
+            ||!plan.privacyRevision().equals(before.privacy())||!plan.deliveryRevision().equals(before.delivery()))
+            throw new CustomerCredentialService.Refused(409);
+    }
     public CustomerCredentialPorts.CommitReceipt commit(Plan plan,Head before,String digest,UUID lease,Issue issue){
-        Instant at=now();if(!CustomerCredentialLifecycle.validPlan(plan)||at.isBefore(plan.occurredAt())||Duration.between(plan.occurredAt(),at).getSeconds()>30)throw new CustomerCredentialService.Refused(409);
+        requireCommitBinding(plan,before,lease);
+        Instant at=now();if(at.isBefore(plan.occurredAt())||Duration.between(plan.occurredAt(),at).getSeconds()>30)throw new CustomerCredentialService.Refused(409);
         if(permit(lease,plan.command(),plan.account(),plan.action(),plan.policyRevision()).expires().isBefore(at))throw new CustomerCredentialService.Refused(429);
         var current=account(plan.account(),true);
         if(plan.expectedState()==State.ABSENT){
