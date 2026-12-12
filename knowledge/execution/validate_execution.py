@@ -24211,9 +24211,9 @@ def PH_errors(record=None):
 receipt_admission_successor_errors=MK_errors
 inert_ci_main=MK_main
 # Exact Owner-approved Customer account binding successor; frozen predecessor unchanged.
-CB_RECORD_SHA='3cdba706f70764f677e95b2e69aa6f5127a1cf1af5df17b89470d4bad6d83b29'
+CB_RECORD_SHA='d6eaf8f810c5e84d2087a3634397862b751c4eec52e1bdce83f352c4222911f8'
 CB_PREFIX_SHA='4d3e106f3180b4e0a567cdb61234f80783079fc7d9355d6f946c7da088ea52a9'
-CB_TAIL_SHA='3877d57127bcde12495ac730cf05ad69d8dbe4f2669ce501eba27e9b2a12ccee'
+CB_TAIL_SHA='0894069c78ad6b6afe5d6b44af9644ee5707b94dec3e6ea160bb6695e659ab3e'
 def CB_errors(record=None):
     import hashlib,json,subprocess,copy,re
     root=K.parent;sha=lambda b:hashlib.sha256(b).hexdigest();canon=lambda z:json.dumps(z,sort_keys=True,separators=(',',':'))
@@ -24232,7 +24232,21 @@ def CB_errors(record=None):
             if sha(before(n))!=h:return ['Binding baseline drift']
         for name in ['status.json','change-sets.json']:
             now=json.loads((K/'execution'/name).read_text())
-            if now.pop('customerAccountWriteBinding')!=state or now!=json.loads(before('knowledge/execution/'+name)):return ['Binding predecessor registry changed']
+            baseline=json.loads(before('knowledge/execution/'+name));renewal=state.get('mandatoryCiSourceRenewal')
+            if renewal:
+                request=json.loads(renewal['requestRaw']);parent=baseline['serverlessImplementation'];expected=copy.deepcopy(parent)
+                if renewal['status']!='OWNER_APPROVED_READY' or sha(renewal['requestRaw'].encode())!=renewal['requestSha256'] or renewal['requestSha256']!='25059dc1a7687e0a7fc849751999b7226e1a5ccc91aba5c3619c88f3d6e4abec' or sha(renewal['ownerEvidenceRaw'].encode())!=renewal['ownerEvidenceSha256'] or json.loads(renewal['ownerEvidenceRaw'])['ownerAnswer']!='Approve the exact CI binding renewal':return ['Binding CI renewal authority']
+                if renewal['parentCiAuthorityByRegistry'][name]!=parent['ciSqlQualification'] or set(renewal['changedSourceSha256'])!=set(state['sourceSha256']):return ['Binding CI renewal scope']
+                authority=renewal['newCiAuthority'];packet=json.loads(authority['requestRaw']);oldpacket=json.loads(parent['ciSqlQualification']['requestRaw']);expectedPacket=copy.deepcopy(oldpacket)
+                for n,h in renewal['changedSourceSha256'].items():
+                    if h!=state['sourceSha256'][n]:return ['Binding CI source mismatch']
+                    expectedPacket['sourceSha256'][n]=h;expected['sourceSha256'][n]=h
+                expectedPacket['parentCiSqlRequestSha256']=parent['ciSqlQualification']['requestSha256']
+                if packet!=expectedPacket or authority['requestRaw']!=request['proposedCiPacketRaw'] or authority['status']!='APPROVED' or authority['requestSha256']!=request['proposedCiPacketSha256'] or sha(authority['requestRaw'].encode())!=authority['requestSha256'] or authority['ownerEvidenceRaw']!=renewal['ownerEvidenceRaw']:return ['Binding CI execution source drift']
+                expected['ciSqlQualificationHistory'].append(copy.deepcopy(parent['ciSqlQualification']));expected['ciSqlQualification']=authority
+                if now['serverlessImplementation']!=expected:return ['Binding unrelated CI authority change']
+                now['serverlessImplementation']=copy.deepcopy(parent)
+            if now.pop('customerAccountWriteBinding')!=state or now!=baseline:return ['Binding predecessor registry changed']
         for n,h in state['documentationExpectedSha256'].items():
             if sha((root/n).read_bytes())!=h:return ['Binding unrelated documentation change']
         text=(K/'execution/validate_execution.py').read_text();marker='# Exact Owner-approved Customer account binding successor; frozen predecessor unchanged.';prefix,tail=text.split(marker,1)
