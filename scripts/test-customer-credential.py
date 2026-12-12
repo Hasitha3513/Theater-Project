@@ -165,4 +165,19 @@ class AdmissionTests(unittest.TestCase):
         for value in ['docker system prune','docker volume prune','gcloud ','allContainers','rm -rf']:
             self.assertNotIn(value,source)
 
+
+class EndpointAdapterControls(unittest.TestCase):
+    def test_default_published_endpoint_requires_actual_loopback_mapping(self):
+        import copy
+        good={'NetworkSettings':{'Ports':{'5432/tcp':[{'HostIp':'127.0.0.1','HostPort':'32123'}]}}}
+        before=copy.deepcopy(good);self.assertEqual(m.published_database_port(good),'32123');self.assertEqual(good,before)
+        for value in [None,{},[],[{'HostIp':'0.0.0.0','HostPort':'32123'}],[{'HostIp':'127.0.0.1','HostPort':'0'}],[{'HostIp':'127.0.0.1','HostPort':'65536'}],[{'HostIp':'127.0.0.1','HostPort':'secret'}]]:
+            with self.subTest(value=value),self.assertRaises(RuntimeError):m.published_database_port({'NetworkSettings':{'Ports':{'5432/tcp':value}}})
+    def test_base_adapter_never_grants_authority(self):
+        with self.assertRaises(RuntimeError):m.QualificationTransport().authorize(Path('/tmp/not-an-authorized-session'))
+    def test_execution_default_remains_no_adapter_and_no_auto_fallback(self):
+        import inspect
+        self.assertIsNone(inspect.signature(m.execute).parameters['transport'].default)
+        source=inspect.getsource(m.execute);self.assertIn('published_database_port(container) if transport is None',source);self.assertIn('transport.authorize(path)',source);self.assertLess(source.index('transport.authorize(path)'),source.index('before = inventory()'))
+
 if __name__=='__main__':unittest.main()

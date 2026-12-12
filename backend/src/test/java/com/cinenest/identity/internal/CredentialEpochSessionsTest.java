@@ -80,4 +80,22 @@ class CredentialEpochSessionsTest {
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path+"/unknown").session(session).header(token.getHeaderName(),token.getToken()).contentType("application/json").content(body)).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
         }finally{context.close();}
     }
+    @Test void roomBlockOperationalRoutesAreExactAndNeverCustomerRoutes(){
+        String base="/api/admin/venues/"+UUID.randomUUID()+"/rooms/"+UUID.randomUUID()+"/blocks",detail=base+"/"+UUID.randomUUID();
+        assertThat(CredentialEpochSessions.operationalRoute("GET",base)).isTrue();assertThat(CredentialEpochSessions.operationalRoute("GET",detail)).isTrue();assertThat(CredentialEpochSessions.operationalRoute("POST",base)).isTrue();
+        for(String method:List.of("PUT","PATCH","DELETE","HEAD"))assertThat(CredentialEpochSessions.operationalRoute(method,base)).isFalse();
+        for(String path:List.of(detail,base+"/unknown",base+"/"+UUID.randomUUID()+"/release",base.replace("/rooms/","/rooms/invalid/")))assertThat(CredentialEpochSessions.operationalRoute("POST",path)).isFalse();
+        assertThat(CredentialEpochSessions.operationalRoute("GET",base+"/unknown")).isFalse();
+        for(String method:List.of("GET","POST"))assertThat(CredentialEpochSessions.customerRoute(method,base,CredentialEpochSessions.customerAuthentication(account,0))).isFalse();
+    }
+    @Test void validStaffRoomBlockRequestContinuesToExistingDownstreamAuthorization()throws Exception{
+        var credential=new IdentityStore.OperationalCredential(account,"https://synthetic.invalid","staff",0,1,"STAFF");when(store.operationalCredential(account,false)).thenReturn(Optional.of(credential));
+        for(String method:List.of("GET","POST")){
+            SecurityContextHolder.getContext().setAuthentication(CredentialEpochSessions.operationalAuthentication(credential));String path="/api/admin/venues/"+UUID.randomUUID()+"/rooms/"+UUID.randomUUID()+"/blocks";var request=new MockHttpServletRequest(method,path);request.setServletPath(path);var chain=mock(jakarta.servlet.FilterChain.class);var response=new MockHttpServletResponse();CredentialEpochSessions.requests(store).doFilter(request,response,chain);verify(chain).doFilter(request,response);
+        }
+    }
+    @Test void staleStaffCredentialCannotUseNewRoomBlockRoute()throws Exception{
+        var old=new IdentityStore.OperationalCredential(account,"https://synthetic.invalid","staff",0,1,"STAFF");when(store.operationalCredential(account,false)).thenReturn(Optional.of(new IdentityStore.OperationalCredential(account,old.issuer(),old.subject(),1,2,"STAFF")));SecurityContextHolder.getContext().setAuthentication(CredentialEpochSessions.operationalAuthentication(old));String path="/api/admin/venues/"+UUID.randomUUID()+"/rooms/"+UUID.randomUUID()+"/blocks";var request=new MockHttpServletRequest("GET",path);request.setServletPath(path);var chain=mock(jakarta.servlet.FilterChain.class);var response=new MockHttpServletResponse();CredentialEpochSessions.requests(store).doFilter(request,response,chain);assertThat(response.getStatus()).isEqualTo(401);verifyNoInteractions(chain);
+    }
+
 }
